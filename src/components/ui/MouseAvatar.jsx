@@ -1,9 +1,10 @@
-import { COSTUME_BY_ID } from '../../config/costumes.js';
+import { COSTUME_BY_ID, findBgEntry } from '../../config/costumes.js';
 import { SPRITES } from '../mascot/sprites.js';
 
 /**
  * Renders a participant's customized mouse avatar (either one of the separate costume PNGs,
- * a free classic hub mouse look, or a demo Rattie sprite) full-frame over the chosen background.
+ * a free classic hub mouse look, or a demo Rattie sprite) full-frame over the chosen color,
+ * gradient, or Hub scenic picture background.
  */
 export default function MouseAvatar({
   user = null,
@@ -21,59 +22,51 @@ export default function MouseAvatar({
   const resolvedBg = bgColor ?? user?.avatarBg ?? '#FFE600';
   const resolvedSprite = photoSprite ?? user?.photoSprite ?? null;
   const costume = resolvedCostumeId ? COSTUME_BY_ID.get(resolvedCostumeId) : null;
+  const bgEntry = findBgEntry(resolvedBg);
 
-  // 1. Selected costume or classic look (renders full-frame inside the square)
-  if (costume?.img) {
-    return (
-      <div
-        title={costume.name}
-        className={`${size} ${rounded} ${border} overflow-hidden shrink-0 flex items-center justify-center ${className}`}
-        style={{ backgroundColor: resolvedBg }}
-      >
-        <img
-          src={costume.img}
-          alt={name ? `${name} (${costume.name})` : costume.name}
-          draggable={false}
-          className="w-full h-full object-contain select-none"
-        />
-      </div>
-    );
-  }
+  const bgStyle = bgEntry?.img
+    ? undefined
+    : bgEntry?.gradient
+      ? { background: bgEntry.gradient }
+      : { backgroundColor: bgEntry?.hex || resolvedBg || '#FFE600' };
 
-  // 2. Demo sprite (e.g. Rattie Patty or Admin) if no custom costume has been saved
-  if (resolvedSprite && SPRITES[resolvedSprite]) {
-    return (
-      <div
-        className={`${size} ${rounded} ${border} overflow-hidden shrink-0 flex items-center justify-center ${className}`}
-        style={{ backgroundColor: resolvedBg }}
-      >
-        <img
-          src={SPRITES[resolvedSprite].src}
-          alt={name || 'Mouse avatar'}
-          draggable={false}
-          className="w-full h-full object-contain select-none"
-        />
-      </div>
-    );
-  }
+  const mouseSrc =
+    costume?.img ||
+    (resolvedSprite && SPRITES[resolvedSprite] ? SPRITES[resolvedSprite].src : null) ||
+    SPRITES.hello?.src ||
+    SPRITES.idle?.src ||
+    photo ||
+    '';
 
-  // 3. Default Plain Mouse (fills the frame cleanly)
-  const plainSrc = SPRITES.hello?.src || SPRITES.idle?.src || photo || '';
+  const title = costume?.name || 'Plain Mouse';
+  const alt = name ? `${name} (${title})` : title;
+
   return (
     <div
-      title="Plain Mouse"
-      className={`${size} ${rounded} ${border} overflow-hidden shrink-0 flex items-center justify-center ${className}`}
-      style={{ backgroundColor: resolvedBg }}
+      title={title}
+      className={`relative ${size} ${rounded} ${border} overflow-hidden shrink-0 flex items-center justify-center ${className}`}
+      style={bgStyle}
     >
-      {plainSrc ? (
+      {bgEntry?.img && (
         <img
-          src={plainSrc}
-          alt={name ? `${name} (Plain Mouse)` : 'Plain Mouse'}
+          src={bgEntry.img}
+          alt=""
+          aria-hidden="true"
           draggable={false}
-          className="w-full h-full object-contain select-none"
+          className="absolute inset-0 w-full h-full object-cover scale-[1.08] select-none pointer-events-none"
+        />
+      )}
+      {mouseSrc ? (
+        <img
+          src={mouseSrc}
+          alt={alt}
+          draggable={false}
+          className={`relative z-10 w-full h-full object-contain select-none ${
+            bgEntry?.img ? 'drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)]' : ''
+          }`}
         />
       ) : (
-        <span className="font-extrabold uppercase">{(name || '?').trim().charAt(0)}</span>
+        <span className="relative z-10 font-extrabold uppercase">{(name || '?').trim().charAt(0)}</span>
       )}
     </div>
   );

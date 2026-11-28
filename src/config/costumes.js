@@ -1,5 +1,6 @@
 import { SPRITES } from '../components/mascot/sprites.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
+import { ERASMUS_BGS } from '../assets/erasmus/index.js';
 
 import witch from '../assets/costumes/witch.png';
 import vampire from '../assets/costumes/vampire.png';
@@ -82,16 +83,96 @@ import kawaii_ladybug from '../assets/costumes/kawaii_ladybug.png';
 import kawaii_devil from '../assets/costumes/kawaii_devil.png';
 import kawaii_angel from '../assets/costumes/kawaii_angel.png';
 
-export const MOUSE_BACKGROUNDS = [
-  { id: 'sun', hex: '#FFE600', label: 'Sun Yellow' },
-  { id: 'pink', hex: '#FDB5D0', label: 'Berry Pink' },
-  { id: 'neon', hex: '#00E676', label: 'Neon Mint' },
-  { id: 'lilac', hex: '#B89CFF', label: 'Lilac' },
-  { id: 'sky', hex: '#5CE1E6', label: 'Sky Cyan' },
-  { id: 'orange', hex: '#FF6E2D', label: 'Tangerine' },
-  { id: 'cobalt', hex: '#2E5BFF', label: 'Cobalt Blue' },
-  { id: 'white', hex: '#FFFFFF', label: 'Crisp White' },
+// Street, Cinema & Cozy Lifestyle Chibi Collection (16 characters)
+import chibi_explorer_braid from '../assets/costumes/chibi_explorer_braid.png';
+import chibi_gothic_bride from '../assets/costumes/chibi_gothic_bride.png';
+import chibi_glam_pink_fur from '../assets/costumes/chibi_glam_pink_fur.png';
+import chibi_noir_bob from '../assets/costumes/chibi_noir_bob.png';
+import chibi_yellow_tracksuit from '../assets/costumes/chibi_yellow_tracksuit.png';
+import chibi_parisian_beret from '../assets/costumes/chibi_parisian_beret.png';
+import chibi_flapper_20s from '../assets/costumes/chibi_flapper_20s.png';
+import chibi_cozy_bookworm from '../assets/costumes/chibi_cozy_bookworm.png';
+import chibi_leopard_chic from '../assets/costumes/chibi_leopard_chic.png';
+import chibi_lofi_runner from '../assets/costumes/chibi_lofi_runner.png';
+import chibi_morning_rollers from '../assets/costumes/chibi_morning_rollers.png';
+import chibi_moto_biker from '../assets/costumes/chibi_moto_biker.png';
+import chibi_flower_hippie from '../assets/costumes/chibi_flower_hippie.png';
+import chibi_gala_evening from '../assets/costumes/chibi_gala_evening.png';
+import chibi_spa_day from '../assets/costumes/chibi_spa_day.png';
+import chibi_street_photographer from '../assets/costumes/chibi_street_photographer.png';
+
+// Starter solid colors (free for everyone)
+export const FREE_BACKGROUNDS = [
+  { id: 'sun', hex: '#FFE600', label: 'Sun Yellow', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
+  { id: 'pink', hex: '#FDB5D0', label: 'Berry Pink', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
+  { id: 'neon', hex: '#00E676', label: 'Neon Mint', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
+  { id: 'lilac', hex: '#B89CFF', label: 'Lilac', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
+  { id: 'sky', hex: '#5CE1E6', label: 'Sky Cyan', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
+  { id: 'orange', hex: '#FF6E2D', label: 'Tangerine', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
+  { id: 'cobalt', hex: '#2E5BFF', label: 'Cobalt Blue', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
+  { id: 'white', hex: '#FFFFFF', label: 'Crisp White', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
 ];
+
+// Purchasable solid & gradient background colors
+export const PAID_COLOR_BACKGROUNDS = [
+  { id: 'obsidian', hex: '#141418', label: 'Obsidian Noir', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'crimson', hex: '#FF2E54', label: 'Crimson Pop', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'emerald', hex: '#059669', label: 'Emerald Deep', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'indigo', hex: '#312E81', label: 'Midnight Indigo', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'plum', hex: '#7E22CE', label: 'Royal Plum', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'teal', hex: '#0D9488', label: 'Ocean Teal', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'peach', hex: '#FFAD87', label: 'Peach Sorbet', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'rose_gold', hex: '#F4A29E', label: 'Rose Gold', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'champagne', hex: '#FFF1CC', label: 'Warm Champagne', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'lime', hex: '#A3E635', label: 'Acid Lime', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'magenta', hex: '#EC4899', label: 'Hot Magenta', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'espresso', hex: '#4A3525', label: 'Cozy Espresso', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+  { id: 'grad_sunset', gradient: 'linear-gradient(135deg, #FF6E2D 0%, #FFE600 100%)', label: 'Sunset Glow', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
+  { id: 'grad_cyber', gradient: 'linear-gradient(135deg, #2E5BFF 0%, #EC4899 100%)', label: 'Cyber Pop', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
+  { id: 'grad_aurora', gradient: 'linear-gradient(135deg, #00E676 0%, #5CE1E6 55%, #B89CFF 100%)', label: 'Aurora Mint', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
+  { id: 'grad_velvet', gradient: 'linear-gradient(135deg, #1E1B4B 0%, #7E22CE 58%, #FDB5D0 100%)', label: 'Starlight Velvet', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
+];
+
+// Purchasable scenic picture backgrounds from existing Hub artwork
+export const PAID_SCENE_BACKGROUNDS = [
+  { id: 'pic_town_square', img: ERASMUS_BGS.townSquare, label: 'Sunny Town Square', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_pitch_stage', img: ERASMUS_BGS.pitchStage, label: 'Spotlight Stage', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_iceberg', img: ERASMUS_BGS.iceberg, label: 'Arctic Iceberg', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_computer_room', img: ERASMUS_BGS.computerRoom, label: 'Cyber Control HQ', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_access_restored', img: ERASMUS_BGS.accessRestored, label: 'Emerald Matrix HQ', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_title_train', img: ERASMUS_BGS.titleTrain, label: 'Erasmus+ Express', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_cafe', img: ERASMUS_BGS.cafe, label: 'Cozy City Cafe', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_mouse_hole', img: ERASMUS_BGS.mouseHole, label: 'Warm Mouse Hole', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_grant_office', img: ERASMUS_BGS.grantOffice, label: 'Golden Cheese Vault', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_youthpass', img: ERASMUS_BGS.youthpass, label: 'Youthpass Stage', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+  { id: 'pic_journey_map', img: ERASMUS_BGS.journeyMap, label: 'Europe Journey Map', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
+];
+
+export const MOUSE_BACKGROUNDS = [
+  ...FREE_BACKGROUNDS,
+  ...PAID_COLOR_BACKGROUNDS,
+  ...PAID_SCENE_BACKGROUNDS,
+];
+
+export const BG_BY_ID = new Map(MOUSE_BACKGROUNDS.map((b) => [b.id, b]));
+export const BG_BY_HEX = new Map(
+  MOUSE_BACKGROUNDS.filter((b) => b.hex).map((b) => [b.hex.toLowerCase(), b]),
+);
+
+export function findBgEntry(bgValue) {
+  if (!bgValue) return MOUSE_BACKGROUNDS[0];
+  const raw = String(bgValue).trim();
+  return BG_BY_ID.get(raw) || BG_BY_HEX.get(raw.toLowerCase()) || null;
+}
+
+export function bgStorageValue(bgEntryOrRaw) {
+  if (!bgEntryOrRaw) return '#FFE600';
+  if (typeof bgEntryOrRaw === 'string') {
+    const found = findBgEntry(bgEntryOrRaw);
+    return found ? (found.hex || found.id) : bgEntryOrRaw;
+  }
+  return bgEntryOrRaw.hex || bgEntryOrRaw.id;
+}
 
 // Existing mouse looks used across the hub windows — all FREE
 const FREE_CLASSIC_ITEMS = [
@@ -110,7 +191,7 @@ const FREE_CLASSIC_ITEMS = [
   { id: 'win_thief', name: 'Sneaky Heist', img: SPRITES.thief1.src, cat: 'classic', free: true },
 ];
 
-// All 42 new separately cut & enhanced costumes — all PAID
+// All separately cut & enhanced costumes — all PAID
 const NEW_PAID_ITEMS = [
   // Row 0
   { id: 'witch', name: 'Witch Cloak', img: witch, cat: 'spooky' },
@@ -198,6 +279,24 @@ const NEW_PAID_ITEMS = [
   { id: 'kawaii_ladybug', name: 'Ladybug Onesie', img: kawaii_ladybug, cat: 'animals' },
   { id: 'kawaii_devil', name: 'Little Devil Suit', img: kawaii_devil, cat: 'spooky' },
   { id: 'kawaii_angel', name: 'Guardian Halo Suit', img: kawaii_angel, cat: 'spooky' },
+
+  // Street, Cinema & Cozy Lifestyle Chibi Collection (16 new characters)
+  { id: 'chibi_explorer_braid', name: 'Tomb Explorer', img: chibi_explorer_braid, cat: 'adventure' },
+  { id: 'chibi_gothic_bride', name: 'Gothic Bride', img: chibi_gothic_bride, cat: 'spooky' },
+  { id: 'chibi_glam_pink_fur', name: 'Glam Pink Fur', img: chibi_glam_pink_fur, cat: 'pop' },
+  { id: 'chibi_noir_bob', name: 'Noir Film Bob', img: chibi_noir_bob, cat: 'pop' },
+  { id: 'chibi_yellow_tracksuit', name: 'Katana Tracksuit', img: chibi_yellow_tracksuit, cat: 'pop' },
+  { id: 'chibi_parisian_beret', name: 'Parisian Beret', img: chibi_parisian_beret, cat: 'culture' },
+  { id: 'chibi_flapper_20s', name: 'Roaring 20s Flapper', img: chibi_flapper_20s, cat: 'culture' },
+  { id: 'chibi_cozy_bookworm', name: 'Cozy Bookworm', img: chibi_cozy_bookworm, cat: 'culture' },
+  { id: 'chibi_leopard_chic', name: 'Leopard Chic', img: chibi_leopard_chic, cat: 'pop' },
+  { id: 'chibi_lofi_runner', name: 'Lo-Fi Runner', img: chibi_lofi_runner, cat: 'pop' },
+  { id: 'chibi_morning_rollers', name: 'Morning Rollers', img: chibi_morning_rollers, cat: 'culture' },
+  { id: 'chibi_moto_biker', name: 'Moto Biker', img: chibi_moto_biker, cat: 'adventure' },
+  { id: 'chibi_flower_hippie', name: 'Flower Hippie', img: chibi_flower_hippie, cat: 'culture' },
+  { id: 'chibi_gala_evening', name: 'Gala Gown', img: chibi_gala_evening, cat: 'culture' },
+  { id: 'chibi_spa_day', name: 'Cucumber Spa', img: chibi_spa_day, cat: 'culture' },
+  { id: 'chibi_street_photographer', name: 'Street Photographer', img: chibi_street_photographer, cat: 'adventure' },
 ].map((item) => ({ ...item, free: false }));
 
 export const FREE_COSTUME_COUNT = FREE_CLASSIC_ITEMS.length;

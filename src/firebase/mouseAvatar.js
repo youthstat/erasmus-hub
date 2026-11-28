@@ -1,6 +1,6 @@
-import { collection, doc, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from './config.js';
-import { COSTUME_BY_ID, nextCostumePrice } from '../config/costumes.js';
+import { bgStorageValue, COSTUME_BY_ID, findBgEntry, nextCostumePrice } from '../config/costumes.js';
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 
@@ -9,6 +9,16 @@ export function isCostumeUnlocked(costumeId, ownedCostumes = []) {
   if (!c) return false;
   if (c.free) return true;
   return Array.isArray(ownedCostumes) && ownedCostumes.includes(costumeId);
+}
+
+export function isBgUnlocked(bgValue, ownedBgs = []) {
+  const bg = findBgEntry(bgValue);
+  if (!bg) {
+    // Allow legacy custom hex colors previously saved on older profiles
+    return typeof bgValue === 'string' && /^#[0-9a-f]{6}$/i.test(bgValue.trim());
+  }
+  if (bg.free) return true;
+  return Array.isArray(ownedBgs) && ownedBgs.includes(bg.id);
 }
 
 export async function saveMouseLook(userId, { costumeId = 'plain', bgColor = '#FFE600' }) {
@@ -24,9 +34,12 @@ export async function saveMouseLook(userId, { costumeId = 'plain', bgColor = '#F
     if (!isCostumeUnlocked(costumeId, u.ownedCostumes)) {
       throw fail('locked', 'Buy this costume first before equipping it!');
     }
+    if (!isBgUnlocked(bgColor, u.ownedBgs)) {
+      throw fail('locked_bg', 'Buy this background first before equipping it!');
+    }
     tx.update(uRef, {
       avatarCostume: costumeId,
-      avatarBg: bgColor || '#FFE600',
+      avatarBg: bgStorageValue(bgColor),
       avatarUpdatedAt: serverTimestamp(),
     });
   });
@@ -36,10 +49,6 @@ export async function buyMouseCostume({ userId, costumeId, currency, bgColor = '
   if (!userId) throw fail('noauth', 'Sign in first.');
   const costume = COSTUME_BY_ID.get(costumeId);
   if (!costume) throw fail('invalid', 'Unknown mouse costume.');
-  if (costume.free) {
-    await updateDoc(doc(db, 'users', userId), { avatarCostume: costumeId, avatarBg: bgColor });
-    return { costume, price: 0, currency };
-  }
 
   const uRef = doc(db, 'users', userId);
   const s2048Ref = doc(db, 'game2048Scores', userId);
@@ -48,9 +57,16 @@ export async function buyMouseCostume({ userId, costumeId, currency, bgColor = '
     const [uSnap, s2048Snap] = await Promise.all([tx.get(uRef), tx.get(s2048Ref)]);
     if (!uSnap.exists()) throw fail('nouser', 'Account not found.');
     const u = uSnap.data();
+    const bgPatch = isBgUnlocked(bgColor, u.ownedBgs) ? { avatarBg: bgStorageValue(bgColor) } : {};
+
+    if (costume.free) {
+      tx.update(uRef, { avatarCostume: costumeId, ...bgPatch });
+      return { costume, price: 0, currency };
+    }
+
     const owned = Array.isArray(u.ownedCostumes) ? u.ownedCostumes : [];
     if (owned.includes(costumeId)) {
-      tx.update(uRef, { avatarCostume: costumeId, avatarBg: bgColor });
+      tx.update(uRef, { avatarCostume: costumeId, ...bgPatch });
       return { costume, price: 0, currency, alreadyOwned: true };
     }
 
@@ -71,7 +87,7 @@ export async function buyMouseCostume({ userId, costumeId, currency, bgColor = '
         game2048Points: currentWallet - price.game2048,
         ownedCostumes: nextOwned,
         avatarCostume: costumeId,
-        avatarBg: bgColor,
+        ...bgPatch,
         avatarUpdatedAt: serverTimestamp(),
       });
       return { costume, price: price.game2048, currency: 'game2048' };
@@ -86,7 +102,7 @@ export async function buyMouseCostume({ userId, costumeId, currency, bgColor = '
       score: currentScore - price.pts,
       ownedCostumes: nextOwned,
       avatarCostume: costumeId,
-      avatarBg: bgColor,
+      ...bgPatch,
       avatarUpdatedAt: serverTimestamp(),
     });
     tx.set(doc(collection(db, 'pointsLog')), {
@@ -96,5 +112,73 @@ export async function buyMouseCostume({ userId, costumeId, currency, bgColor = '
       createdAt: serverTimestamp(),
     });
     return { costume, price: price.pts, currency: 'pts' };
+  });
+}
+
+export async function buyMouseBg({ userId, bgId, currency, costumeId = null }) {
+  if (!userId) throw fail('noauth', 'Sign in first.');
+  const bg = findBgEntry(bgId);
+  if (!bg) throw fail('invalid', 'Unknown background.');
+
+  const uRef = doc(db, 'users', userId);
+  const s2048Ref = doc(db, 'game2048Scores', userId);
+
+  return runTransaction(db, async (tx) => {
+    const [uSnap, s2048Snap] = await Promise.all([tx.get(uRef), tx.get(s2048Ref)]);
+    if (!uSnap.exists()) throw fail('nouser', 'Account not found.');
+    const u = uSnap.data();
+
+    const storedBg = bgStorageValue(bg);
+    const costumePatch =
+      costumeId && isCostumeUnlocked(costumeId, u.ownedCostumes)
+        ? { avatarCostume: costumeId }
+        : {};
+
+    const ownedBgs = Array.isArray(u.ownedBgs) ? u.ownedBgs : [];
+    if (bg.free || ownedBgs.includes(bg.id)) {
+      tx.update(uRef, { avatarBg: storedBg, ...costumePatch });
+      return { bg, price: 0, currency, alreadyOwned: true };
+    }
+
+    const nextOwnedBgs = [...ownedBgs, bg.id];
+
+    if (currency === 'game2048') {
+      const currentWallet =
+        typeof u.game2048Points === 'number'
+          ? u.game2048Points
+          : s2048Snap.exists()
+            ? Number(s2048Snap.data().bestScore) || 0
+            : 0;
+      if (currentWallet < bg.priceCoins) {
+        throw fail('funds', `You need ${bg.priceCoins.toLocaleString('en-US')} Outfit Coins (you have ${currentWallet.toLocaleString('en-US')}).`);
+      }
+      tx.update(uRef, {
+        game2048Points: currentWallet - bg.priceCoins,
+        ownedBgs: nextOwnedBgs,
+        avatarBg: storedBg,
+        ...costumePatch,
+        avatarUpdatedAt: serverTimestamp(),
+      });
+      return { bg, price: bg.priceCoins, currency: 'game2048' };
+    }
+
+    const currentScore = Number(u.score);
+    if (!Number.isFinite(currentScore) || currentScore < bg.pricePts) {
+      throw fail('funds', `You need ${bg.pricePts} PTS to unlock this background.`);
+    }
+    tx.update(uRef, {
+      score: currentScore - bg.pricePts,
+      ownedBgs: nextOwnedBgs,
+      avatarBg: storedBg,
+      ...costumePatch,
+      avatarUpdatedAt: serverTimestamp(),
+    });
+    tx.set(doc(collection(db, 'pointsLog')), {
+      userId,
+      delta: -bg.pricePts,
+      reason: `🎨 Mouse background: ${bg.label}`,
+      createdAt: serverTimestamp(),
+    });
+    return { bg, price: bg.pricePts, currency: 'pts' };
   });
 }

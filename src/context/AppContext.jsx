@@ -293,6 +293,7 @@ export function AppProvider({ children }) {
     seedMissions: () => run(() => Promise.all(SEED_MISSIONS.map((m) => api.saveMission(m)))),
     saveMouseLook: (look) => mouseAvatar.saveMouseLook(accountId, look),
     buyMouseCostume: (opts) => mouseAvatar.buyMouseCostume({ userId: accountId, ...opts }),
+    buyMouseBg: (opts) => mouseAvatar.buyMouseBg({ userId: accountId, ...opts }),
     saveHubSettings: (patch) => api.saveHubSettings(patch),
   };
 
