@@ -37,16 +37,28 @@ async function hashPassword(userId, password) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function registerAccount(userId, country, password) {
-  const passHash = await hashPassword(userId, password);
+async function hashSecretWord(userId, secretWord) {
+  const norm = String(secretWord || '').trim().toLowerCase();
+  const bytes = new TextEncoder().encode(`erasmus-secret|${userId}|${norm}`);
+  const buf = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function registerAccount(userId, country, password, secretWord = '') {
+  const cleanSecret = String(secretWord || '').trim();
+  if (cleanSecret.length < 2) throw new Error('Enter a secret word (at least 2 characters) in case you forget your password.');
+  const [passHash, secretHash] = await Promise.all([
+    hashPassword(userId, password),
+    hashSecretWord(userId, cleanSecret),
+  ]);
   await runTransaction(db, async (tx) => {
     const uRef = doc(db, 'users', userId);
     const cRef = doc(db, 'credentials', userId);
     const [u, c] = await Promise.all([tx.get(uRef), tx.get(cRef)]);
     if (!u.exists()) throw new Error('This name no longer exists. Choose another one.');
-    if (c.exists()) throw new Error('This name is already registered. Use \"Sign in\" instead.');
-    tx.set(cRef, { passHash, createdAt: serverTimestamp() });
-    tx.update(uRef, { country, registered: true });
+    if (c.exists()) throw new Error('This name is already registered. Use "Sign in" instead.');
+    tx.set(cRef, { passHash, secretHash, createdAt: serverTimestamp() });
+    tx.update(uRef, { country, registered: true, allowPasswordReset: false });
   });
 }
 
@@ -55,11 +67,97 @@ export async function checkPassword(userId, password) {
   if (!snap.exists() || snap.data().passHash !== (await hashPassword(userId, password))) throw new Error('Wrong password.');
 }
 
+export async function verifySecretWord(userId, secretWord) {
+  const [uSnap, cSnap] = await Promise.all([
+    getDoc(doc(db, 'users', userId)),
+    getDoc(doc(db, 'credentials', userId)),
+  ]);
+  if (!uSnap.exists()) throw new Error('Account not found.');
+  if (uSnap.data()?.allowPasswordReset === true) return { allowedByAdmin: true, matchedSecret: false };
+  if (!cSnap.exists() || !cSnap.data()?.secretHash) return { allowedByAdmin: false, matchedSecret: false, noSecretSet: true };
+  const candidate = await hashSecretWord(userId, secretWord);
+  return {
+    allowedByAdmin: false,
+    matchedSecret: cSnap.data().secretHash === candidate,
+  };
+}
+
+export async function completePasswordReset({ userId, newPassword, secretWord = '', newSecretWord = '' }) {
+  if (!userId) throw new Error('Select your name first.');
+  if (String(newPassword || '').length < 4) throw new Error('Password must have at least 4 characters.');
+  const newPassHash = await hashPassword(userId, newPassword);
+  const candidateSecretHash = String(secretWord || '').trim() ? await hashSecretWord(userId, secretWord) : null;
+  const replacementSecretHash = String(newSecretWord || '').trim().length >= 2
+    ? await hashSecretWord(userId, newSecretWord)
+    : null;
+
+  await runTransaction(db, async (tx) => {
+    const uRef = doc(db, 'users', userId);
+    const cRef = doc(db, 'credentials', userId);
+    const rRef = doc(db, 'passwordResets', userId);
+    const [uSnap, cSnap] = await Promise.all([tx.get(uRef), tx.get(cRef)]);
+    if (!uSnap.exists()) throw new Error('Account not found.');
+    const adminAllowed = uSnap.data()?.allowPasswordReset === true;
+    const secretOk = !!cSnap.exists() && !!cSnap.data()?.secretHash && !!candidateSecretHash && cSnap.data().secretHash === candidateSecretHash;
+    if (!adminAllowed && !secretOk) {
+      throw new Error('Your secret word did not match and admin approval has not been granted yet.');
+    }
+    const nextCred = {
+      passHash: newPassHash,
+      secretHash: replacementSecretHash || cSnap.data()?.secretHash || candidateSecretHash || '',
+      updatedAt: serverTimestamp(),
+    };
+    tx.set(cRef, nextCred, { merge: true });
+    tx.update(uRef, { registered: true, allowPasswordReset: false });
+    tx.delete(rRef);
+  });
+}
+
+export async function requestPasswordReset({ userId, userName }, notifyOptions = {}) {
+  if (!userId) throw new Error('Select your name first.');
+  await setDoc(doc(db, 'passwordResets', userId), {
+    userId,
+    userName: userName || 'Participant',
+    status: 'pending',
+    createdAt: serverTimestamp(),
+  }, { merge: true });
+
+  dispatchAdminAlert(
+    {
+      event: 'password_reset_request',
+      title: `🔑 Password Reset Request`,
+      caseNo: 'PW',
+      category: 'Password Reset Needed',
+      priority: 'high',
+      from: userName || 'Participant',
+      message: `${userName || 'A participant'} forgot their password / secret word and needs permission to change their password.`,
+      adminEmail: ADMIN_NOTIFY_EMAIL,
+      createdAt: new Date().toISOString(),
+    },
+    notifyOptions.webhookUrl,
+  );
+}
+
+export const subscribePasswordResets = (cb, onErr = noop) =>
+  onSnapshot(query(collection(db, 'passwordResets'), orderBy('createdAt', 'desc')), (s) => cb(list(s)), onErr);
+
+export async function allowUserPasswordReset(userId) {
+  if (!userId) return;
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', userId), { allowPasswordReset: true });
+  batch.update(doc(db, 'passwordResets', userId), { status: 'approved', approvedAt: serverTimestamp() });
+  await batch.commit().catch(async () => {
+    // Fallback if passwordResets/{userId} doc doesn't exist (admin granted directly from Leaderboard)
+    await updateDoc(doc(db, 'users', userId), { allowPasswordReset: true });
+  });
+}
+
 // admin: forgot password -> the name becomes free to register again (score is kept)
 export async function resetAccount(userId) {
   const batch = writeBatch(db);
   batch.delete(doc(db, 'credentials', userId));
-  batch.update(doc(db, 'users', userId), { registered: false });
+  batch.update(doc(db, 'users', userId), { registered: false, allowPasswordReset: false });
+  batch.delete(doc(db, 'passwordResets', userId));
   await batch.commit();
 }
 

@@ -9,25 +9,21 @@ import {
   COSTUMES,
   COSTUME_BY_ID,
   COSTUME_CATEGORIES,
+  CUSTOM_COLOR_PRICE,
+  customColorId,
   findBgEntry,
   FREE_BACKGROUNDS,
   FREE_COSTUME_COUNT,
   MOUSE_BACKGROUNDS,
   nextCostumePrice,
-  PAID_COLOR_BACKGROUNDS,
-  PAID_SCENE_BACKGROUNDS,
+  normalizeHex,
+  PAID_GRADIENT_BACKGROUNDS,
 } from '../config/costumes.js';
 import { isBgUnlocked, isCostumeUnlocked } from '../firebase/mouseAvatar.js';
 import { formatScore } from '../utils/format.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
 
-const BG_FILTERS = [
-  { id: 'all', label: `All (${MOUSE_BACKGROUNDS.length})` },
-  { id: 'free', label: `Free (${FREE_BACKGROUNDS.length})` },
-  { id: 'colors', label: `Colors & Gradients (${PAID_COLOR_BACKGROUNDS.length})` },
-  { id: 'scenes', label: `Picture Scenes (${PAID_SCENE_BACKGROUNDS.length})` },
-  { id: 'owned', label: 'My Backgrounds' },
-];
+const CUSTOM_INSPIRATION = ['#141418', '#FF2E54', '#059669', '#7E22CE', '#FFAD87', '#FFF1CC', '#0D9488', '#EC4899'];
 
 export default function MouseAvatarPage() {
   const { profile, wallet2048, openAccount, saveMouseLook, buyMouseCostume, buyMouseBg } = useApp();
@@ -50,9 +46,27 @@ export default function MouseAvatarPage() {
     [ownedList],
   );
 
+  // Build custom colors owned by the participant (e.g. custom:#FF2E54)
+  const ownedCustomColors = useMemo(() => {
+    const seen = new Set();
+    const out = [];
+    for (const raw of ownedBgs) {
+      if (typeof raw !== 'string') continue;
+      if (raw.startsWith('custom:') || /^#[0-9a-f]{6}$/i.test(raw)) {
+        const entry = findBgEntry(raw);
+        if (entry && entry.kind === 'custom' && !seen.has(entry.id)) {
+          seen.add(entry.id);
+          out.push(entry);
+        }
+      }
+    }
+    return out;
+  }, [ownedBgs]);
+
   const [shopTab, setShopTab] = useState('outfits'); // 'outfits' | 'backgrounds'
   const [selectedId, setSelectedId] = useState(savedCostume);
   const [bgColor, setBgColor] = useState(savedBg);
+  const [customPickerHex, setCustomPickerHex] = useState(() => normalizeHex(savedBg) || '#FF94B8');
   const [cat, setCat] = useState('all');
   const [bgFilter, setBgFilter] = useState('all');
   const [busy, setBusy] = useState(false);
@@ -62,13 +76,15 @@ export default function MouseAvatarPage() {
   useEffect(() => {
     setSelectedId(savedCostume);
     setBgColor(savedBg);
+    const norm = normalizeHex(savedBg);
+    if (norm) setCustomPickerHex(norm);
   }, [savedCostume, savedBg]);
 
   const selected = COSTUME_BY_ID.get(selectedId) || COSTUMES[0];
   const unlocked = isCostumeUnlocked(selected.id, ownedList);
 
   const selectedBgObj = findBgEntry(bgColor);
-  const bgUnlocked = isBgUnlocked(bgColor, ownedBgs);
+  const bgUnlocked = isBgUnlocked(bgColor, ownedBgs, savedBg);
   const normalizedSelectedBg = bgStorageValue(bgColor);
   const normalizedSavedBg = bgStorageValue(savedBg);
   const isEquipped =
@@ -90,13 +106,26 @@ export default function MouseAvatarPage() {
     return COSTUMES.filter((c) => c.cat === cat);
   }, [cat, ownedList]);
 
+  const bgCatalogAll = useMemo(
+    () => [...FREE_BACKGROUNDS, ...PAID_GRADIENT_BACKGROUNDS, ...ownedCustomColors],
+    [ownedCustomColors],
+  );
+
+  const BG_FILTERS = useMemo(() => [
+    { id: 'all', label: `All (${bgCatalogAll.length})` },
+    { id: 'free', label: `Free (${FREE_BACKGROUNDS.length})` },
+    { id: 'gradients', label: `Gradients (${PAID_GRADIENT_BACKGROUNDS.length})` },
+    { id: 'custom', label: '🎨 Create Custom Color' },
+    { id: 'owned', label: 'My Backgrounds' },
+  ], [bgCatalogAll.length]);
+
   const filteredBgs = useMemo(() => {
     if (bgFilter === 'free') return FREE_BACKGROUNDS;
-    if (bgFilter === 'colors') return PAID_COLOR_BACKGROUNDS;
-    if (bgFilter === 'scenes') return PAID_SCENE_BACKGROUNDS;
-    if (bgFilter === 'owned') return MOUSE_BACKGROUNDS.filter((b) => isBgUnlocked(b.id, ownedBgs));
-    return MOUSE_BACKGROUNDS;
-  }, [bgFilter, ownedBgs]);
+    if (bgFilter === 'gradients') return PAID_GRADIENT_BACKGROUNDS;
+    if (bgFilter === 'custom') return ownedCustomColors;
+    if (bgFilter === 'owned') return bgCatalogAll.filter((b) => isBgUnlocked(b.id, ownedBgs, savedBg));
+    return bgCatalogAll;
+  }, [bgFilter, ownedBgs, ownedCustomColors, bgCatalogAll, savedBg]);
 
   const selectCostume = (id) => {
     setSelectedId(id);
@@ -105,7 +134,18 @@ export default function MouseAvatarPage() {
   };
 
   const selectBackground = (bg) => {
-    setBgColor(bgStorageValue(bg));
+    const val = bgStorageValue(bg);
+    setBgColor(val);
+    const norm = normalizeHex(val);
+    if (norm) setCustomPickerHex(norm);
+    setMsg('');
+    setOk('');
+  };
+
+  const applyCustomHex = (hex) => {
+    const clean = normalizeHex(hex) || '#FF94B8';
+    setCustomPickerHex(clean);
+    setBgColor(clean);
     setMsg('');
     setOk('');
   };
@@ -152,15 +192,15 @@ export default function MouseAvatarPage() {
     setBusy(false);
   };
 
-  const handleBuyBg = async (currency) => {
+  const handleBuyBg = async (currency, overrideBgObj = selectedBgObj) => {
     if (!profile) return openAccount(null);
-    if (!selectedBgObj) return;
+    if (!overrideBgObj) return;
     setBusy(true);
     setMsg('');
     setOk('');
     try {
       const res = await buyMouseBg({
-        bgId: selectedBgObj.id,
+        bgId: overrideBgObj.id,
         currency,
         costumeId: unlocked ? selected.id : null,
       });
@@ -180,12 +220,14 @@ export default function MouseAvatarPage() {
   };
 
   const bothUnlocked = unlocked && bgUnlocked;
+  const customEntry = findBgEntry(customColorId(customPickerHex) || customPickerHex);
+  const customAlreadyOwned = customEntry ? isBgUnlocked(customEntry.id, ownedBgs, savedBg) : false;
 
   return (
     <>
       <Marquee
         className="bg-[#FF94B8] text-ink"
-        items={['CUSTOMIZE YOUR MOUSE', 'PICK OUTFIT, COLORS & PICTURE SCENES', 'BUY WITH HUB PTS OR OUTFIT COINS']}
+        items={['CUSTOMIZE YOUR MOUSE', 'PICK OUTFITS, GRADIENTS & CUSTOM COLORS', 'BUY WITH HUB PTS OR OUTFIT COINS']}
       />
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5">
         <Header back />
@@ -202,7 +244,7 @@ export default function MouseAvatarPage() {
             <div className="min-w-0">
               <h1 className="text-xl sm:text-3xl font-extrabold uppercase leading-none tracking-tight">Customize my mouse</h1>
               <p className="font-mono text-[11px] sm:text-xs font-bold mt-1">
-                {FREE_COSTUME_COUNT} classic looks free · {COSTUMES.length - FREE_COSTUME_COUNT} outfits · {MOUSE_BACKGROUNDS.length} colors &amp; scenes!
+                {FREE_COSTUME_COUNT} classic looks free · {COSTUMES.length - FREE_COSTUME_COUNT} outfits · gradients &amp; custom color studio!
               </p>
             </div>
           </div>
@@ -272,7 +314,7 @@ export default function MouseAvatarPage() {
                 </p>
               </div>
 
-              {/* Active Background info + quick free/owned swatches + shortcut to Backgrounds shop */}
+              {/* Active Background info + quick free swatches + shortcut to Gradients & Custom Color Studio */}
               <div className="w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-white p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2 text-left">
                 <div className="font-mono text-[9px] sm:text-[11px] font-extrabold uppercase flex items-center justify-between gap-1">
                   <span className="truncate">BG: {selectedBgObj?.label || bgColor.toUpperCase()}</span>
@@ -300,10 +342,10 @@ export default function MouseAvatarPage() {
                   ))}
                   <button
                     type="button"
-                    onClick={() => setShopTab('backgrounds')}
+                    onClick={() => { setShopTab('backgrounds'); setBgFilter('custom'); }}
                     className="h-5 sm:h-6 px-1.5 sm:px-2 rounded-md border-2 border-ink bg-sun hover:bg-[#ffe14d] font-mono text-[9px] sm:text-[10px] font-extrabold uppercase cursor-pointer"
                   >
-                    + Colors &amp; Scenes
+                    + Gradients &amp; Custom
                   </button>
                 </div>
               </div>
@@ -427,7 +469,7 @@ export default function MouseAvatarPage() {
                   shopTab === 'backgrounds' ? 'bg-[#5CE1E6] shadow-b4 -translate-y-0.5' : 'bg-white hover:bg-paper'
                 }`}
               >
-                <span>🎨 Colors &amp; Scenes ({MOUSE_BACKGROUNDS.length})</span>
+                <span>🎨 Gradients &amp; Colors ({MOUSE_BACKGROUNDS.length}+)</span>
               </button>
             </div>
 
@@ -517,9 +559,74 @@ export default function MouseAvatarPage() {
                   })}
                 </div>
 
+                {/* Custom Color Studio — Create & Purchase Your Own Unique Background Color */}
+                {(bgFilter === 'all' || bgFilter === 'custom') && (
+                  <div className="box p-3 sm:p-4 bg-white flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-extrabold uppercase text-sm sm:text-base">🎨 Custom Color Studio</h3>
+                        <p className="font-mono text-[11px] text-mute">
+                          Mix any color you want! Preview live on your mouse, then unlock it forever for {CUSTOM_COLOR_PRICE.pts} PTS or {CUSTOM_COLOR_PRICE.game2048.toLocaleString('en-US')} Coins.
+                        </p>
+                      </div>
+                      <span className={`tag ${customAlreadyOwned ? 'bg-neon text-ink' : 'bg-sun text-ink'}`}>
+                        {customAlreadyOwned ? 'OWNED / FREE ✓' : `${CUSTOM_COLOR_PRICE.pts} PTS · ${CUSTOM_COLOR_PRICE.game2048.toLocaleString('en-US')} COINS`}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="flex items-center gap-2 border-[2.5px] border-ink rounded-xl bg-paper px-3 py-1.5 cursor-pointer">
+                        <input
+                          type="color"
+                          value={customPickerHex}
+                          onChange={(e) => applyCustomHex(e.target.value)}
+                          className="w-8 h-8 rounded cursor-pointer border-0 bg-transparent p-0"
+                        />
+                        <span className="font-mono text-xs font-extrabold uppercase">{customPickerHex}</span>
+                      </label>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {CUSTOM_INSPIRATION.map((hex) => (
+                          <button
+                            key={hex}
+                            type="button"
+                            onClick={() => applyCustomHex(hex)}
+                            title={hex}
+                            className={`w-6 h-6 rounded-md border-2 border-ink cursor-pointer transition-transform ${
+                              customPickerHex === hex ? 'scale-110 ring-2 ring-ink ring-offset-1' : 'hover:scale-105'
+                            }`}
+                            style={{ backgroundColor: hex }}
+                          />
+                        ))}
+                      </div>
+
+                      {customEntry && !customAlreadyOwned && profile && (
+                        <div className="flex flex-wrap gap-2 ml-auto">
+                          <button
+                            type="button"
+                            disabled={busy || hubScore < CUSTOM_COLOR_PRICE.pts}
+                            onClick={() => handleBuyBg('pts', customEntry)}
+                            className="btn bg-[#5CE1E6] text-ink !px-3 !py-1.5 text-xs disabled:opacity-50"
+                          >
+                            Buy {customPickerHex} · {CUSTOM_COLOR_PRICE.pts} PTS
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy || wallet2048 < CUSTOM_COLOR_PRICE.game2048}
+                            onClick={() => handleBuyBg('game2048', customEntry)}
+                            className="btn bg-[#B89CFF] text-ink !px-3 !py-1.5 text-xs disabled:opacity-50"
+                          >
+                            Buy · {CUSTOM_COLOR_PRICE.game2048.toLocaleString('en-US')} Coins
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-3">
                   {filteredBgs.map((b) => {
-                    const bUnlocked = isBgUnlocked(b.id, ownedBgs);
+                    const bUnlocked = isBgUnlocked(b.id, ownedBgs, savedBg);
                     const bVal = bgStorageValue(b);
                     const bEquipped = !!profile && normalizedSavedBg.toLowerCase() === bVal.toLowerCase();
                     const bSelected = normalizedSelectedBg.toLowerCase() === bVal.toLowerCase();
@@ -559,6 +666,11 @@ export default function MouseAvatarPage() {
                       </button>
                     );
                   })}
+                  {filteredBgs.length === 0 && bgFilter === 'custom' && (
+                    <div className="col-span-full box p-4 bg-paper font-mono text-xs text-mute">
+                      No custom colors unlocked yet — pick any color above and unlock it to add it to your collection!
+                    </div>
+                  )}
                 </div>
               </>
             )}

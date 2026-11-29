@@ -1,13 +1,11 @@
 import { SPRITES } from '../components/mascot/sprites.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
-import { ERASMUS_BGS } from '../assets/erasmus/index.js';
 
 import witch from '../assets/costumes/witch.png';
 import vampire from '../assets/costumes/vampire.png';
 import tracksuit from '../assets/costumes/tracksuit.png';
 import ballerina from '../assets/costumes/ballerina.png';
 import plumber_red from '../assets/costumes/plumber_red.png';
-import plumber_green from '../assets/costumes/plumber_green.png';
 import ghost from '../assets/costumes/ghost.png';
 
 import sailor_hero from '../assets/costumes/sailor_hero.png';
@@ -55,19 +53,15 @@ import kawaii_squid_triangle from '../assets/costumes/kawaii_squid_triangle.png'
 import kawaii_squid_square from '../assets/costumes/kawaii_squid_square.png';
 import kawaii_squid_circle from '../assets/costumes/kawaii_squid_circle.png';
 import kawaii_squid_player from '../assets/costumes/kawaii_squid_player.png';
-import kawaii_suit_noir from '../assets/costumes/kawaii_suit_noir.png';
 import kawaii_harry_wand from '../assets/costumes/kawaii_harry_wand.png';
-import kawaii_wizard_tie from '../assets/costumes/kawaii_wizard_tie.png';
 import kawaii_wizard_scarf from '../assets/costumes/kawaii_wizard_scarf.png';
 import kawaii_dark_cloak from '../assets/costumes/kawaii_dark_cloak.png';
 import kawaii_spider from '../assets/costumes/kawaii_spider.png';
 import kawaii_iron from '../assets/costumes/kawaii_iron.png';
-import kawaii_captain from '../assets/costumes/kawaii_captain.png';
 import kawaii_loki from '../assets/costumes/kawaii_loki.png';
 import kawaii_panther from '../assets/costumes/kawaii_panther.png';
 import kawaii_explorer from '../assets/costumes/kawaii_explorer.png';
 import kawaii_freddy from '../assets/costumes/kawaii_freddy.png';
-import kawaii_agent_redtie from '../assets/costumes/kawaii_agent_redtie.png';
 import kawaii_karate from '../assets/costumes/kawaii_karate.png';
 import kawaii_cossack from '../assets/costumes/kawaii_cossack.png';
 import kawaii_mib from '../assets/costumes/kawaii_mib.png';
@@ -76,12 +70,8 @@ import kawaii_rogue from '../assets/costumes/kawaii_rogue.png';
 import kawaii_king from '../assets/costumes/kawaii_king.png';
 import kawaii_queen from '../assets/costumes/kawaii_queen.png';
 import kawaii_sailor_boy from '../assets/costumes/kawaii_sailor_boy.png';
-import kawaii_panda from '../assets/costumes/kawaii_panda.png';
-import kawaii_dragon from '../assets/costumes/kawaii_dragon.png';
 import kawaii_unicorn from '../assets/costumes/kawaii_unicorn.png';
 import kawaii_ladybug from '../assets/costumes/kawaii_ladybug.png';
-import kawaii_devil from '../assets/costumes/kawaii_devil.png';
-import kawaii_angel from '../assets/costumes/kawaii_angel.png';
 
 // Street, Cinema & Cozy Lifestyle Chibi Collection (16 characters)
 import chibi_explorer_braid from '../assets/costumes/chibi_explorer_braid.png';
@@ -113,45 +103,23 @@ export const FREE_BACKGROUNDS = [
   { id: 'white', hex: '#FFFFFF', label: 'Crisp White', kind: 'color', free: true, pricePts: 0, priceCoins: 0 },
 ];
 
-// Purchasable solid & gradient background colors
-export const PAID_COLOR_BACKGROUNDS = [
-  { id: 'obsidian', hex: '#141418', label: 'Obsidian Noir', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'crimson', hex: '#FF2E54', label: 'Crimson Pop', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'emerald', hex: '#059669', label: 'Emerald Deep', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'indigo', hex: '#312E81', label: 'Midnight Indigo', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'plum', hex: '#7E22CE', label: 'Royal Plum', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'teal', hex: '#0D9488', label: 'Ocean Teal', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'peach', hex: '#FFAD87', label: 'Peach Sorbet', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'rose_gold', hex: '#F4A29E', label: 'Rose Gold', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'champagne', hex: '#FFF1CC', label: 'Warm Champagne', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'lime', hex: '#A3E635', label: 'Acid Lime', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'magenta', hex: '#EC4899', label: 'Hot Magenta', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
-  { id: 'espresso', hex: '#4A3525', label: 'Cozy Espresso', kind: 'color', free: false, pricePts: 10, priceCoins: 1000 },
+// Purchasable gradient backgrounds
+export const PAID_GRADIENT_BACKGROUNDS = [
   { id: 'grad_sunset', gradient: 'linear-gradient(135deg, #FF6E2D 0%, #FFE600 100%)', label: 'Sunset Glow', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
   { id: 'grad_cyber', gradient: 'linear-gradient(135deg, #2E5BFF 0%, #EC4899 100%)', label: 'Cyber Pop', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
   { id: 'grad_aurora', gradient: 'linear-gradient(135deg, #00E676 0%, #5CE1E6 55%, #B89CFF 100%)', label: 'Aurora Mint', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
   { id: 'grad_velvet', gradient: 'linear-gradient(135deg, #1E1B4B 0%, #7E22CE 58%, #FDB5D0 100%)', label: 'Starlight Velvet', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
+  { id: 'grad_peach', gradient: 'linear-gradient(135deg, #FFAD87 0%, #FDB5D0 55%, #FFF1CC 100%)', label: 'Peach Sorbet', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
+  { id: 'grad_matcha', gradient: 'linear-gradient(135deg, #D9F99D 0%, #34D399 55%, #0D9488 100%)', label: 'Matcha Breeze', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
+  { id: 'grad_lavender', gradient: 'linear-gradient(135deg, #C084FC 0%, #818CF8 50%, #38BDF8 100%)', label: 'Dreamy Sky', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
+  { id: 'grad_midnight', gradient: 'linear-gradient(135deg, #0F172A 0%, #312E81 55%, #FF2E54 100%)', label: 'Midnight Neon', kind: 'gradient', free: false, pricePts: 15, priceCoins: 1500 },
 ];
 
-// Purchasable scenic picture backgrounds from existing Hub artwork
-export const PAID_SCENE_BACKGROUNDS = [
-  { id: 'pic_town_square', img: ERASMUS_BGS.townSquare, label: 'Sunny Town Square', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_pitch_stage', img: ERASMUS_BGS.pitchStage, label: 'Spotlight Stage', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_iceberg', img: ERASMUS_BGS.iceberg, label: 'Arctic Iceberg', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_computer_room', img: ERASMUS_BGS.computerRoom, label: 'Cyber Control HQ', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_access_restored', img: ERASMUS_BGS.accessRestored, label: 'Emerald Matrix HQ', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_title_train', img: ERASMUS_BGS.titleTrain, label: 'Erasmus+ Express', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_cafe', img: ERASMUS_BGS.cafe, label: 'Cozy City Cafe', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_mouse_hole', img: ERASMUS_BGS.mouseHole, label: 'Warm Mouse Hole', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_grant_office', img: ERASMUS_BGS.grantOffice, label: 'Golden Cheese Vault', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_youthpass', img: ERASMUS_BGS.youthpass, label: 'Youthpass Stage', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-  { id: 'pic_journey_map', img: ERASMUS_BGS.journeyMap, label: 'Europe Journey Map', kind: 'scene', free: false, pricePts: 20, priceCoins: 2000 },
-];
+export const CUSTOM_COLOR_PRICE = { pts: 10, game2048: 1000 };
 
 export const MOUSE_BACKGROUNDS = [
   ...FREE_BACKGROUNDS,
-  ...PAID_COLOR_BACKGROUNDS,
-  ...PAID_SCENE_BACKGROUNDS,
+  ...PAID_GRADIENT_BACKGROUNDS,
 ];
 
 export const BG_BY_ID = new Map(MOUSE_BACKGROUNDS.map((b) => [b.id, b]));
@@ -159,10 +127,38 @@ export const BG_BY_HEX = new Map(
   MOUSE_BACKGROUNDS.filter((b) => b.hex).map((b) => [b.hex.toLowerCase(), b]),
 );
 
+export function normalizeHex(raw) {
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/^custom:/i, '');
+  return /^#[0-9a-f]{6}$/i.test(cleaned) ? cleaned.toUpperCase() : null;
+}
+
+export function customColorId(hex) {
+  const norm = normalizeHex(hex);
+  return norm ? `custom:${norm}` : null;
+}
+
 export function findBgEntry(bgValue) {
   if (!bgValue) return MOUSE_BACKGROUNDS[0];
   const raw = String(bgValue).trim();
-  return BG_BY_ID.get(raw) || BG_BY_HEX.get(raw.toLowerCase()) || null;
+  const preset = BG_BY_ID.get(raw) || BG_BY_HEX.get(raw.toLowerCase());
+  if (preset) return preset;
+
+  const customHex = normalizeHex(raw);
+  if (customHex) {
+    const matchingStarter = BG_BY_HEX.get(customHex.toLowerCase());
+    if (matchingStarter) return matchingStarter;
+    return {
+      id: `custom:${customHex}`,
+      hex: customHex,
+      label: `Custom ${customHex}`,
+      kind: 'custom',
+      free: false,
+      pricePts: CUSTOM_COLOR_PRICE.pts,
+      priceCoins: CUSTOM_COLOR_PRICE.game2048,
+    };
+  }
+  return null;
 }
 
 export function bgStorageValue(bgEntryOrRaw) {
@@ -179,7 +175,6 @@ const FREE_CLASSIC_ITEMS = [
   { id: 'plain', name: 'Plain Mouse', img: SPRITES.hello.src, cat: 'classic', free: true },
   { id: 'win_love', name: 'Heart Rattie', img: SPRITES.love.src, cat: 'classic', free: true },
   { id: 'win_wave', name: 'Happy Wave', img: SPRITES.wave.src, cat: 'classic', free: true },
-  { id: 'win_think', name: 'Deep Thinker', img: SPRITES.think.src, cat: 'classic', free: true },
   { id: 'win_watch', name: 'Schedule Keeper', img: SPRITES.watch1.src, cat: 'classic', free: true },
   { id: 'win_gift', name: 'Secret Gift', img: SPRITES.gift1.src, cat: 'classic', free: true },
   { id: 'win_mafia', name: 'Killer Agent', img: SPRITES.mafia1.src, cat: 'classic', free: true },
@@ -199,7 +194,6 @@ const NEW_PAID_ITEMS = [
   { id: 'tracksuit', name: 'Street Tracksuit', img: tracksuit, cat: 'pop' },
   { id: 'ballerina', name: 'Pink Ballerina', img: ballerina, cat: 'culture' },
   { id: 'plumber_red', name: 'Red Plumber', img: plumber_red, cat: 'pop' },
-  { id: 'plumber_green', name: 'Green Plumber', img: plumber_green, cat: 'pop' },
   { id: 'ghost', name: 'Spooky Ghost', img: ghost, cat: 'spooky' },
 
   // Row 1
@@ -252,7 +246,6 @@ const NEW_PAID_ITEMS = [
   { id: 'kawaii_unicorn', name: 'Rainbow Unicorn', img: kawaii_unicorn, cat: 'animals' },
   { id: 'kawaii_spider', name: 'Spider-Mouse', img: kawaii_spider, cat: 'pop' },
   { id: 'kawaii_iron', name: 'Iron Armor Mouse', img: kawaii_iron, cat: 'pop' },
-  { id: 'kawaii_captain', name: 'Captain Shield', img: kawaii_captain, cat: 'pop' },
   { id: 'kawaii_loki', name: 'Horned Trickster', img: kawaii_loki, cat: 'pop' },
   { id: 'kawaii_panther', name: 'Panther Hero', img: kawaii_panther, cat: 'pop' },
   { id: 'kawaii_karate', name: 'Karate Master', img: kawaii_karate, cat: 'culture' },
@@ -265,22 +258,15 @@ const NEW_PAID_ITEMS = [
   { id: 'kawaii_squid_player', name: 'Player 007 Suit', img: kawaii_squid_player, cat: 'pop' },
   { id: 'kawaii_harry_wand', name: 'Magic Wand Student', img: kawaii_harry_wand, cat: 'spooky' },
   { id: 'kawaii_wizard_scarf', name: 'Scarf Wizard', img: kawaii_wizard_scarf, cat: 'spooky' },
-  { id: 'kawaii_wizard_tie', name: 'Academy Tie', img: kawaii_wizard_tie, cat: 'spooky' },
   { id: 'kawaii_dark_cloak', name: 'Shadow Cloak', img: kawaii_dark_cloak, cat: 'spooky' },
   { id: 'kawaii_mib', name: 'Shades Agent', img: kawaii_mib, cat: 'adventure' },
-  { id: 'kawaii_agent_redtie', name: 'Red-Tie Agent', img: kawaii_agent_redtie, cat: 'adventure' },
-  { id: 'kawaii_suit_noir', name: 'Noir Trenchcoat', img: kawaii_suit_noir, cat: 'adventure' },
   { id: 'kawaii_explorer', name: 'Fedora Explorer', img: kawaii_explorer, cat: 'adventure' },
   { id: 'kawaii_hazmat', name: 'Lab Hazmat', img: kawaii_hazmat, cat: 'adventure' },
   { id: 'kawaii_rogue', name: 'Hooded Rogue', img: kawaii_rogue, cat: 'adventure' },
   { id: 'kawaii_freddy', name: 'Striped Nightmare', img: kawaii_freddy, cat: 'spooky' },
-  { id: 'kawaii_dragon', name: 'Green Dragon Onesie', img: kawaii_dragon, cat: 'animals' },
-  { id: 'kawaii_panda', name: 'Cozy Panda Onesie', img: kawaii_panda, cat: 'animals' },
   { id: 'kawaii_ladybug', name: 'Ladybug Onesie', img: kawaii_ladybug, cat: 'animals' },
-  { id: 'kawaii_devil', name: 'Little Devil Suit', img: kawaii_devil, cat: 'spooky' },
-  { id: 'kawaii_angel', name: 'Guardian Halo Suit', img: kawaii_angel, cat: 'spooky' },
 
-  // Street, Cinema & Cozy Lifestyle Chibi Collection (16 new characters)
+  // Street, Cinema & Cozy Lifestyle Chibi Collection (16 characters)
   { id: 'chibi_explorer_braid', name: 'Tomb Explorer', img: chibi_explorer_braid, cat: 'adventure' },
   { id: 'chibi_gothic_bride', name: 'Gothic Bride', img: chibi_gothic_bride, cat: 'spooky' },
   { id: 'chibi_glam_pink_fur', name: 'Glam Pink Fur', img: chibi_glam_pink_fur, cat: 'pop' },

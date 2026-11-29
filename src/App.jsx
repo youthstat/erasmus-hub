@@ -27,7 +27,13 @@ import { useApp } from './context/AppContext.jsx';
 import { SPRITES } from './components/mascot/sprites.js';
 
 export default function App() {
-  const { firebaseConfigured, uid, error, setError, isAdmin, helpTicketAlert, dismissHelpAlert, missionAlert, dismissMissionAlert } = useApp();
+  const {
+    firebaseConfigured, uid, error, setError, isAdmin,
+    helpTicketAlert, dismissHelpAlert,
+    missionAlert, dismissMissionAlert,
+    passwordResetAlert, dismissPasswordResetAlert,
+    reflectionAlert, dismissReflectionAlert,
+  } = useApp();
 
   if (!firebaseConfigured) {
     return (
@@ -65,7 +71,7 @@ export default function App() {
           <span>Database error: {error}</span><button onClick={() => setError('')}>✕</button>
         </div>
       )}
-      {isAdmin && (helpTicketAlert || missionAlert) && (
+      {isAdmin && (helpTicketAlert || missionAlert || passwordResetAlert || reflectionAlert) && (
         <div className="fixed top-3 right-3 left-3 sm:left-auto sm:w-96 z-50 flex flex-col gap-2">
           {helpTicketAlert && (
             <div className="border-[3px] border-ink rounded-2xl bg-[#FFE600] shadow-b8 p-3.5 flex items-start justify-between gap-3">
@@ -128,6 +134,66 @@ export default function App() {
               </button>
             </div>
           )}
+          {passwordResetAlert && (
+            <div className="border-[3px] border-ink rounded-2xl bg-[#FF94B8] shadow-b8 p-3.5 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="font-mono text-[11px] font-extrabold uppercase text-ink">
+                  🔑 Password Reset Help Needed
+                </div>
+                <div className="font-extrabold text-sm uppercase leading-tight mt-0.5 truncate">
+                  {passwordResetAlert.userName || 'Participant'}
+                </div>
+                <p className="font-mono text-xs text-ink/85 mt-0.5">
+                  Secret word did not match. Grant permission to change password.
+                </p>
+                <Link
+                  to="/admin?w=activity"
+                  onClick={dismissPasswordResetAlert}
+                  className="btn bg-ink text-[#FF94B8] !px-2.5 !py-1 text-[11px] mt-2 inline-flex"
+                >
+                  Review Request →
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={dismissPasswordResetAlert}
+                aria-label="Dismiss alert"
+                className="w-7 h-7 border-2 border-ink rounded-lg bg-white text-ink font-black flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          {reflectionAlert && (
+            <div className="border-[3px] border-ink rounded-2xl bg-[#5CE1E6] shadow-b8 p-3.5 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="font-mono text-[11px] font-extrabold uppercase text-ink">
+                  🪞 Group Reflection Submitted
+                </div>
+                <div className="font-extrabold text-sm uppercase leading-tight mt-0.5 truncate">
+                  {reflectionAlert.teamName} ({reflectionAlert.day})
+                </div>
+                <p className="font-mono text-xs text-ink/85 mt-0.5 truncate">
+                  Confirmed by {reflectionAlert.confirmedByName}. Check Padlet &amp; award PTS!
+                </p>
+                <Link
+                  to="/admin?w=reflection"
+                  onClick={dismissReflectionAlert}
+                  className="btn bg-ink text-[#5CE1E6] !px-2.5 !py-1 text-[11px] mt-2 inline-flex"
+                >
+                  Review Reflection →
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={dismissReflectionAlert}
+                aria-label="Dismiss alert"
+                className="w-7 h-7 border-2 border-ink rounded-lg bg-white text-ink font-black flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
         </div>
       )}
       <main className="flex-1">
@@ -142,6 +208,7 @@ export default function App() {
           <Route path="/secret-friend/my-profile" element={<Gate id="secret-friend"><SfProfilePage /></Gate>} />
           <Route path="/killer-game" element={<Gate id="killer-game"><KillerGamePage /></Gate>} />
           <Route path="/reflection" element={<Gate id="reflection"><ReflectionPage /></Gate>} />
+          <Route path="/reflection/diary" element={<Gate id="reflection"><ReflectionPage initialTab="diary" /></Gate>} />
           <Route path="/oscar" element={<Gate id="oscar"><OscarPage /></Gate>} />
           <Route path="/oscar/vote" element={<Gate id="oscar"><OscarVotePage /></Gate>} />
           <Route path="/ask" element={<Gate id="ask"><HelpPage /></Gate>} />

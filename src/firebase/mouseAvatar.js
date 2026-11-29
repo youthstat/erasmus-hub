@@ -11,14 +11,19 @@ export function isCostumeUnlocked(costumeId, ownedCostumes = []) {
   return Array.isArray(ownedCostumes) && ownedCostumes.includes(costumeId);
 }
 
-export function isBgUnlocked(bgValue, ownedBgs = []) {
+export function isBgUnlocked(bgValue, ownedBgs = [], currentSavedBg = null) {
   const bg = findBgEntry(bgValue);
-  if (!bg) {
-    // Allow legacy custom hex colors previously saved on older profiles
-    return typeof bgValue === 'string' && /^#[0-9a-f]{6}$/i.test(bgValue.trim());
-  }
+  if (!bg) return false;
   if (bg.free) return true;
-  return Array.isArray(ownedBgs) && ownedBgs.includes(bg.id);
+  if (Array.isArray(ownedBgs)) {
+    const ownedLower = ownedBgs.map((x) => String(x).toLowerCase());
+    if (ownedLower.includes(bg.id.toLowerCase())) return true;
+    if (bg.hex && ownedLower.includes(bg.hex.toLowerCase())) return true;
+  }
+  if (currentSavedBg && bgStorageValue(bg).toLowerCase() === String(currentSavedBg).toLowerCase()) {
+    return true;
+  }
+  return false;
 }
 
 export async function saveMouseLook(userId, { costumeId = 'plain', bgColor = '#FFE600' }) {
@@ -34,7 +39,7 @@ export async function saveMouseLook(userId, { costumeId = 'plain', bgColor = '#F
     if (!isCostumeUnlocked(costumeId, u.ownedCostumes)) {
       throw fail('locked', 'Buy this costume first before equipping it!');
     }
-    if (!isBgUnlocked(bgColor, u.ownedBgs)) {
+    if (!isBgUnlocked(bgColor, u.ownedBgs, u.avatarBg)) {
       throw fail('locked_bg', 'Buy this background first before equipping it!');
     }
     tx.update(uRef, {
@@ -57,7 +62,7 @@ export async function buyMouseCostume({ userId, costumeId, currency, bgColor = '
     const [uSnap, s2048Snap] = await Promise.all([tx.get(uRef), tx.get(s2048Ref)]);
     if (!uSnap.exists()) throw fail('nouser', 'Account not found.');
     const u = uSnap.data();
-    const bgPatch = isBgUnlocked(bgColor, u.ownedBgs) ? { avatarBg: bgStorageValue(bgColor) } : {};
+    const bgPatch = isBgUnlocked(bgColor, u.ownedBgs, u.avatarBg) ? { avatarBg: bgStorageValue(bgColor) } : {};
 
     if (costume.free) {
       tx.update(uRef, { avatarCostume: costumeId, ...bgPatch });
@@ -135,7 +140,7 @@ export async function buyMouseBg({ userId, bgId, currency, costumeId = null }) {
         : {};
 
     const ownedBgs = Array.isArray(u.ownedBgs) ? u.ownedBgs : [];
-    if (bg.free || ownedBgs.includes(bg.id)) {
+    if (isBgUnlocked(bg.id, ownedBgs)) {
       tx.update(uRef, { avatarBg: storedBg, ...costumePatch });
       return { bg, price: 0, currency, alreadyOwned: true };
     }

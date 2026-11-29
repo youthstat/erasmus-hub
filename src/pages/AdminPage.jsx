@@ -30,6 +30,8 @@ export default function AdminPage() {
     stealRequests,
     reflectionLogs,
     openHelpCount,
+    pendingPasswordResetCount,
+    pendingReflectionCount,
     syncDemoAccounts,
   } = useApp();
 
@@ -38,7 +40,7 @@ export default function AdminPage() {
 
   const pendingMissions = submissions.filter((s) => s.status === 'pending');
   const pendingSteals = stealRequests.filter((r) => r.status === 'pending');
-  const totalPending = pendingMissions.length + pendingSteals.length + (openHelpCount || 0);
+  const totalPending = pendingMissions.length + pendingSteals.length + (openHelpCount || 0) + (pendingPasswordResetCount || 0) + (pendingReflectionCount || 0);
 
   const activeId = searchParams.get('w') || null;
   const openWindow = (id) => {
@@ -94,7 +96,7 @@ export default function AdminPage() {
         { id: 'punishment', label: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
         { id: 'game2048', label: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
         { id: 'heists', label: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
-        { id: 'reflection', label: 'Daily Reflection', badge: reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel /> },
+        { id: 'reflection', label: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel /> },
         { id: 'crocodile', label: 'Crocodile Phrases', cls: 'bg-[#00E676] text-ink', node: <CrocodileAdminPanel /> },
         { id: 'erasmus', label: 'Erasmus+ Claims', cls: 'bg-[#FFE200] text-ink', node: <ErasmusAdminPanel /> },
         { id: 'gossips', label: 'Gossips & Board', cls: 'bg-[#FF6E2D] text-ink', node: <GossipsPanel /> },
@@ -205,7 +207,7 @@ export default function AdminPage() {
           {totalPending > 0 && (
             <div className="border-[3px] border-ink rounded-2xl bg-hot text-white shadow-b6 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="font-mono text-xs sm:text-sm font-bold uppercase">
-                ⚠ Waiting review: {pendingMissions.length} mission submission(s) · {pendingSteals.length} heist request(s)
+                ⚠ Waiting review: {pendingMissions.length} mission(s) · {pendingSteals.length} heist(s) · {pendingReflectionCount} reflection(s) · {pendingPasswordResetCount} password help
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => openWindow('activity')} className="btn bg-sun text-ink !py-1.5 !px-3 text-xs">

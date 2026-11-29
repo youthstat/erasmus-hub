@@ -7,7 +7,7 @@ import RattieBadge from '../ui/RattieBadge.jsx';
 import MouseAvatar from '../ui/MouseAvatar.jsx';
 
 export default function LeaderboardTable() {
-  const { users, accountId, isAdmin, adjustPoints, removeUser, openUserEditor, lastChange, resetAccount } = useApp();
+  const { users, accountId, isAdmin, adjustPoints, removeUser, openUserEditor, lastChange, resetAccount, allowUserPasswordReset, passwordResets } = useApp();
 
   const custom = (u) => {
     const v = parseInt(prompt(`Points for ${u.name} (use a minus to subtract, e.g. -50):`, '50'), 10);
@@ -32,7 +32,9 @@ export default function LeaderboardTable() {
             </tr>
           </thead>
           <tbody className="divide-y-2 divide-ink">
-            {users.map((p, i) => (
+            {users.map((p, i) => {
+              const hasPwReq = isAdmin && passwordResets.some((r) => r.userId === p.id && r.status === 'pending');
+              return (
               <tr key={p.id} className={p.id === accountId ? 'bg-sun/25' : 'hover:bg-sun/20'}>
                 <td className="p-3 text-center font-bold">{String(i + 1).padStart(2, '0')}</td>
                 <td className="p-3">
@@ -53,6 +55,8 @@ export default function LeaderboardTable() {
                         <span>{p.name}</span>
                         {p.id === accountId && <span className="tag bg-sun">YOU</span>}
                         {p.isDemo && <span className="tag bg-[#B89CFF] text-ink">DEMO</span>}
+                        {hasPwReq && <span className="tag bg-hot text-white">PW HELP REQ</span>}
+                        {isAdmin && p.allowPasswordReset && <span className="tag bg-neon text-ink">PW UNLOCKED</span>}
                         <RattieBadge event={p.lastRattieEvent} />
                       </div>
                       <div className="font-mono text-xs text-mute">{countryOf(p)}{isAdmin && <span> · {p.registered ? 'account ✓' : 'no account'}</span>}</div>
@@ -66,12 +70,22 @@ export default function LeaderboardTable() {
                     <button className="tag bg-sun" onClick={() => adjustPoints(p.id, 10, 'Manual')}>+10</button>
                     <button className="tag bg-neon" onClick={() => custom(p)}>CUSTOM</button>
                     <button className="tag bg-cobalt text-white" onClick={() => openUserEditor(p)}>EDIT</button>
-                    {p.registered && <button className="tag bg-white" title="Forgot password: frees the name so the person can register again" onClick={() => confirm(`Reset account of ${p.name}? They will register again with a new password. Points are kept.`) && resetAccount(p.id)}>RESET PW</button>}
+                    {p.registered && !p.allowPasswordReset && (
+                      <button
+                        className={`tag ${hasPwReq ? 'bg-hot text-white' : 'bg-[#FFE600] text-ink'}`}
+                        title="Allow this participant to set a new password in Forgot password?"
+                        onClick={() => allowUserPasswordReset(p.id)}
+                      >
+                        ✓ ALLOW PW CHANGE
+                      </button>
+                    )}
+                    {p.registered && <button className="tag bg-white" title="Full reset: frees the name so the person can register again" onClick={() => confirm(`Full reset of ${p.name}? They will register again from scratch. Points are kept.`) && resetAccount(p.id)}>RESET</button>}
                     <button className="tag bg-hot text-white" onClick={() => confirm(`Remove ${p.name}?`) && removeUser(p.id)}>✕</button>
                   </td>
                 )}
               </tr>
-            ))}
+              );
+            })}
             {users.length === 0 && <tr><td colSpan="4" className="p-6 font-mono">No participants yet.</td></tr>}
           </tbody>
         </table>

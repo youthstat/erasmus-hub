@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import { reflectionLogStatus } from '../../firebase/reflection.js';
+import { PADLET_URL } from '../../config/settings.js';
 import SubmissionsPanel from './SubmissionsPanel.jsx';
 import HeistAdminPanel from './HeistAdminPanel.jsx';
 
@@ -8,6 +10,7 @@ const TABS = [
   ['missions', '🎯 Missions'],
   ['heists', '🕵️ Heists'],
   ['reflections', '🪞 Reflections'],
+  ['passwords', '🔑 Password Help'],
   ['punishments', '📦 Punishments'],
   ['points', '⚡ All Points Activity'],
 ];
@@ -22,11 +25,16 @@ export default function ActivityCenterPanel() {
     users,
     submissions,
     stealRequests,
+    reflectionConfig,
     reflectionLogs,
     punishments,
     pointsLog,
+    passwordResets,
     approveStealRequest,
     rejectStealRequest,
+    approveReflectionLog,
+    resetReflectionLog,
+    allowUserPasswordReset,
   } = useApp();
 
   const [tab, setTab] = useState('all');
@@ -35,6 +43,9 @@ export default function ActivityCenterPanel() {
   const nameOf = (id) => users.find((u) => u.id === id)?.name || 'Unknown';
   const pendingMissions = submissions.filter((s) => s.status === 'pending');
   const pendingHeists = stealRequests.filter((r) => r.status === 'pending');
+  const pendingReflections = reflectionLogs.filter((l) => reflectionLogStatus(l) === 'pending');
+  const pendingPwResets = passwordResets.filter((r) => r.status === 'pending');
+  const padletUrl = reflectionConfig?.padletUrl || PADLET_URL;
 
   const q = filterName.trim().toLowerCase();
   const filteredPoints = pointsLog.filter((l) => {
@@ -43,6 +54,55 @@ export default function ActivityCenterPanel() {
     const rsn = String(l.reason || '').toLowerCase();
     return uname.includes(q) || rsn.includes(q);
   });
+
+  const renderReflectionRow = (l) => {
+    const st = reflectionLogStatus(l);
+    return (
+      <div key={l.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="font-extrabold uppercase flex flex-wrap items-center gap-2">
+            <span>{l.teamName} · {l.day}</span>
+            <span className={`tag !text-[10px] ${st === 'pending' ? 'bg-sun text-ink' : 'bg-neon text-ink'}`}>
+              {st === 'pending' ? 'PADLET REVIEW NEEDED' : `+${l.points || 50} PTS AWARDED`}
+            </span>
+          </div>
+          <div className="font-mono text-xs text-mute mt-0.5">
+            Submitted by <b>{l.confirmedByName}</b> · {(l.memberIds || []).length} members
+          </div>
+          <div className="flex flex-wrap gap-1.5 mt-1.5">
+            {(l.memberIds || []).map((uid) => (
+              <span key={uid} className="tag !text-[10px] bg-paper">{nameOf(uid)}</span>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {st === 'pending' && (
+            <>
+              {padletUrl && (
+                <a href={padletUrl} target="_blank" rel="noopener noreferrer" className="tag bg-white text-ink">
+                  Open Padlet →
+                </a>
+              )}
+              <button
+                type="button"
+                className="tag bg-neon text-ink"
+                onClick={() => approveReflectionLog(l)}
+              >
+                ✓ Approve &amp; Award +{l.points || 50} PTS
+              </button>
+              <button
+                type="button"
+                className="tag bg-hot text-white"
+                onClick={() => confirm(`Return ${l.teamName}'s reflection (${l.day}) so they can finish Padlet and resubmit?`) && resetReflectionLog(l)}
+              >
+                ✕ Return
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -53,7 +113,10 @@ export default function ActivityCenterPanel() {
           let badge = null;
           if (id === 'missions' && pendingMissions.length > 0) badge = pendingMissions.length;
           if (id === 'heists' && pendingHeists.length > 0) badge = pendingHeists.length;
-          if (id === 'all' && pendingMissions.length + pendingHeists.length > 0) badge = pendingMissions.length + pendingHeists.length;
+          if (id === 'reflections' && pendingReflections.length > 0) badge = pendingReflections.length;
+          if (id === 'passwords' && pendingPwResets.length > 0) badge = pendingPwResets.length;
+          const totalWaiting = pendingMissions.length + pendingHeists.length + pendingReflections.length + pendingPwResets.length;
+          if (id === 'all' && totalWaiting > 0) badge = totalWaiting;
           return (
             <button
               type="button"
@@ -85,14 +148,57 @@ export default function ActivityCenterPanel() {
             <div className="border-[3px] border-ink rounded-xl bg-cobalt text-white p-3 shadow-b4">
               <div className="font-mono text-[10px] font-bold uppercase">Reflections</div>
               <div className="text-2xl font-extrabold">{reflectionLogs.length}</div>
-              <div className="font-mono text-xs">team check-ins</div>
+              <div className="font-mono text-xs">{pendingReflections.length} awaiting review</div>
             </div>
             <div className="border-[3px] border-ink rounded-xl bg-[#FF94B8] p-3 shadow-b4">
-              <div className="font-mono text-[10px] font-bold uppercase">Punishments</div>
-              <div className="text-2xl font-extrabold">{punishments.length}</div>
-              <div className="font-mono text-xs">{punishments.filter((p) => p.drawn).length} drawn</div>
+              <div className="font-mono text-[10px] font-bold uppercase">Password Help</div>
+              <div className="text-2xl font-extrabold">{pendingPwResets.length}</div>
+              <div className="font-mono text-xs">waiting approval</div>
             </div>
           </div>
+
+          {/* Pending Password Resets */}
+          {pendingPwResets.length > 0 && (
+            <section className="box overflow-hidden">
+              <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-2.5 font-mono font-bold uppercase flex items-center justify-between gap-2">
+                <span>🔑 Password reset requests ({pendingPwResets.length})</span>
+              </div>
+              <div className="divide-y-2 divide-ink bg-white">
+                {pendingPwResets.map((r) => (
+                  <div key={r.id} className="p-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="text-sm">
+                      <b>{r.userName || nameOf(r.userId)}</b> forgot their password &amp; secret word and needs permission to set a new password.
+                      <div className="font-mono text-[10px] text-mute">{fmtTime(r.createdAt)}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="tag bg-neon text-ink"
+                      onClick={() => allowUserPasswordReset(r.userId)}
+                    >
+                      ✓ Allow password change
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Pending Team Reflections */}
+          {pendingReflections.length > 0 && (
+            <section className="box overflow-hidden">
+              <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-2.5 font-mono font-bold uppercase flex items-center justify-between gap-2">
+                <span>🪞 Reflections waiting Padlet review ({pendingReflections.length})</span>
+                {padletUrl && (
+                  <a href={padletUrl} target="_blank" rel="noopener noreferrer" className="tag bg-sun text-ink">
+                    Open Padlet board →
+                  </a>
+                )}
+              </div>
+              <div className="divide-y-2 divide-ink bg-white">
+                {pendingReflections.map(renderReflectionRow)}
+              </div>
+            </section>
+          )}
 
           <SubmissionsPanel />
 
@@ -126,15 +232,8 @@ export default function ActivityCenterPanel() {
               🪞 Recent daily reflections ({reflectionLogs.length})
             </div>
             <div className="divide-y-2 divide-ink bg-white">
-              {reflectionLogs.slice(0, 15).map((l) => (
-                <div key={l.id} className="p-3 text-sm flex flex-wrap justify-between gap-2">
-                  <span>
-                    <b>{l.teamName}</b> ({l.day}) · Leader: <b>{l.leaderName || '—'}</b> · {(l.memberIds || []).length} members
-                  </span>
-                  <span className="tag bg-neon text-ink">+{l.points || 50} PTS</span>
-                </div>
-              ))}
-              {reflectionLogs.length === 0 && <p className="p-3 font-mono text-xs text-mute">No reflection completions yet.</p>}
+              {reflectionLogs.slice(0, 15).map(renderReflectionRow)}
+              {reflectionLogs.length === 0 && <p className="p-3 font-mono text-xs text-mute">No reflection submissions yet.</p>}
             </div>
           </section>
         </div>
@@ -146,27 +245,53 @@ export default function ActivityCenterPanel() {
 
       {tab === 'reflections' && (
         <section className="box overflow-hidden">
-          <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">
-            🪞 Daily reflection completions ({reflectionLogs.length})
+          <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+            <span>🪞 Daily reflection submissions ({reflectionLogs.length})</span>
+            {padletUrl && (
+              <a href={padletUrl} target="_blank" rel="noopener noreferrer" className="tag bg-sun text-ink">
+                Open Padlet board →
+              </a>
+            )}
           </div>
           <div className="divide-y-2 divide-ink bg-white">
-            {reflectionLogs.map((l) => (
-              <div key={l.id} className="p-4 flex flex-wrap justify-between gap-2">
-                <div>
-                  <div className="font-extrabold uppercase">{l.teamName} · {l.day}</div>
+            {reflectionLogs.map(renderReflectionRow)}
+            {reflectionLogs.length === 0 && <p className="p-4 font-mono text-sm text-mute">No daily reflections logged yet.</p>}
+          </div>
+        </section>
+      )}
+
+      {tab === 'passwords' && (
+        <section className="box overflow-hidden">
+          <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">
+            🔑 Password recovery requests ({passwordResets.length})
+          </div>
+          <div className="divide-y-2 divide-ink bg-white">
+            {passwordResets.map((r) => (
+              <div key={r.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-sm">
+                  <b>{r.userName || nameOf(r.userId)}</b>
                   <div className="font-mono text-xs text-mute">
-                    Leader: <b>{l.leaderName || '—'}</b> · Confirmed by <b>{l.confirmedByName}</b>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    {(l.memberIds || []).map((uid) => (
-                      <span key={uid} className="tag !text-[10px] bg-paper">{nameOf(uid)}</span>
-                    ))}
+                    Requested: {fmtTime(r.createdAt)} · Status: <b>{r.status === 'approved' ? 'Unlocked ✓' : 'Waiting admin'}</b>
                   </div>
                 </div>
-                <span className="tag bg-neon text-ink self-start">+{l.points || 50} PTS each</span>
+                {r.status === 'pending' ? (
+                  <button
+                    type="button"
+                    className="tag bg-neon text-ink"
+                    onClick={() => allowUserPasswordReset(r.userId)}
+                  >
+                    ✓ Allow password change
+                  </button>
+                ) : (
+                  <span className="tag bg-neon text-ink">UNLOCKED ✓</span>
+                )}
               </div>
             ))}
-            {reflectionLogs.length === 0 && <p className="p-4 font-mono text-sm text-mute">No daily reflections logged yet.</p>}
+            {passwordResets.length === 0 && (
+              <p className="p-4 font-mono text-sm text-mute">
+                No password recovery requests right now. (You can also unlock password change directly from the Leaderboard table.)
+              </p>
+            )}
           </div>
         </section>
       )}

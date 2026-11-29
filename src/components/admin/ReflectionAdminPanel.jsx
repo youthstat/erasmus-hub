@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { todayKey } from '../../firebase/punishment.js';
+import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../../config/settings.js';
 
 export default function ReflectionAdminPanel() {
@@ -10,6 +11,7 @@ export default function ReflectionAdminPanel() {
     reflectionLogs,
     saveReflectionConfig,
     confirmReflectionDone,
+    approveReflectionLog,
     resetReflectionLog,
   } = useApp();
 
@@ -29,8 +31,8 @@ export default function ReflectionAdminPanel() {
   }, [reflectionConfig]);
 
   const realUsers = users.filter((u) => !u.isDemo).sort((a, b) => a.name.localeCompare(b.name));
-  const nameOf = (id) => users.find((u) => u.id === id)?.name || 'Unknown';
   const today = todayKey();
+  const pendingLogs = reflectionLogs.filter((l) => reflectionLogStatus(l) === 'pending');
 
   const saveAll = async (nextTeams = teams) => {
     setBusy(true); setMsg(''); setOk('');
@@ -53,7 +55,7 @@ export default function ReflectionAdminPanel() {
     const title = newTeamName.trim();
     if (!title) return;
     const id = `team_${Date.now()}`;
-    const next = [...teams, { id, name: title, leaderName: '', leaderId: '', memberIds: [] }];
+    const next = [...teams, { id, name: title, memberIds: [] }];
     setTeams(next);
     setNewTeamName('');
     await saveAll(next);
@@ -78,8 +80,6 @@ export default function ReflectionAdminPanel() {
     const buckets = Array.from({ length: n }, (_, i) => ({
       id: `team_${i + 1}_${Date.now()}`,
       name: `Team ${i + 1}`,
-      leaderName: '',
-      leaderId: '',
       memberIds: [],
     }));
     shuffled.forEach((u, idx) => {
@@ -99,7 +99,6 @@ export default function ReflectionAdminPanel() {
             memberIds: exists ? t.memberIds.filter((x) => x !== uid) : [...(t.memberIds || []), uid],
           };
         }
-        // Remove from any other team so each participant belongs to one team cleanly
         return {
           ...t,
           memberIds: (t.memberIds || []).filter((x) => x !== uid),
@@ -131,8 +130,64 @@ export default function ReflectionAdminPanel() {
     }
   };
 
+  const handleApproveLog = async (l) => {
+    setBusy(true); setMsg(''); setOk('');
+    try {
+      const res = await approveReflectionLog(l);
+      setOk(`Approved Padlet for ${res.teamName}! Awarded +${res.points} PTS to ${res.creditedCount} members.`);
+    } catch (e) {
+      setMsg(e.message || 'Could not approve reflection.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-6">
+      {/* Pending Padlet Review Queue */}
+      {pendingLogs.length > 0 && (
+        <section className="box overflow-hidden">
+          <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+            <span>🔔 Teams waiting Padlet review ({pendingLogs.length})</span>
+            {padletUrl && (
+              <a href={padletUrl} target="_blank" rel="noopener noreferrer" className="tag bg-sun text-ink">
+                Open Padlet board →
+              </a>
+            )}
+          </div>
+          <div className="divide-y-2 divide-ink bg-white">
+            {pendingLogs.map((l) => (
+              <div key={l.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-extrabold uppercase">{l.teamName} · {l.day}</div>
+                  <div className="font-mono text-xs text-mute">
+                    Submitted by <b>{l.confirmedByName}</b> · {(l.memberIds || []).length} members · Check Padlet then approve +{l.points || pointsPerDay} PTS
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="btn bg-neon text-ink !px-3 !py-1.5 text-xs disabled:opacity-50"
+                    onClick={() => handleApproveLog(l)}
+                  >
+                    ✓ Approve Padlet &amp; Award +{l.points || pointsPerDay} PTS
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    className="btn bg-hot text-white !px-3 !py-1.5 text-xs disabled:opacity-50"
+                    onClick={() => confirm(`Return ${l.teamName}'s reflection (${l.day}) so they can complete Padlet and submit again?`) && resetReflectionLog(l)}
+                  >
+                    ✕ Needs more on Padlet
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Settings: Link & Daily Points */}
       <section className="box overflow-hidden">
         <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
@@ -206,7 +261,8 @@ export default function ReflectionAdminPanel() {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {teams.map((t) => {
-              const doneToday = reflectionLogs.find((l) => l.teamId === t.id && l.day === today);
+              const logToday = reflectionLogs.find((l) => l.teamId === t.id && l.day === today);
+              const statusToday = logToday ? reflectionLogStatus(logToday) : null;
               return (
                 <div key={t.id} className="border-[3px] border-ink rounded-xl bg-white p-4 shadow-b4 flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -216,8 +272,17 @@ export default function ReflectionAdminPanel() {
                       onChange={(e) => updateTeamField(t.id, 'name', e.target.value)}
                     />
                     <div className="flex items-center gap-1.5">
-                      {doneToday ? (
+                      {statusToday === 'approved' ? (
                         <span className="tag bg-neon text-ink">DONE TODAY ✓</span>
+                      ) : statusToday === 'pending' ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => handleApproveLog(logToday)}
+                          className="tag bg-sun text-ink"
+                        >
+                          ✓ APPROVE +{pointsPerDay} PTS
+                        </button>
                       ) : (
                         <button
                           type="button"
@@ -230,34 +295,6 @@ export default function ReflectionAdminPanel() {
                       )}
                       <button type="button" onClick={() => removeTeam(t.id)} className="tag bg-hot text-white">✕</button>
                     </div>
-                  </div>
-
-                  <div className="grid sm:grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-1 font-mono text-[10px] font-bold uppercase">
-                      <span>Reflection Leader</span>
-                      <input
-                        className="border-2 border-ink rounded-lg px-2.5 py-1 text-xs bg-white"
-                        placeholder="Leader name…"
-                        value={t.leaderName || ''}
-                        onChange={(e) => updateTeamField(t.id, 'leaderName', e.target.value)}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1 font-mono text-[10px] font-bold uppercase">
-                      <span>Or pick from members</span>
-                      <select
-                        className="border-2 border-ink rounded-lg px-2 py-1 text-xs bg-white"
-                        value=""
-                        onChange={(e) => {
-                          if (!e.target.value) return;
-                          updateTeamField(t.id, 'leaderName', nameOf(e.target.value));
-                        }}
-                      >
-                        <option value="">Choose leader…</option>
-                        {(t.memberIds || []).map((uid) => (
-                          <option key={uid} value={uid}>{nameOf(uid)}</option>
-                        ))}
-                      </select>
-                    </label>
                   </div>
 
                   <div>
@@ -287,7 +324,7 @@ export default function ReflectionAdminPanel() {
 
           {teams.length > 0 && (
             <button type="button" disabled={busy} onClick={() => saveAll(teams)} className="btn bg-neon self-start text-xs">
-              💾 Save team memberships &amp; leaders
+              💾 Save team memberships
             </button>
           )}
         </div>
@@ -299,24 +336,43 @@ export default function ReflectionAdminPanel() {
           ✓ Daily reflection completion log ({reflectionLogs.length})
         </div>
         <div className="divide-y-2 divide-ink bg-white">
-          {reflectionLogs.map((l) => (
-            <div key={l.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-              <div>
-                <b>{l.teamName}</b> · <span className="font-mono text-xs">{l.day}</span>
-                {l.leaderName && <span className="font-mono text-xs text-mute"> · Leader: {l.leaderName}</span>}
-                <div className="font-mono text-xs text-mute">
-                  +{(l.points || REFLECTION_POINTS_PER_DAY)} PTS to {(l.memberIds || []).length} members · confirmed by {l.confirmedByName}
+          {reflectionLogs.map((l) => {
+            const st = reflectionLogStatus(l);
+            return (
+              <div key={l.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div>
+                  <b>{l.teamName}</b> · <span className="font-mono text-xs">{l.day}</span>
+                  <span className={`ml-2 tag !text-[10px] ${st === 'pending' ? 'bg-sun text-ink' : 'bg-neon text-ink'}`}>
+                    {st === 'pending' ? 'WAITING PADLET CHECK' : 'APPROVED ✓'}
+                  </span>
+                  <div className="font-mono text-xs text-mute">
+                    {st === 'pending'
+                      ? `Pending +${l.points || REFLECTION_POINTS_PER_DAY} PTS to ${(l.memberIds || []).length} members · submitted by ${l.confirmedByName}`
+                      : `+${l.points || REFLECTION_POINTS_PER_DAY} PTS to ${(l.memberIds || []).length} members · confirmed by ${l.confirmedByName}`}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {st === 'pending' && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="tag bg-neon text-ink"
+                      onClick={() => handleApproveLog(l)}
+                    >
+                      ✓ Approve +{l.points || REFLECTION_POINTS_PER_DAY} PTS
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="tag bg-white text-ink"
+                    onClick={() => confirm(`Reset daily lock for ${l.teamName} (${l.day}) so they can submit again today? (Points already given stay.)`) && resetReflectionLog(l)}
+                  >
+                    ↺ Reset day
+                  </button>
                 </div>
               </div>
-              <button
-                type="button"
-                className="tag bg-white text-ink"
-                onClick={() => confirm(`Reset daily lock for ${l.teamName} (${l.day}) so they can submit again today? (Points already given stay.)`) && resetReflectionLog(l)}
-              >
-                ↺ Reset day
-              </button>
-            </div>
-          ))}
+            );
+          })}
           {reflectionLogs.length === 0 && <p className="p-4 font-mono text-sm text-mute">No team reflections logged yet.</p>}
         </div>
       </section>

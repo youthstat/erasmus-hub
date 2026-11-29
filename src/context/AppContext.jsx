@@ -41,24 +41,29 @@ export function AppProvider({ children }) {
   const [reflectionLogs, setReflectionLogs] = useState([]);
   const [punishments, setPunishments] = useState([]);
   const [helpTickets, setHelpTickets] = useState([]);
+  const [passwordResets, setPasswordResets] = useState([]);
   const [helpTicketAlert, setHelpTicketAlert] = useState(null);
   const seenHelpIdsRef = useRef(null);
   const [missionAlert, setMissionAlert] = useState(null);
   const seenSubIdsRef = useRef(null);
+  const [passwordResetAlert, setPasswordResetAlert] = useState(null);
+  const seenResetIdsRef = useRef(null);
+  const [reflectionAlert, setReflectionAlert] = useState(null);
+  const seenReflIdsRef = useRef(null);
   const [my2048Best, setMy2048Best] = useState(0);
   const [homeHidden, setHomeHiddenState] = useState({});   // sections the admin switched off for participants
   const [homeReady, setHomeReady] = useState(false);
   const [hubSettings, setHubSettings] = useState(api.DEFAULT_HUB_SETTINGS);
   const [error, setError] = useState('');
 
-  // 1. анонімний вхід — лише технічний доступ до бази
+  // 1. anonymous technical database sign-in
   useEffect(() => {
     if (!firebaseConfigured) return;
     const off = onAuthStateChanged(auth, (u) => (u ? setUid(u.uid) : signInAnonymously(auth).catch((e) => setError(e.message))));
     return off;
   }, []);
 
-  // 2. живі підписки
+  // 2. live Firestore subscriptions
   useEffect(() => {
     if (!uid) return;
     const onErr = (e) => setError(e.message);
@@ -72,7 +77,18 @@ export function AppProvider({ children }) {
       api.subscribeHubSettings(setHubSettings, onErr),
       rattie.subscribeHeistTasks(setHeistTasks, onErr),
       reflection.subscribeReflectionConfig(setReflectionConfig, onErr),
-      reflection.subscribeReflectionLogs(setReflectionLogs, onErr),
+      reflection.subscribeReflectionLogs((rows) => {
+        setReflectionLogs(rows);
+        if (!isAdmin) return;
+        const prevSeen = seenReflIdsRef.current;
+        if (!prevSeen) {
+          seenReflIdsRef.current = new Set(rows.map((r) => r.id));
+          return;
+        }
+        const newest = rows.find((r) => !prevSeen.has(r.id) && r.status === 'pending');
+        rows.forEach((r) => prevSeen.add(r.id));
+        if (newest) setReflectionAlert(newest);
+      }, onErr),
     ];
     if (isAdmin) {
       offs.push(
@@ -100,6 +116,19 @@ export function AppProvider({ children }) {
       offs.push(api.subscribeGossips(setGossips, onErr));
       offs.push(rattie.subscribeStealRequests(setStealRequests, onErr));
       offs.push(punishment.subscribePunishments(setPunishments, onErr));
+      offs.push(
+        api.subscribePasswordResets((rows) => {
+          setPasswordResets(rows);
+          const prevSeen = seenResetIdsRef.current;
+          if (!prevSeen) {
+            seenResetIdsRef.current = new Set(rows.map((r) => `${r.id}_${r.status}`));
+            return;
+          }
+          const newest = rows.find((r) => r.status === 'pending' && !prevSeen.has(`${r.id}_${r.status}`));
+          rows.forEach((r) => prevSeen.add(`${r.id}_${r.status}`));
+          if (newest) setPasswordResetAlert(newest);
+        }, onErr),
+      );
       offs.push(
         subscribeTickets((rows) => {
           setHelpTickets(rows);
@@ -150,10 +179,15 @@ export function AppProvider({ children }) {
       setStealRequests([]);
       setPunishments([]);
       setHelpTickets([]);
+      setPasswordResets([]);
       setHelpTicketAlert(null);
       seenHelpIdsRef.current = null;
       setMissionAlert(null);
       seenSubIdsRef.current = null;
+      setPasswordResetAlert(null);
+      seenResetIdsRef.current = null;
+      setReflectionAlert(null);
+      seenReflIdsRef.current = null;
     }
     return () => offs.forEach((o) => o());
   }, [uid, isAdmin, accountId]);
@@ -174,7 +208,14 @@ export function AppProvider({ children }) {
   const visibleMissions = useMemo(() => (isAdmin ? missions : missions.filter((m) => m.active !== false)), [missions, isAdmin]);
   const activeHeistTasks = useMemo(() => heistTasks.filter((t) => t.active !== false), [heistTasks]);
   const openHelpCount = useMemo(() => helpTickets.filter((t) => t.status !== 'done').length, [helpTickets]);
-  const pendingCount = submissions.filter((s) => s.status === 'pending').length + stealRequests.filter((r) => r.status === 'pending').length + openHelpCount;
+  const pendingPasswordResetCount = useMemo(() => passwordResets.filter((r) => r.status === 'pending').length, [passwordResets]);
+  const pendingReflectionCount = useMemo(() => reflectionLogs.filter((l) => l.status === 'pending').length, [reflectionLogs]);
+  const pendingCount =
+    submissions.filter((s) => s.status === 'pending').length +
+    stealRequests.filter((r) => r.status === 'pending').length +
+    openHelpCount +
+    pendingPasswordResetCount +
+    pendingReflectionCount;
 
   // last point change of every participant (shown next to the score) + own history
   const lastChange = useMemo(() => {
@@ -213,7 +254,7 @@ export function AppProvider({ children }) {
   const submissionIdFor = (m) => `${accountId}_${m.id}_${m.recurrence === 'DAILY' ? today() : 'once'}`;
   const statusFor = (m) => submissions.find((s) => s.id === submissionIdFor(m))?.status || null;
 
-  // --- модальні вікна ---
+  // --- modals ---
   const openAuth = () => setModal({ type: 'auth' });
   const openMission = (mission) => setModal({ type: 'mission', mission });
   const openThanks = () => setModal({ type: 'thanks' });
@@ -222,25 +263,29 @@ export function AppProvider({ children }) {
   const openUserEditor = (user = null) => setModal({ type: 'userEditor', user });
   const closeModal = () => setModal(null);
 
-  // --- акаунт учасника (помилки кидаються в форму, а не в глобальний банер) ---
-  const registerAccount = async ({ userId, country, password }) => {
-    await api.registerAccount(userId, country, password);
+  // --- participant account (errors thrown back to form) ---
+  const registerAccount = async ({ userId, country, password, secretWord }) => {
+    await api.registerAccount(userId, country, password, secretWord);
     store.set(userId); setAccountId(userId);
   };
   const loginAccount = async ({ userId, password }) => {
     await api.checkPassword(userId, password);
     store.set(userId); setAccountId(userId);
   };
+  const completePasswordReset = async ({ userId, newPassword, secretWord, newSecretWord }) => {
+    await api.completePasswordReset({ userId, newPassword, secretWord, newSecretWord });
+    store.set(userId); setAccountId(userId);
+  };
   const logoutAccount = () => { store.set(null); setAccountId(null); setModal(null); };
 
-  // --- адмін ---
+  // --- admin ---
   const tryAdminLogin = (pw) => {
     if (pw !== ADMIN_PASSWORD) return false;
     sessionStorage.setItem('isAdmin', '1'); setIsAdmin(true); setModal(null); return true;
   };
   const logoutAdmin = () => { sessionStorage.removeItem('isAdmin'); setIsAdmin(false); };
 
-  // --- дії ---
+  // --- actions ---
   const run = async (fn) => { try { await fn(); } catch (e) { setError(e.message); } };
   const actions = {
     sendGossip: (text, showName, via) => api.sendGossip({ id: accountId, name: profile?.name || '' }, text, showName, via),   // throws: the mascot shows the message itself
@@ -274,9 +319,12 @@ export function AppProvider({ children }) {
     adjustPointsBatch: (userIds, delta, reason) => run(() => api.adjustPointsBatch(userIds, delta, reason)),
     syncDemoAccounts: () => run(() => api.ensureDemoAccounts(true)),
     saveReflectionConfig: (patch) => reflection.saveReflectionConfig(patch),
-    setReflectionTeamLeader: (teamId, leaderName, leaderId) => reflection.setReflectionTeamLeader(teamId, leaderName, leaderId),
-    confirmReflectionDone: (payload) => reflection.confirmReflectionDone(payload),
+    confirmReflectionDone: (payload) => reflection.confirmReflectionDone(payload, { webhookUrl: hubSettings?.notifyWebhookUrl }),
+    approveReflectionLog: (log) => reflection.approveReflectionLog(log),
     resetReflectionLog: (log) => reflection.resetReflectionLog(log),
+    verifySecretWord: (userId, secretWord) => api.verifySecretWord(userId, secretWord),
+    requestPasswordReset: (payload) => api.requestPasswordReset(payload, { webhookUrl: hubSettings?.notifyWebhookUrl }),
+    allowUserPasswordReset: (userId) => run(() => api.allowUserPasswordReset(userId)),
     saveMission: (data, id) => run(() => api.saveMission(data, id)),
     deleteMission: (id) => run(() => api.removeMission(id)),
     saveUser: (data, id) => run(() => api.saveUser(data, id)),
@@ -300,13 +348,16 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider value={{
       uid, accountId, gossips, isAdmin, homeHidden, homeReady, hubSettings, modal, users, profile, rank, wallet2048, lastChange, myHistory, pointsLog, submissions, pendingCount,
-      mySfPlayer, unreadSfMessages, punishments, helpTickets, openHelpCount, helpTicketAlert, dismissHelpAlert: () => setHelpTicketAlert(null),
+      mySfPlayer, unreadSfMessages, punishments, helpTickets, openHelpCount, passwordResets, pendingPasswordResetCount, pendingReflectionCount,
+      helpTicketAlert, dismissHelpAlert: () => setHelpTicketAlert(null),
       missionAlert, dismissMissionAlert: () => setMissionAlert(null),
+      passwordResetAlert, dismissPasswordResetAlert: () => setPasswordResetAlert(null),
+      reflectionAlert, dismissReflectionAlert: () => setReflectionAlert(null),
       reflectionConfig, reflectionLogs,
       missions: visibleMissions, allMissions: missions,
       heistTasks: activeHeistTasks, allHeistTasks: heistTasks, stealRequests, myNotices,
       error, setError, firebaseConfigured, statusFor, openAuth, openMission, openThanks, openAccount, openEditor, openUserEditor,
-      closeModal, tryAdminLogin, logoutAdmin, registerAccount, loginAccount, logoutAccount, ...actions,
+      closeModal, tryAdminLogin, logoutAdmin, registerAccount, loginAccount, completePasswordReset, logoutAccount, ...actions,
     }}>
       {children}
     </AppContext.Provider>
