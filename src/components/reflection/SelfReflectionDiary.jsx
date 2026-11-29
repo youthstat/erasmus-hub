@@ -385,7 +385,7 @@ async function exportSpreadToPng(day) {
     if (!img) continue;
     const sx = paperX + (st.xPct / 100) * paperW;
     const sy = paperY + (st.yPct / 100) * paperH;
-    const maxDim = 112 * (st.scale || 1);
+    const maxDim = 124 * (st.scale || 1);
     const ratioImg = img.width / (img.height || 1);
     const dw = ratioImg >= 1 ? maxDim : maxDim * ratioImg;
     const dh = ratioImg >= 1 ? maxDim / ratioImg : maxDim;
@@ -432,14 +432,18 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
   });
 
   const [stickerPack, setStickerPack] = useState('mice'); // 'mice' | 'patty' | 'costumes' | 'deco'
+  const [drawerOpen, setDrawerOpen] = useState(() => (typeof window !== 'undefined' ? window.innerWidth >= 1280 : true));
   const [selectedStickerUid, setSelectedStickerUid] = useState(null);
-  const [pendingStickerId, setPendingStickerId] = useState(null); // tap-to-place mode on touch/click
+  const [justPlacedUid, setJustPlacedUid] = useState(null);
+  const [pressedBtn, setPressedBtn] = useState(null);
   const [showGrounding, setShowGrounding] = useState(false);
   const [savingImg, setSavingImg] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
 
   const spreadRef = useRef(null);
   const dragStateRef = useRef(null);
+  const resizeStateRef = useRef(null);
+  const stickerRefs = useRef(new Map());
 
   useEffect(() => {
     setState(loadDiaryState(storageKey));
@@ -454,6 +458,17 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
     }
   }, [storageKey, state]);
 
+  // Smoothly scroll newly added sticker into view so it never appears off-screen
+  useEffect(() => {
+    if (!justPlacedUid) return;
+    const node = stickerRefs.current.get(justPlacedUid);
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    }
+    const timer = setTimeout(() => setJustPlacedUid(null), 1300);
+    return () => clearTimeout(timer);
+  }, [justPlacedUid]);
+
   const activeIdx = Math.min(Math.max(0, state.activeIndex || 0), state.days.length - 1);
   const day = state.days[activeIdx] || state.days[0];
   const pageColor = day?.pageColor || '#F4EDE1';
@@ -461,6 +476,11 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
   const pingStatus = (text) => {
     setStatusNotice(text);
     setTimeout(() => setStatusNotice(''), 2200);
+  };
+
+  const flashButton = (key) => {
+    setPressedBtn(key);
+    setTimeout(() => setPressedBtn((cur) => (cur === key ? null : cur)), 240);
   };
 
   const updateDay = (patch) => {
@@ -489,17 +509,50 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
     });
   };
 
+  // Compute the center of the currently visible part of the spread so tapped stickers land right in front of the user
+  const getVisibleSpreadCenterPct = () => {
+    const el = spreadRef.current;
+    if (!el) return { xPct: 50, yPct: 45 };
+    const rect = el.getBoundingClientRect();
+    const vh = window.innerHeight || 800;
+    const vw = window.innerWidth || 400;
+    const visTop = Math.max(rect.top, 70);
+    const visBottom = Math.min(rect.bottom, vh - 70);
+    const targetY = visBottom > visTop ? (visTop + visBottom) / 2 : rect.top + rect.height * 0.45;
+    const visLeft = Math.max(rect.left, 16);
+    const visRight = Math.min(rect.right, vw - 16);
+    const targetX = visRight > visLeft ? (visLeft + visRight) / 2 : rect.left + rect.width * 0.5;
+
+    const count = (day.stickers || []).length;
+    const jitterX = ((count % 5) - 2) * 3.5;
+    const jitterY = (((count + 1) % 3) - 1) * 3.5;
+
+    return {
+      xPct: Math.max(12, Math.min(88, ((targetX - rect.left) / rect.width) * 100 + jitterX)),
+      yPct: Math.max(10, Math.min(90, ((targetY - rect.top) / rect.height) * 100 + jitterY)),
+    };
+  };
+
   const placeStickerAt = (stickerId, xPct, yPct) => {
     const uid = `${stickerId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    const clampedX = Math.max(4, Math.min(96, xPct));
-    const clampedY = Math.max(5, Math.min(95, yPct));
+    const clampedX = Math.max(5, Math.min(95, xPct));
+    const clampedY = Math.max(6, Math.min(94, yPct));
     const current = Array.isArray(day.stickers) ? day.stickers : [];
     const rot = ((current.length % 5) - 2) * 4;
     updateDay({
       stickers: [...current, { uid, id: stickerId, xPct: clampedX, yPct: clampedY, rot, scale: 1 }],
     });
     setSelectedStickerUid(uid);
-    setPendingStickerId(null);
+    setJustPlacedUid(uid);
+  };
+
+  const handleQuickAddSticker = (stickerId) => {
+    const { xPct, yPct } = getVisibleSpreadCenterPct();
+    placeStickerAt(stickerId, xPct, yPct);
+    // On mobile/tablet (< 1280px), close drawer so user immediately sees & resizes their placed sticker
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setDrawerOpen(false);
+    }
   };
 
   const updatePinnedSticker = (uid, patch) => {
@@ -546,19 +599,13 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
   };
 
   const handleSpreadClick = (e) => {
-    if (pendingStickerId && spreadRef.current) {
-      const rect = spreadRef.current.getBoundingClientRect();
-      const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-      const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-      placeStickerAt(pendingStickerId, xPct, yPct);
-      return;
-    }
+    // Clicking blank background inside spread confirms/keeps the currently selected sticker
     if (e.target === spreadRef.current) {
       setSelectedStickerUid(null);
     }
   };
 
-  // Smooth Pointer drag for any pinned sticker on the spread
+  // Smooth Pointer drag for moving any pinned sticker on the spread
   const startStickerMove = (e, st) => {
     e.stopPropagation();
     e.preventDefault();
@@ -584,8 +631,8 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
     e.preventDefault();
     const dxPct = ((e.clientX - d.startX) / d.rectW) * 100;
     const dyPct = ((e.clientY - d.startY) / d.rectH) * 100;
-    const nextX = Math.max(3, Math.min(97, d.origXPct + dxPct));
-    const nextY = Math.max(4, Math.min(96, d.origYPct + dyPct));
+    const nextX = Math.max(4, Math.min(96, d.origXPct + dxPct));
+    const nextY = Math.max(5, Math.min(95, d.origYPct + dyPct));
     setState((prev) => ({
       ...prev,
       days: prev.days.map((dayItem, idx) =>
@@ -604,7 +651,55 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
   const endStickerDrag = () => {
     if (!dragStateRef.current) return;
     dragStateRef.current = null;
-    updateDay({}); // stamp updatedAt
+    updateDay({});
+  };
+
+  // Direct on-sticker corner resize handle (drag inward/outward to resize smoothly)
+  const startCornerResize = (e, st) => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (!spreadRef.current) return;
+    const rect = spreadRef.current.getBoundingClientRect();
+    const centerX = rect.left + (st.xPct / 100) * rect.width;
+    const centerY = rect.top + (st.yPct / 100) * rect.height;
+    const startDist = Math.max(16, Math.hypot(e.clientX - centerX, e.clientY - centerY));
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    resizeStateRef.current = {
+      uid: st.uid,
+      centerX,
+      centerY,
+      startDist,
+      origScale: st.scale || 1,
+    };
+  };
+
+  const moveCornerResize = (e) => {
+    const r = resizeStateRef.current;
+    if (!r) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const curDist = Math.max(12, Math.hypot(e.clientX - r.centerX, e.clientY - r.centerY));
+    const nextScale = Math.max(0.45, Math.min(2.4, Number((r.origScale * (curDist / r.startDist)).toFixed(2))));
+    setState((prev) => ({
+      ...prev,
+      days: prev.days.map((dayItem, idx) =>
+        idx === activeIdx
+          ? {
+              ...dayItem,
+              stickers: (dayItem.stickers || []).map((s) =>
+                s.uid === r.uid ? { ...s, scale: nextScale } : s,
+              ),
+            }
+          : dayItem,
+      ),
+    }));
+  };
+
+  const endCornerResize = (e) => {
+    if (!resizeStateRef.current) return;
+    e?.stopPropagation?.();
+    resizeStateRef.current = null;
+    updateDay({});
   };
 
   const handleSaveAsImage = async () => {
@@ -650,11 +745,11 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
               </div>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => setShowGrounding((v) => !v)}
-              className="btn bg-white text-ink !px-3 !py-1.5 text-xs whitespace-nowrap shrink-0"
+              className="btn bg-white text-ink !px-3 !py-1.5 text-xs text-center leading-tight flex-1 sm:flex-none"
             >
               STOP &amp; 5-4-3-2-1 Grounding
             </button>
@@ -662,7 +757,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
               type="button"
               disabled={savingImg}
               onClick={handleSaveAsImage}
-              className="btn bg-sun text-ink !px-3.5 !py-1.5 text-xs whitespace-nowrap shrink-0"
+              className="btn bg-sun text-ink !px-3.5 !py-1.5 text-xs text-center leading-tight flex-1 sm:flex-none"
             >
               {savingImg ? 'Rendering PNG…' : 'Save Page as Image'}
             </button>
@@ -826,9 +921,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
               onDragOver={handleSpreadDragOver}
               onDrop={handleSpreadDrop}
               onClick={handleSpreadClick}
-              className={`relative rounded-[20px] border-[3px] border-ink overflow-hidden grid grid-cols-1 lg:grid-cols-2 transition-colors ${
-                pendingStickerId ? 'cursor-crosshair ring-4 ring-sun/70' : ''
-              }`}
+              className="relative rounded-[20px] border-[3px] border-ink overflow-hidden grid grid-cols-1 lg:grid-cols-2 transition-colors"
               style={{ backgroundColor: pageColor }}
             >
               {/* Center Notebook Spine Fold Shadow */}
@@ -999,83 +1092,183 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                 const item = DIARY_STICKER_BY_ID.get(st.id);
                 if (!item) return null;
                 const isSelected = selectedStickerUid === st.uid;
+                const isFresh = justPlacedUid === st.uid;
                 const pxSize = Math.round(74 * (st.scale || 1));
+                const scalePct = Math.round((st.scale || 1) * 100);
+
                 return (
                   <div
                     key={st.uid}
+                    ref={(el) => {
+                      if (el) stickerRefs.current.set(st.uid, el);
+                      else stickerRefs.current.delete(st.uid);
+                    }}
                     onPointerDown={(e) => startStickerMove(e, st)}
                     onPointerMove={moveStickerDrag}
                     onPointerUp={endStickerDrag}
                     onPointerCancel={endStickerDrag}
-                    onClick={(e) => { e.stopPropagation(); setSelectedStickerUid(st.uid); }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedStickerUid(st.uid);
+                    }}
                     style={{
                       left: `${st.xPct}%`,
                       top: `${st.yPct}%`,
                       transform: `translate(-50%, -50%) rotate(${st.rot || 0}deg)`,
                       width: `${pxSize}px`,
                     }}
-                    className={`absolute z-30 select-none touch-none cursor-grab active:cursor-grabbing group ${
-                      isSelected ? 'ring-2 ring-[#C85A32] ring-offset-2 rounded-xl bg-white/25' : ''
-                    }`}
+                    className={`absolute z-30 select-none touch-none cursor-grab active:cursor-grabbing ${
+                      isSelected
+                        ? 'ring-[3px] ring-[#C85A32] ring-offset-2 rounded-2xl bg-white/30 p-1'
+                        : ''
+                    } ${isFresh ? 'ring-4 ring-sun animate-pulse' : ''}`}
                   >
                     <img
                       src={item.src}
                       alt={item.label}
                       draggable={false}
-                      className="w-full h-auto object-contain drop-shadow-[0_3px_4px_rgba(0,0,0,0.22)] pointer-events-none"
+                      className="w-full h-auto object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.25)] pointer-events-none"
                     />
+
+                    {/* Direct on-sticker handles when selected (Keep, Delete, Drag-Resize Corner, Size Readout) */}
+                    {isSelected && (
+                      <>
+                        {/* Top-left: ✓ Keep / Leave here */}
+                        <button
+                          type="button"
+                          title="Keep sticker here"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedStickerUid(null);
+                          }}
+                          className="absolute -top-3.5 -left-3.5 w-7 h-7 rounded-full border-2 border-ink bg-neon text-ink font-extrabold text-xs flex items-center justify-center shadow-[2px_2px_0_#111] active:scale-90 transition-transform cursor-pointer z-40"
+                        >
+                          ✓
+                        </button>
+
+                        {/* Top-right: × Delete */}
+                        <button
+                          type="button"
+                          title="Remove sticker"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removePinnedSticker(st.uid);
+                          }}
+                          className="absolute -top-3.5 -right-3.5 w-7 h-7 rounded-full border-2 border-ink bg-hot text-white font-extrabold text-xs flex items-center justify-center shadow-[2px_2px_0_#111] active:scale-90 transition-transform cursor-pointer z-40"
+                        >
+                          ×
+                        </button>
+
+                        {/* Bottom-left: Live size badge */}
+                        <span
+                          className="absolute -bottom-3 -left-2 px-1.5 py-0.5 rounded-md border-2 border-ink bg-sun text-ink font-mono text-[10px] font-extrabold leading-none shadow-[1.5px_1.5px_0_#111] pointer-events-none"
+                        >
+                          {scalePct}%
+                        </span>
+
+                        {/* Bottom-right: Direct Drag-to-Resize Handle */}
+                        <div
+                          title="Drag to resize sticker"
+                          onPointerDown={(e) => startCornerResize(e, st)}
+                          onPointerMove={moveCornerResize}
+                          onPointerUp={endCornerResize}
+                          onPointerCancel={endCornerResize}
+                          className="absolute -bottom-3.5 -right-3.5 w-7 h-7 rounded-full border-2 border-ink bg-white text-ink font-extrabold text-xs flex items-center justify-center shadow-[2px_2px_0_#111] cursor-nwse-resize touch-none active:bg-sun z-40"
+                        >
+                          ⤢
+                        </div>
+                      </>
+                    )}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Floating Selected Sticker Controls Bar (appears cleanly below spread when a sticker is tapped) */}
+          {/* Sticky / Clear Selected Sticker Controls Bar (with visible press flash + live size %) */}
           {selectedSticker && (
-            <div className="mt-3 border-[3px] border-ink rounded-2xl bg-white px-4 py-2.5 shadow-b4 flex flex-wrap items-center justify-between gap-2">
+            <div className="sticky bottom-20 xl:static z-30 mt-3 border-[3px] border-ink rounded-2xl bg-white px-3.5 py-2.5 shadow-b6 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 text-xs font-bold">
                 <img
                   src={DIARY_STICKER_BY_ID.get(selectedSticker.id)?.src}
                   alt=""
-                  className="w-8 h-8 object-contain"
+                  className="w-8 h-8 object-contain shrink-0"
                   draggable={false}
                 />
-                <span>{DIARY_STICKER_BY_ID.get(selectedSticker.id)?.label || 'Sticker'}</span>
-                <span className="text-ink/50 font-normal hidden sm:inline">· Drag anywhere on the pages</span>
+                <div className="flex flex-col leading-tight">
+                  <span>{DIARY_STICKER_BY_ID.get(selectedSticker.id)?.label || 'Sticker'}</span>
+                  <span className="font-mono text-[11px] text-[#C85A32] font-extrabold">
+                    Size: {Math.round((selectedSticker.scale || 1) * 100)}% · Tilt: {selectedSticker.rot || 0}°
+                  </span>
+                </div>
               </div>
+
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
                 <button
                   type="button"
-                  onClick={() => updatePinnedSticker(selectedSticker.uid, { rot: (selectedSticker.rot || 0) - 15 })}
-                  className="border-2 border-ink rounded-lg px-2.5 py-1 bg-paper font-bold cursor-pointer"
+                  onClick={() => {
+                    flashButton('rotL');
+                    updatePinnedSticker(selectedSticker.uid, { rot: (selectedSticker.rot || 0) - 15 });
+                  }}
+                  className={`border-2 border-ink rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                    pressedBtn === 'rotL' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper hover:bg-sun/50'
+                  }`}
                 >
                   ↺ Tilt
                 </button>
                 <button
                   type="button"
-                  onClick={() => updatePinnedSticker(selectedSticker.uid, { rot: (selectedSticker.rot || 0) + 15 })}
-                  className="border-2 border-ink rounded-lg px-2.5 py-1 bg-paper font-bold cursor-pointer"
+                  onClick={() => {
+                    flashButton('rotR');
+                    updatePinnedSticker(selectedSticker.uid, { rot: (selectedSticker.rot || 0) + 15 });
+                  }}
+                  className={`border-2 border-ink rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                    pressedBtn === 'rotR' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper hover:bg-sun/50'
+                  }`}
                 >
                   ↻ Tilt
                 </button>
                 <button
                   type="button"
-                  onClick={() => updatePinnedSticker(selectedSticker.uid, { scale: Math.max(0.6, (selectedSticker.scale || 1) - 0.15) })}
-                  className="border-2 border-ink rounded-lg px-2.5 py-1 bg-paper font-bold cursor-pointer"
+                  onClick={() => {
+                    flashButton('smaller');
+                    updatePinnedSticker(selectedSticker.uid, {
+                      scale: Math.max(0.45, Number(((selectedSticker.scale || 1) - 0.15).toFixed(2))),
+                    });
+                  }}
+                  className={`border-2 border-ink rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                    pressedBtn === 'smaller' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper hover:bg-sun/50'
+                  }`}
                 >
-                  − Size
+                  − Smaller
                 </button>
                 <button
                   type="button"
-                  onClick={() => updatePinnedSticker(selectedSticker.uid, { scale: Math.min(1.8, (selectedSticker.scale || 1) + 0.15) })}
-                  className="border-2 border-ink rounded-lg px-2.5 py-1 bg-paper font-bold cursor-pointer"
+                  onClick={() => {
+                    flashButton('larger');
+                    updatePinnedSticker(selectedSticker.uid, {
+                      scale: Math.min(2.4, Number(((selectedSticker.scale || 1) + 0.15).toFixed(2))),
+                    });
+                  }}
+                  className={`border-2 border-ink rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                    pressedBtn === 'larger' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper hover:bg-sun/50'
+                  }`}
                 >
-                  + Size
+                  + Larger
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedStickerUid(null)}
+                  className="border-2 border-ink rounded-lg px-3 py-1.5 bg-neon text-ink font-extrabold cursor-pointer shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+                >
+                  ✓ Keep
                 </button>
                 <button
                   type="button"
                   onClick={() => removePinnedSticker(selectedSticker.uid)}
-                  className="border-2 border-ink rounded-lg px-2.5 py-1 bg-hot text-white font-bold cursor-pointer"
+                  className="border-2 border-ink rounded-lg px-2.5 py-1.5 bg-hot text-white font-extrabold cursor-pointer shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
                 >
                   Remove
                 </button>
@@ -1084,81 +1277,88 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
           )}
         </div>
 
-        {/* Right / Bottom Sticker Game Drawer */}
-        <aside className="w-full xl:w-80 border-[3px] border-ink rounded-2xl bg-white shadow-b6 overflow-hidden shrink-0">
-          <div className="bg-sun border-b-[3px] border-ink px-4 py-3 flex items-center justify-between gap-2">
-            <div>
-              <h4 className="font-extrabold text-sm uppercase">Sticker Box ({pinnedStickers.length} placed)</h4>
-              <p className="text-[11px] text-ink/80">
-                {pendingStickerId
-                  ? 'Now tap any spot on the open pages to stick it!'
-                  : 'Drag onto pages (or tap a sticker, then tap the page)'}
-              </p>
-            </div>
-            {pendingStickerId && (
+        {/* Right-Side Sticker Panel (Docked sticky on xl+, slide-out right drawer on mobile/tablet via glowing + button) */}
+        {drawerOpen && (
+          <aside className="fixed top-20 right-2 sm:right-4 bottom-24 w-[248px] sm:w-[296px] z-40 xl:static xl:w-80 xl:sticky xl:top-4 border-[3px] border-ink rounded-2xl bg-white shadow-b8 overflow-hidden flex flex-col shrink-0">
+            <div className="bg-sun border-b-[3px] border-ink px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+              <div className="min-w-0">
+                <h4 className="font-extrabold text-sm uppercase leading-tight">
+                  Stickers ({pinnedStickers.length} on page)
+                </h4>
+                <p className="text-[11px] text-ink/80 leading-tight mt-0.5">
+                  Tap a sticker to drop it in view, or drag it onto the page.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setPendingStickerId(null)}
-                className="border-2 border-ink rounded-lg bg-white px-2 py-1 text-[11px] font-bold cursor-pointer"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close sticker box"
+                className="border-2 border-ink rounded-lg bg-white px-2 py-1 text-xs font-extrabold cursor-pointer shrink-0 active:scale-90"
               >
-                Cancel
+                ✕
               </button>
-            )}
-          </div>
+            </div>
 
-          {/* 4 Swappable Sticker Packs */}
-          <div className="p-2.5 bg-[#FAF6EE] border-b-2 border-ink/15 grid grid-cols-2 gap-1.5">
-            {PACK_TABS.map((pack) => {
-              const active = stickerPack === pack.id;
-              return (
-                <button
-                  key={pack.id}
-                  type="button"
-                  onClick={() => setStickerPack(pack.id)}
-                  className={`border-2 border-ink rounded-xl px-2 py-1.5 text-left flex items-center gap-2 cursor-pointer transition ${
-                    active ? 'bg-white shadow-b2' : 'bg-white/50 hover:bg-white'
-                  }`}
-                >
-                  <img src={pack.icon} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
-                  <span className="font-mono text-[10px] font-extrabold leading-tight truncate">{pack.label}</span>
-                </button>
-              );
-            })}
-          </div>
+            {/* 4 Swappable Sticker Packs */}
+            <div className="p-2 bg-[#FAF6EE] border-b-2 border-ink/15 grid grid-cols-2 gap-1.5 shrink-0">
+              {PACK_TABS.map((pack) => {
+                const active = stickerPack === pack.id;
+                return (
+                  <button
+                    key={pack.id}
+                    type="button"
+                    onClick={() => setStickerPack(pack.id)}
+                    className={`border-2 border-ink rounded-xl px-2 py-1.5 text-left flex items-center gap-1.5 cursor-pointer transition ${
+                      active ? 'bg-sun/80 shadow-b2' : 'bg-white/70 hover:bg-white'
+                    }`}
+                  >
+                    <img src={pack.icon} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+                    <span className="font-mono text-[10px] font-extrabold leading-tight truncate">{pack.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          {/* Draggable / Tappable Sticker Grid */}
-          <div className="p-3 grid grid-cols-4 sm:grid-cols-6 xl:grid-cols-3 gap-2 max-h-[540px] overflow-y-auto bg-white">
-            {activePackItems.map((st) => {
-              const armed = pendingStickerId === st.id;
-              return (
+            {/* Sticker Grid */}
+            <div className="p-2.5 grid grid-cols-3 gap-2 overflow-y-auto flex-1 xl:max-h-[520px] bg-white">
+              {activePackItems.map((st) => (
                 <button
                   key={st.id}
                   type="button"
                   draggable
                   onDragStart={(e) => handleTrayDragStart(e, st.id)}
-                  onClick={() => {
-                    if (armed) {
-                      // Second tap drops near center of spread automatically
-                      placeStickerAt(st.id, 48 + Math.random() * 8, 45 + Math.random() * 10);
-                    } else {
-                      setPendingStickerId(st.id);
-                    }
-                  }}
-                  title={`Drag "${st.label}" onto the journal, or click to place`}
-                  className={`border-2 rounded-xl p-2 flex flex-col items-center gap-1 cursor-grab active:cursor-grabbing transition ${
-                    armed ? 'border-[#C85A32] bg-sun/45 ring-2 ring-[#C85A32]' : 'border-ink/30 hover:border-ink bg-[#FAF6EE]'
-                  }`}
+                  onClick={() => handleQuickAddSticker(st.id)}
+                  title={`Click or drag "${st.label}" onto the journal`}
+                  className="border-2 border-ink/25 hover:border-ink hover:bg-sun/25 active:scale-90 active:bg-sun rounded-xl p-1.5 flex flex-col items-center gap-1 cursor-pointer transition-all bg-[#FAF6EE]"
                 >
                   <img src={st.src} alt={st.label} className="h-11 w-auto object-contain pointer-events-none" draggable={false} />
                   <span className="font-mono text-[9px] font-bold leading-tight text-center truncate w-full text-ink/80">
                     {st.label}
                   </span>
                 </button>
-              );
-            })}
-          </div>
-        </aside>
+              ))}
+            </div>
+          </aside>
+        )}
       </div>
+
+      {/* Glowing Floating Side "+" Button to Open/Toggle Stickers Anytime */}
+      <button
+        type="button"
+        onClick={() => setDrawerOpen((v) => !v)}
+        aria-label={drawerOpen ? 'Hide sticker panel' : 'Add stickers'}
+        className={`fixed right-3 sm:right-5 bottom-5 z-50 border-[3px] border-ink rounded-2xl px-3.5 py-2.5 font-mono font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all active:scale-95 ${
+          drawerOpen
+            ? 'bg-white text-ink shadow-b4 xl:hidden'
+            : 'bg-sun text-ink shadow-[0_0_0_5px_rgba(255,230,0,0.55),4px_4px_0_#111] hover:brightness-105 animate-pulse'
+        }`}
+      >
+        <span className="w-6 h-6 rounded-full bg-[#C85A32] text-white border-2 border-ink flex items-center justify-center text-base leading-none font-black">
+          {drawerOpen ? '×' : '+'}
+        </span>
+        <img src={DIARY_MOUSE_STICKERS[1].src} alt="" className="w-7 h-7 object-contain shrink-0" draggable={false} />
+        <span>{drawerOpen ? 'Close' : 'Add Sticker'}</span>
+      </button>
     </div>
   );
 }

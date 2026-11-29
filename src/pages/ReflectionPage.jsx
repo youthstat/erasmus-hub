@@ -7,7 +7,6 @@ import { todayKey } from '../firebase/punishment.js';
 import { reflectionLogStatus } from '../firebase/reflection.js';
 import { PADLET_URL, REFLECTION_POINTS_PER_DAY, REFLECTION_PROMPTS } from '../config/settings.js';
 import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
-import { DIARY_MOUSE_STICKERS } from '../assets/diary/index.js';
 
 export { PADLET_URL };
 
@@ -63,26 +62,30 @@ export default function ReflectionPage({ initialTab = 'group' }) {
       </Banner>
 
       {/* Window / Mode Switcher */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
         <button
           type="button"
           onClick={() => setActiveTab('group')}
-          className={`border-[3px] border-ink rounded-2xl px-4 py-3 font-mono text-xs sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center gap-2 ${
+          className={`min-w-0 w-full border-[3px] border-ink rounded-2xl px-2.5 sm:px-4 py-2.5 sm:py-3 font-mono text-[11px] sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center text-center leading-tight break-words ${
             activeTab === 'group' ? 'bg-sun text-ink shadow-b6 -translate-y-0.5' : 'bg-white text-ink hover:bg-paper'
           }`}
         >
-          <img src={ERASMUS_STICKERS.campfire} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
-          <span className="whitespace-nowrap">Group Reflection (+{ptsPerDay} PTS)</span>
+          <span>
+            Group Reflection
+            <br className="sm:hidden" /> (+{ptsPerDay} PTS)
+          </span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('diary')}
-          className={`border-[3px] border-ink rounded-2xl px-4 py-3 font-mono text-xs sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center gap-2 ${
+          className={`min-w-0 w-full border-[3px] border-ink rounded-2xl px-2.5 sm:px-4 py-2.5 sm:py-3 font-mono text-[11px] sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center text-center leading-tight break-words ${
             activeTab === 'diary' ? 'bg-[#FF94B8] text-ink shadow-b6 -translate-y-0.5' : 'bg-white text-ink hover:bg-paper'
           }`}
         >
-          <img src={DIARY_MOUSE_STICKERS[0].src} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
-          <span className="whitespace-nowrap">Self-Reflection Diary (Private)</span>
+          <span>
+            Self-Reflection Diary
+            <br className="sm:hidden" /> (Private)
+          </span>
         </button>
       </div>
 
