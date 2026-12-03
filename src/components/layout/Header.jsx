@@ -13,7 +13,7 @@ function normalizeExternalUrl(raw) {
 }
 
 const UploadCamera = () => (
-  <img src={ERASMUS_STICKERS.camera} alt="" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" draggable={false} />
+  <img src={ERASMUS_STICKERS.camera} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
 );
 
 const MsgIcon = () => (
@@ -23,7 +23,7 @@ const MsgIcon = () => (
 );
 
 export default function Header({ back }) {
-  const { isAdmin, profile, openAccount, homeHidden, hubSettings, unreadSfMessages } = useApp();
+  const { isAdmin, profile, openAccount, openBroadcast, homeHidden, hubSettings, unreadSfMessages } = useApp();
   const [mediaNotice, setMediaNotice] = useState(false);
   const [msgOpen, setMsgOpen] = useState(false);
   const msgWrapRef = useRef(null);
@@ -53,7 +53,7 @@ export default function Header({ back }) {
     if (unread.length === 0 && msgOpen) setMsgOpen(false);
   }, [unread.length, msgOpen]);
 
-  const chipCls = 'btn !px-2.5 sm:!px-3 !py-1.5 text-[11px] sm:text-xs shrink-0 whitespace-nowrap';
+  const iconChipCls = 'btn !p-1.5 sm:!p-2 w-9 h-9 sm:w-10 sm:h-10 shrink-0';
 
   const mediaButton = mediaUrl ? (
     <a
@@ -62,10 +62,9 @@ export default function Header({ back }) {
       rel="noopener noreferrer"
       aria-label="Photo & Video"
       title="Photo & Video"
-      className={`${chipCls} bg-neon text-ink`}
+      className={`${iconChipCls} bg-neon text-ink`}
     >
       <UploadCamera />
-      <span className="hidden sm:inline">Photo &amp; Video</span>
     </a>
   ) : (
     <button
@@ -73,10 +72,9 @@ export default function Header({ back }) {
       onClick={() => setMediaNotice(true)}
       aria-label="Photo & Video"
       title="Photo & Video"
-      className={`${chipCls} bg-neon text-ink`}
+      className={`${iconChipCls} bg-neon text-ink`}
     >
       <UploadCamera />
-      <span className="hidden sm:inline">Photo &amp; Video</span>
     </button>
   );
 
@@ -87,7 +85,7 @@ export default function Header({ back }) {
         onClick={() => setMsgOpen((v) => !v)}
         aria-label={`${unread.length} unread message${unread.length === 1 ? '' : 's'}`}
         title="Unread messages"
-        className="btn !px-2 sm:!px-2.5 !py-1.5 bg-sun text-ink relative shrink-0"
+        className="btn !px-2 !py-1.5 h-9 sm:h-10 bg-sun text-ink relative shrink-0"
       >
         <MsgIcon />
         <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none">
@@ -132,16 +130,15 @@ export default function Header({ back }) {
     <button
       onClick={() => openAccount(null)}
       title={`${profile.name} · ${formatScore(profile.score)} PTS`}
-      className="btn !px-2.5 sm:!px-3.5 !py-1.5 bg-white text-ink font-mono flex items-center gap-1.5 max-w-[145px] sm:max-w-[260px] min-w-0 !normal-case"
+      className="btn !px-2 sm:!px-3 !py-1.5 h-9 sm:h-10 bg-white text-ink font-mono flex items-center gap-1.5 max-w-[135px] sm:max-w-[240px] min-w-0 !normal-case"
     >
-      <MouseAvatar user={profile} size="w-5 h-5" rounded="rounded-md" border="border-[1.5px] border-ink" />
-      <span className="truncate text-[13px] sm:text-sm font-extrabold tracking-tight">{profile.name}</span>
+      <MouseAvatar user={profile} size="w-5 h-5 sm:w-6 sm:h-6" rounded="rounded-md" border="border-[1.5px] border-ink" />
+      <span className="truncate text-xs sm:text-sm font-extrabold tracking-tight">{profile.name}</span>
       <span className="hidden sm:inline shrink-0 text-xs font-bold text-mute">· {formatScore(profile.score)}</span>
     </button>
   ) : (
-    <button className={`${chipCls} bg-sun text-ink`} onClick={() => openAccount(null)}>
+    <button className="btn !px-2.5 sm:!px-3 !py-1.5 h-9 sm:h-10 text-xs bg-sun text-ink shrink-0" onClick={() => openAccount(null)}>
       <span>Sign in</span>
-      <span className="hidden sm:inline">/ Register</span>
     </button>
   );
 
@@ -151,7 +148,7 @@ export default function Header({ back }) {
         {/* Left side: Back to Home on subpages; Home badge ONLY on Home page */}
         <div className="flex items-center gap-2 shrink-0">
           {back ? (
-            <Link to="/" aria-label="Back to Home" className={`${chipCls} bg-white text-ink`}>
+            <Link to="/" aria-label="Back to Home" className="btn !px-2.5 sm:!px-3 !py-1.5 h-9 sm:h-10 text-xs bg-white text-ink shrink-0">
               <span>←</span>
               <span className="hidden sm:inline">Home</span>
             </Link>
@@ -163,12 +160,22 @@ export default function Header({ back }) {
           )}
         </div>
 
-        {/* Right side: Help, Photo & Video, Unread Messages, and Profile / Sign in */}
+        {/* Right side: Picture-only Help, Photo & Video, Admin Message + Unread Messages + Account */}
         <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 min-w-0">
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={openBroadcast}
+              title="Send message to all participants"
+              aria-label="Send message to all participants"
+              className={`${iconChipCls} bg-[#FFE200] text-ink`}
+            >
+              <img src={ERASMUS_STICKERS.megaphone} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+            </button>
+          )}
           {showAsk && (
-            <Link to="/ask" className={`${chipCls} bg-hot text-white flex items-center gap-1`}>
-              <img src={ERASMUS_STICKERS.lifebuoy} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
-              <span>Help</span>
+            <Link to="/ask" aria-label="Help" title="Help" className={`${iconChipCls} bg-hot text-white`}>
+              <img src={ERASMUS_STICKERS.lifebuoy} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
             </Link>
           )}
           {mediaButton}

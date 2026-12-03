@@ -5,6 +5,10 @@ import ThankYouModal from './ThankYouModal.jsx';
 import AccountModal from './AccountModal.jsx';
 import MissionEditorModal from './MissionEditorModal.jsx';
 import UserEditorModal from './UserEditorModal.jsx';
+import MissionsModal from './MissionsModal.jsx';
+import NotificationsModal from './NotificationsModal.jsx';
+import BroadcastModal from './BroadcastModal.jsx';
+import WheelCustomizeModal from './WheelCustomizeModal.jsx';
 
 export default function ModalHost() {
   const { modal } = useApp();
@@ -16,6 +20,10 @@ export default function ModalHost() {
     case 'account': return <AccountModal next={modal.next} />;
     case 'userEditor': return <UserEditorModal user={modal.user} />;
     case 'editor': return <MissionEditorModal mission={modal.mission} />;
+    case 'missions': return <MissionsModal />;
+    case 'notifications': return <NotificationsModal />;
+    case 'broadcast': return <BroadcastModal />;
+    case 'wheelSettings': return <WheelCustomizeModal />;
     default: return null;
   }
 }

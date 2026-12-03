@@ -191,7 +191,7 @@ function themeForPath(pathname) {
 const visibleBlocks = () => [...document.querySelectorAll(SEL)].filter((el) => {
   if (el.closest('.fixed')) return false;       // modals / the talk panel
   const r = el.getBoundingClientRect();
-  return r.width > 150 && r.height > 50 && r.top > 70 && r.top < innerHeight - 40;
+  return r.width > 150 && r.height > 50 && r.top > 70 && r.top < innerHeight - 110;
 });
 
 // where (document coordinates) the box of a scene is

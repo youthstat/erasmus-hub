@@ -23,6 +23,8 @@ import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import Gate from './components/layout/Gate.jsx';
 import Mascot from './components/mascot/Mascot.jsx';
 import PointNoticePopup from './components/mascot/PointNoticePopup.jsx';
+import AnnouncementBanner from './components/notifications/AnnouncementBanner.jsx';
+import BottomBar from './components/layout/BottomBar.jsx';
 import ModalHost from './components/modals/ModalHost.jsx';
 import { useApp } from './context/AppContext.jsx';
 import { SPRITES } from './components/mascot/sprites.js';
@@ -237,7 +239,9 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <BottomBar />
       <ModalHost />
+      <AnnouncementBanner />
       <PointNoticePopup />
       <Mascot />
     </div>

@@ -9,8 +9,10 @@ import * as rattie from '../firebase/rattie.js';
 import * as reflection from '../firebase/reflection.js';
 import * as punishment from '../firebase/punishment.js';
 import * as mouseAvatar from '../firebase/mouseAvatar.js';
+import * as announcementsApi from '../firebase/announcements.js';
 import { subscribeTickets } from '../firebase/help.js';
 import { ADMIN_PASSWORD, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../config/settings.js';
+import { DEFAULT_WHEEL_PREFS, loadWheelPrefs, saveWheelPrefs } from '../utils/wheelItems.js';
 
 const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
@@ -18,6 +20,23 @@ const today = () => new Date().toISOString().slice(0, 10);
 const store = {
   get: () => { try { return localStorage.getItem('accountId'); } catch { return null; } },
   set: (v) => { try { v ? localStorage.setItem('accountId', v) : localStorage.removeItem('accountId'); } catch { /* ignore */ } },
+};
+const annReadStore = {
+  key: (accId) => `hub_ann_read_${accId || 'guest'}`,
+  get: (accId) => {
+    try {
+      const raw = localStorage.getItem(annReadStore.key(accId));
+      if (raw !== null) return Number(raw) || 0;
+      const fallback = Date.now() - 24 * 60 * 60 * 1000;
+      localStorage.setItem(annReadStore.key(accId), String(fallback));
+      return fallback;
+    } catch {
+      return Date.now() - 24 * 60 * 60 * 1000;
+    }
+  },
+  set: (accId, ms) => {
+    try { localStorage.setItem(annReadStore.key(accId), String(ms)); } catch { /* ignore */ }
+  },
 };
 
 export function AppProvider({ children }) {
@@ -53,7 +72,33 @@ export function AppProvider({ children }) {
   const [homeHidden, setHomeHiddenState] = useState({});   // sections the admin switched off for participants
   const [homeReady, setHomeReady] = useState(false);
   const [hubSettings, setHubSettings] = useState(api.DEFAULT_HUB_SETTINGS);
+  const [announcements, setAnnouncements] = useState([]);
+  const [annReadMs, setAnnReadMs] = useState(() => annReadStore.get(store.get()));
+  const [readAnnIds, setReadAnnIds] = useState(() => new Set());
+  const [liveAnnouncementAlert, setLiveAnnouncementAlert] = useState(null);
+  const seenAnnIdsRef = useRef(null);
+  const [wheelPrefs, setWheelPrefs] = useState(() => loadWheelPrefs(store.get()));
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    setAnnReadMs(annReadStore.get(accountId));
+    setReadAnnIds(new Set());
+    setWheelPrefs(loadWheelPrefs(accountId));
+  }, [accountId]);
+
+  const updateWheelPrefs = (patch) => {
+    setWheelPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveWheelPrefs(accountId, next);
+      return next;
+    });
+  };
+
+  const resetWheelPrefs = () => {
+    const next = { ...DEFAULT_WHEEL_PREFS };
+    setWheelPrefs(next);
+    saveWheelPrefs(accountId, next);
+  };
 
   // 1. anonymous technical database sign-in
   useEffect(() => {
@@ -88,6 +133,24 @@ export function AppProvider({ children }) {
         const newest = rows.find((r) => !prevSeen.has(r.id) && r.status === 'pending');
         rows.forEach((r) => prevSeen.add(r.id));
         if (newest) setReflectionAlert(newest);
+      }, onErr),
+      announcementsApi.subscribeAnnouncements((rows) => {
+        setAnnouncements(rows);
+        const prevSeen = seenAnnIdsRef.current;
+        if (!prevSeen) {
+          seenAnnIdsRef.current = new Set(rows.map((r) => r.id));
+          return;
+        }
+        const newest = rows.find((r) => !prevSeen.has(r.id));
+        rows.forEach((r) => prevSeen.add(r.id));
+        if (newest) {
+          setLiveAnnouncementAlert(newest);
+          if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+            try {
+              new window.Notification(newest.title || 'HUB FOR YOUTH', { body: newest.message });
+            } catch { /* ignore */ }
+          }
+        }
       }, onErr),
     ];
     if (isAdmin) {
@@ -251,6 +314,34 @@ export function AppProvider({ children }) {
     return [...fromFriend, ...fromWard].sort((a, b) => b.ts - a.ts);
   }, [accountId, sfTargetId, users, sfReceived, sfWardMsgs]);
 
+  const unreadAnnouncements = useMemo(() => (
+    announcements.filter((a) => {
+      if (readAnnIds.has(a.id)) return false;
+      const ms = a.createdAt?.toMillis?.();
+      if (!ms) return true;
+      return ms > annReadMs;
+    })
+  ), [announcements, readAnnIds, annReadMs]);
+
+  const totalNotificationCount =
+    unreadAnnouncements.length + unreadSfMessages.length + myNotices.length;
+
+  const markAnnouncementsRead = () => {
+    const newestMs = announcements.reduce((max, a) => {
+      const ms = a.createdAt?.toMillis?.() || 0;
+      return ms > max ? ms : max;
+    }, Date.now());
+    annReadStore.set(accountId, newestMs);
+    setAnnReadMs(newestMs);
+    setReadAnnIds(new Set(announcements.map((a) => a.id)));
+    setLiveAnnouncementAlert(null);
+  };
+
+  const markOneAnnouncementRead = (id) => {
+    if (!id) return;
+    setReadAnnIds((prev) => new Set([...prev, id]));
+  };
+
   const submissionIdFor = (m) => `${accountId}_${m.id}_${m.recurrence === 'DAILY' ? today() : 'once'}`;
   const statusFor = (m) => submissions.find((s) => s.id === submissionIdFor(m))?.status || null;
 
@@ -261,6 +352,10 @@ export function AppProvider({ children }) {
   const openAccount = (next) => setModal({ type: 'account', next });
   const openEditor = (mission = null) => setModal({ type: 'editor', mission });
   const openUserEditor = (user = null) => setModal({ type: 'userEditor', user });
+  const openMissions = () => setModal({ type: 'missions' });
+  const openNotifications = () => setModal({ type: 'notifications' });
+  const openBroadcast = () => setModal({ type: 'broadcast' });
+  const openWheelSettings = () => setModal({ type: 'wheelSettings' });
   const closeModal = () => setModal(null);
 
   // --- participant account (errors thrown back to form) ---
@@ -369,12 +464,17 @@ export function AppProvider({ children }) {
     buyMouseCostume: (opts) => mouseAvatar.buyMouseCostume({ userId: accountId, ...opts }),
     buyMouseBg: (opts) => mouseAvatar.buyMouseBg({ userId: accountId, ...opts }),
     saveHubSettings: (patch) => api.saveHubSettings(patch),
+    sendAnnouncement: (payload) => announcementsApi.sendAnnouncement(payload),
+    deleteAnnouncement: (id) => run(() => announcementsApi.deleteAnnouncement(id)),
   };
 
   return (
     <AppContext.Provider value={{
       uid, accountId, gossips, isAdmin, homeHidden, homeReady, hubSettings, modal, users, profile, rank, wallet2048, lastChange, myHistory, pointsLog, submissions, pendingCount,
-      mySfPlayer, unreadSfMessages, punishments, helpTickets, openHelpCount, passwordResets, pendingPasswordResetCount, pendingReflectionCount,
+      mySfPlayer, unreadSfMessages, announcements, unreadAnnouncements, totalNotificationCount,
+      liveAnnouncementAlert, dismissLiveAnnouncementAlert: () => setLiveAnnouncementAlert(null),
+      markAnnouncementsRead, markOneAnnouncementRead,
+      punishments, helpTickets, openHelpCount, passwordResets, pendingPasswordResetCount, pendingReflectionCount,
       helpTicketAlert, dismissHelpAlert: () => setHelpTicketAlert(null),
       missionAlert, dismissMissionAlert: () => setMissionAlert(null),
       passwordResetAlert, dismissPasswordResetAlert: () => setPasswordResetAlert(null),
@@ -383,6 +483,8 @@ export function AppProvider({ children }) {
       missions: visibleMissions, allMissions: missions,
       heistTasks: activeHeistTasks, allHeistTasks: heistTasks, stealRequests, myNotices,
       error, setError, firebaseConfigured, statusFor, openAuth, openMission, openThanks, openAccount, openEditor, openUserEditor,
+      openMissions, openNotifications, openBroadcast, openWheelSettings,
+      wheelPrefs, updateWheelPrefs, resetWheelPrefs,
       closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, verifyResetToken, confirmResetToken, verifyResetOobCode, confirmResetOobCode, completePasswordReset, logoutAccount, ...actions,
     }}>
       {children}

@@ -16,6 +16,7 @@ import ActivityCenterPanel from '../components/admin/ActivityCenterPanel.jsx';
 import MediaLinkAdminPanel from '../components/admin/MediaLinkAdminPanel.jsx';
 import ErasmusAdminPanel from '../components/admin/ErasmusAdminPanel.jsx';
 import CrocodileAdminPanel from '../components/admin/CrocodileAdminPanel.jsx';
+import AnnouncementsAdminPanel from '../components/admin/AnnouncementsAdminPanel.jsx';
 import LeaderboardTable from '../components/leaderboard/LeaderboardTable.jsx';
 import { useApp } from '../context/AppContext.jsx';
 
@@ -32,6 +33,7 @@ export default function AdminPage() {
     openHelpCount,
     pendingPasswordResetCount,
     pendingReflectionCount,
+    announcements,
     syncDemoAccounts,
   } = useApp();
 
@@ -65,6 +67,7 @@ export default function AdminPage() {
     {
       group: 'Submissions, Points & Management',
       items: [
+        { id: 'announcements', label: '📢 Message All Participants', badge: announcements.length, cls: 'bg-[#FFE200] text-ink', node: <AnnouncementsAdminPanel /> },
         { id: 'activity', label: 'Submissions & All Activity', badge: totalPending, cls: 'bg-sun text-ink', node: <ActivityCenterPanel /> },
         { id: 'points', label: 'Batch & Manual Points', cls: 'bg-neon text-ink', node: <ManualPoints /> },
         {
@@ -131,6 +134,9 @@ export default function AdminPage() {
           <span className="tag bg-sun">{users.length} participants</span>
           <span className="tag bg-neon">{allMissions.length} missions</span>
           {totalPending > 0 && <span className="tag bg-hot text-white">{totalPending} waiting</span>}
+          <button type="button" className="tag bg-sun text-ink cursor-pointer" onClick={() => openWindow('announcements')}>
+            📢 Message everyone
+          </button>
           <button type="button" className="tag bg-[#B89CFF] text-ink" onClick={handleSyncDemo}>
             🐭 Sync Demo Accounts
           </button>
