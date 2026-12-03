@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
-import { PADLET_URL, SITE_BRAND } from '../../config/settings.js';
-import { SPRITES } from '../mascot/sprites.js';
+import { PADLET_URL, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../../config/settings.js';
+import { dispatchAdminAlert } from '../../firebase/notify.js';
+import { buildPasswordResetHtmlEmail, buildResetActionUrl } from '../../utils/passwordResetEmail.js';
 import SubmissionsPanel from './SubmissionsPanel.jsx';
 import HeistAdminPanel from './HeistAdminPanel.jsx';
 
@@ -37,58 +37,66 @@ export default function ActivityCenterPanel() {
     approveReflectionLog,
     resetReflectionLog,
     allowUserPasswordReset,
+    hubSettings,
+    saveHubSettings,
   } = useApp();
 
   const [tab, setTab] = useState('all');
   const [filterName, setFilterName] = useState('');
-  const [copiedKey, setCopiedKey] = useState('');
+  const [mailUrl, setMailUrl] = useState(() => hubSettings?.resetEmailWebhookUrl || RESET_EMAIL_WEBHOOK_URL || '');
+  const [mailBusy, setMailBusy] = useState(false);
+  const [mailMsg, setMailMsg] = useState('');
 
-  const copyText = (key, text) => {
-    navigator.clipboard?.writeText(text).catch(() => {});
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey((k) => (k === key ? '' : k)), 2200);
+  useEffect(() => {
+    if (typeof hubSettings?.resetEmailWebhookUrl === 'string' && hubSettings.resetEmailWebhookUrl.trim()) {
+      setMailUrl(hubSettings.resetEmailWebhookUrl);
+    }
+  }, [hubSettings?.resetEmailWebhookUrl]);
+
+  const saveMailerUrl = async (e) => {
+    e.preventDefault();
+    setMailBusy(true);
+    setMailMsg('');
+    try {
+      const clean = String(mailUrl || '').trim();
+      if (clean && !/^https:\/\//i.test(clean)) throw new Error('URL must start with https://');
+      await saveHubSettings({ resetEmailWebhookUrl: clean });
+      setMailMsg('✓ Saved');
+    } catch (err) {
+      setMailMsg(err?.message || 'Error');
+    } finally {
+      setMailBusy(false);
+    }
   };
 
-  const resetActionUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}${window.location.pathname}#/reset-password`
-    : 'https://your-site/#/reset-password';
-
-  const rattieImgPublicUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}${window.location.pathname.replace(/\/[^/]*$/, '/')}assets/rattie_password_reset.jpg`
-    : './assets/rattie_password_reset.jpg';
-
-  const htmlEmailTemplate = `<!DOCTYPE html>
-<html>
-<body style="margin:0;padding:24px;background:#F7F5EE;font-family:'Space Grotesk',Arial,sans-serif;color:#141414;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#FFFFFF;border:3px solid #141414;border-radius:18px;overflow:hidden;">
-    <tr>
-      <td style="background:#141414;color:#FFFFFF;padding:14px 22px;font-family:monospace;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;">
-        ${SITE_BRAND.name} &nbsp;·&nbsp; <span style="color:#FFE600;">Password Reset</span>
-      </td>
-    </tr>
-    <tr>
-      <td style="background:linear-gradient(135deg,#FFF4B8,#FFE2EC);padding:22px;text-align:center;border-bottom:3px solid #141414;">
-        <img src="${rattieImgPublicUrl}" alt="Rattie Patty — ${SITE_BRAND.name}" width="112" height="112" style="display:block;margin:0 auto 12px;border:3px solid #141414;border-radius:16px;background:#FFFFFF;" />
-        <div style="font-family:monospace;font-size:11px;font-weight:800;text-transform:uppercase;color:#1D4ED8;">From the ${SITE_BRAND.teamSignature}</div>
-        <h1 style="margin:6px 0 0;font-size:22px;font-weight:800;text-transform:uppercase;">Reset your password</h1>
-      </td>
-    </tr>
-    <tr>
-      <td style="padding:22px;font-size:14px;line-height:1.55;">
-        <p style="margin:0 0 14px;">Hi! Rattie Patty received a request to reset the password for your <b>${SITE_BRAND.name}</b> account.</p>
-        <p style="margin:0 0 18px;text-align:center;">
-          <a href="%LINK%" style="display:inline-block;padding:12px 24px;background:#00FF7F;color:#141414;text-decoration:none;font-weight:800;border:3px solid #141414;border-radius:12px;text-transform:uppercase;">Reset Password →</a>
-        </p>
-        <p style="margin:0;font-size:12px;color:#555;border-top:2px solid #EAE6DC;padding-top:14px;">
-          If you didn&apos;t request this, you can safely ignore this email.<br/>
-          For additional details, contact the <b>${SITE_BRAND.teamSignature}</b> / developer:
-          <a href="mailto:${SITE_BRAND.developerEmail}" style="color:#1D4ED8;font-weight:700;">${SITE_BRAND.developerEmail}</a>
-        </p>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
+  const sendTestMail = async () => {
+    const clean = String(mailUrl || '').trim();
+    if (!/^https:\/\//i.test(clean)) return setMailMsg('URL must start with https://');
+    setMailBusy(true);
+    setMailMsg('');
+    try {
+      const resetUrl = buildResetActionUrl();
+      await dispatchAdminAlert(
+        {
+          event: 'password_reset_email',
+          to: SITE_BRAND.developerEmail,
+          userName: 'Test Participant',
+          subject: `${SITE_BRAND.name} — Password Reset (Test)`,
+          siteName: SITE_BRAND.name,
+          teamSignature: SITE_BRAND.teamSignature,
+          developerEmail: SITE_BRAND.developerEmail,
+          resetUrl,
+          htmlBody: buildPasswordResetHtmlEmail({ userName: 'Test Participant', resetUrl }),
+        },
+        clean,
+      );
+      setMailMsg(`✓ Test sent to ${SITE_BRAND.developerEmail}`);
+    } catch (err) {
+      setMailMsg(err?.message || 'Error');
+    } finally {
+      setMailBusy(false);
+    }
+  };
 
   const nameOf = (id) => users.find((u) => u.id === id)?.name || 'Unknown';
   const pendingMissions = submissions.filter((s) => s.status === 'pending');
@@ -312,93 +320,31 @@ export default function ActivityCenterPanel() {
 
       {tab === 'passwords' && (
         <div className="flex flex-col gap-5">
-          {/* HUB FOR YOUTH Branded Email & Reset Page Setup */}
           <section className="box overflow-hidden bg-white">
-            <div className="bg-ink text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-              <span>✉️ {SITE_BRAND.name} · Password Reset Email &amp; Branding</span>
-              <Link to="/reset-password" className="tag bg-sun text-ink">
-                Preview Reset Page →
-              </Link>
+            <div className="bg-ink text-white border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs font-bold uppercase">
+              ✉️ Password reset email script URL
             </div>
-            <div className="p-4 sm:p-5 bg-paper grid lg:grid-cols-2 gap-5 items-start">
-              {/* Visual Preview Card */}
-              <div className="border-[3px] border-ink rounded-2xl overflow-hidden bg-white shadow-b4">
-                <div className="bg-ink text-white px-4 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider flex justify-between">
-                  <span>{SITE_BRAND.name}</span>
-                  <span className="text-sun">Email &amp; Reset Preview</span>
-                </div>
-                <div className="bg-gradient-to-br from-[#FFF4B8] via-[#FFFDF2] to-[#FFE2EC] border-b-[3px] border-ink p-4 flex items-center gap-3.5">
-                  <img
-                    src={SPRITES.passwordReset.src}
-                    alt="Rattie Patty Password Reset"
-                    draggable={false}
-                    className="w-20 h-20 rounded-xl border-2 border-ink bg-white p-1 object-contain shrink-0"
-                  />
-                  <div>
-                    <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
-                      From the {SITE_BRAND.teamSignature}
-                    </div>
-                    <div className="font-extrabold uppercase text-lg leading-tight">Reset your password</div>
-                    <div className="text-xs text-[#4b4731] mt-1">
-                      Clean branded reset flow with Rattie Patty artwork — no project code shown to participants.
-                    </div>
-                  </div>
-                </div>
-                <div className="p-4 flex flex-col gap-3 text-xs">
-                  <div className="text-[#3b3728] leading-relaxed">
-                    Participants click the link in their inbox, land on the <b>{SITE_BRAND.name}</b> password-reset page featuring Rattie Patty, and set their new password.
-                  </div>
-                  <div className="border-2 border-ink rounded-lg bg-paper px-3 py-2 font-mono text-[11px] flex flex-wrap justify-between gap-1">
-                    <span className="text-mute">For additional details:</span>
-                    <b className="text-cobalt">{SITE_BRAND.developerEmail}</b>
-                  </div>
-                </div>
-              </div>
-
-              {/* Firebase Console 1-Click Copy Settings */}
-              <div className="border-[3px] border-ink rounded-2xl bg-white p-4 shadow-b4 flex flex-col gap-3">
-                <div>
-                  <div className="font-mono text-xs font-extrabold uppercase">Replace &ldquo;erasmus-2f278 / project code&rdquo; in Firebase emails</div>
-                  <p className="text-xs text-[#4b4731] mt-1 leading-relaxed">
-                    Firebase locks raw HTML editing inside its default Password Reset email for anti-phishing safety, so set these 4 fields once in <b>Firebase Console</b>:
-                  </p>
-                </div>
-
-                {[
-                  ['Public-facing name (Project Settings → General)', SITE_BRAND.name, 'pubname'],
-                  ['Sender name (Auth → Templates → Password reset)', SITE_BRAND.teamSignature, 'sender'],
-                  ['Reply-to email (Auth → Templates → Password reset)', SITE_BRAND.developerEmail, 'replyto'],
-                  ['Action URL (Templates → Customize action URL)', resetActionUrl, 'actionurl'],
-                ].map(([label, val, k]) => (
-                  <div key={k} className="border-2 border-ink rounded-xl bg-paper px-3 py-2 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="font-mono text-[10px] font-bold uppercase text-mute">{label}</div>
-                      <div className="font-mono text-xs font-extrabold text-ink truncate">{val}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => copyText(k, val)}
-                      className="tag bg-sun text-ink shrink-0 cursor-pointer"
-                    >
-                      {copiedKey === k ? '✓ Copied' : 'Copy'}
-                    </button>
-                  </div>
-                ))}
-
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => copyText('html', htmlEmailTemplate)}
-                    className="btn bg-neon text-ink !px-3 !py-1.5 text-xs"
-                  >
-                    {copiedKey === 'html' ? '✓ HTML Email Copied!' : '📋 Copy Branded HTML Email'}
-                  </button>
-                  <Link to="/reset-password" className="btn bg-white text-ink !px-3 !py-1.5 text-xs">
-                    Open Reset Page →
-                  </Link>
-                </div>
-              </div>
-            </div>
+            <form onSubmit={saveMailerUrl} className="p-4 bg-paper flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+              <input
+                type="url"
+                className="input flex-1 !shadow-none !py-2 text-xs font-mono"
+                placeholder="https://script.google.com/macros/s/.../exec"
+                value={mailUrl}
+                onChange={(e) => { setMailUrl(e.target.value); setMailMsg(''); }}
+              />
+              <button type="submit" disabled={mailBusy} className="btn bg-neon text-ink text-xs whitespace-nowrap disabled:opacity-50">
+                {mailBusy ? 'Saving…' : 'Save URL'}
+              </button>
+              <button
+                type="button"
+                disabled={mailBusy || !String(mailUrl || '').trim()}
+                onClick={sendTestMail}
+                className="btn bg-sun text-ink text-xs whitespace-nowrap disabled:opacity-40"
+              >
+                Send test email
+              </button>
+              {mailMsg && <span className="font-mono text-xs font-bold px-2">{mailMsg}</span>}
+            </form>
           </section>
 
           <section className="box overflow-hidden">

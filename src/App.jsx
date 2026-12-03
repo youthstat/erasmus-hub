@@ -203,8 +203,13 @@ export default function App() {
             path="/"
             element={
               typeof window !== 'undefined' &&
-              new URLSearchParams(window.location.search).get('mode') === 'resetPassword' &&
-              new URLSearchParams(window.location.search).get('oobCode')
+              (
+                new URLSearchParams(window.location.search).get('token') ||
+                (
+                  new URLSearchParams(window.location.search).get('mode') === 'resetPassword' &&
+                  new URLSearchParams(window.location.search).get('oobCode')
+                )
+              )
                 ? <ResetPasswordPage />
                 : <HomePage />
             }

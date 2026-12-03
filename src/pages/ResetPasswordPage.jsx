@@ -9,16 +9,18 @@ function getResetParams(searchParams) {
   const winParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
   const mode = searchParams.get('mode') || winParams?.get('mode') || '';
   const oobCode = searchParams.get('oobCode') || winParams?.get('oobCode') || '';
-  return { mode, oobCode };
+  const token = searchParams.get('token') || winParams?.get('token') || '';
+  return { mode, oobCode, token };
 }
 
 export default function ResetPasswordPage() {
-  const { verifyResetOobCode, confirmResetOobCode, sendEmailPasswordReset, openAccount } = useApp();
+  const { verifyResetToken, confirmResetToken, verifyResetOobCode, confirmResetOobCode, sendEmailPasswordReset, openAccount } = useApp();
   const [searchParams] = useSearchParams();
-  const { mode, oobCode } = getResetParams(searchParams);
+  const { mode, oobCode, token } = getResetParams(searchParams);
 
-  const hasCode = Boolean(oobCode && (!mode || mode === 'resetPassword'));
-  const [stage, setStage] = useState(hasCode ? 'verifying' : 'request'); // 'verifying' | 'form' | 'done' | 'invalid' | 'request' | 'sent'
+  const hasToken = Boolean(token);
+  const hasCode = Boolean(!hasToken && oobCode && (!mode || mode === 'resetPassword'));
+  const [stage, setStage] = useState(hasToken || hasCode ? 'verifying' : 'request'); // 'verifying' | 'form' | 'done' | 'invalid' | 'request' | 'sent'
   const [accountEmail, setAccountEmail] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [pw, setPw] = useState('');
@@ -28,14 +30,15 @@ export default function ResetPasswordPage() {
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    if (!hasCode) {
+    if (!hasToken && !hasCode) {
       setStage('request');
       return;
     }
     let active = true;
     setStage('verifying');
     setErr('');
-    verifyResetOobCode(oobCode)
+    const checkPromise = hasToken ? verifyResetToken(token) : verifyResetOobCode(oobCode);
+    checkPromise
       .then((email) => {
         if (!active) return;
         setAccountEmail(email || '');
@@ -47,7 +50,7 @@ export default function ResetPasswordPage() {
         setStage('invalid');
       });
     return () => { active = false; };
-  }, [hasCode, oobCode, verifyResetOobCode]);
+  }, [hasToken, token, hasCode, oobCode, verifyResetToken, verifyResetOobCode]);
 
   const handleSavePassword = async (e) => {
     e.preventDefault();
@@ -56,7 +59,7 @@ export default function ResetPasswordPage() {
     setBusy(true);
     setErr('');
     try {
-      const res = await confirmResetOobCode(oobCode, pw);
+      const res = hasToken ? await confirmResetToken(token, pw) : await confirmResetOobCode(oobCode, pw);
       setAccountEmail(res.email || accountEmail);
       if (typeof window !== 'undefined' && window.location.search) {
         window.history.replaceState({}, '', `${window.location.pathname}#/reset-password`);

@@ -1,4 +1,4 @@
-import { GOSSIP_POINTS, GOSSIP_MIN_WORDS, MAX_GOSSIP_LENGTH, ADMIN_PASSWORD, CONTACTS, MEDIA_UPLOAD_URL, ADMIN_NOTIFY_EMAIL, HELP_NOTIFY_WEBHOOK_URL } from '../config/settings.js';
+import { GOSSIP_POINTS, GOSSIP_MIN_WORDS, MAX_GOSSIP_LENGTH, ADMIN_PASSWORD, CONTACTS, MEDIA_UPLOAD_URL, ADMIN_NOTIFY_EMAIL, HELP_NOTIFY_WEBHOOK_URL, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../config/settings.js';
 import {
   collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy,
   serverTimestamp, increment, writeBatch, limit, getDoc, getDocs, runTransaction, arrayUnion,
@@ -12,6 +12,7 @@ import { SEED_MISSIONS, LEGACY_SEED_TITLES } from '../data/missions.js';
 import { parseScoreValue } from '../utils/format.js';
 import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
 import { dispatchAdminAlert } from './notify.js';
+import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl } from '../utils/passwordResetEmail.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 // onErr — показує помилку бази на екрані замість тихого "нічого не відбувається"
@@ -38,10 +39,14 @@ export const subscribePointsLog = (cb, onErr = noop) =>
    Password hash lives in `credentials/{userId}` with Firebase Auth email sync + admin unlock fallback. */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-async function hashPassword(userId, password) {
-  const bytes = new TextEncoder().encode(`erasmus-hub|${userId}|${password}`);
+async function sha256Hex(str) {
+  const bytes = new TextEncoder().encode(str);
   const buf = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function hashPassword(userId, password) {
+  return sha256Hex(`erasmus-hub|${userId}|${password}`);
 }
 
 export async function registerAccount(userId, country, password) {
@@ -209,7 +214,7 @@ export async function findAccountByIdentifier(identifier) {
   );
 }
 
-export async function sendEmailPasswordReset(identifier) {
+export async function sendEmailPasswordReset(identifier, options = {}) {
   const matched = await findAccountByIdentifier(identifier);
   if (!matched || !matched.registered) {
     throw new Error('No registered account found with that email or name.');
@@ -221,9 +226,51 @@ export async function sendEmailPasswordReset(identifier) {
   if (!EMAIL_RE.test(targetEmail)) {
     return { status: 'no_email', user: matched };
   }
-  const continueUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}${window.location.pathname}#/reset-password`
-    : '';
+
+  // Preferred path: send custom branded HTML email (HUB FOR YOUTH + Rattie Patty) via developer Gmail Apps Script
+  const emailWebhookUrl = String(options?.emailWebhookUrl || RESET_EMAIL_WEBHOOK_URL || '').trim();
+  if (/^https:\/\//i.test(emailWebhookUrl)) {
+    const rawBytes = new Uint8Array(24);
+    crypto.getRandomValues(rawBytes);
+    const token = [...rawBytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const tokenHash = await sha256Hex(token);
+    await setDoc(doc(db, 'passwordResetTokens', tokenHash), {
+      userId: matched.id,
+      userName: matched.name || 'Participant',
+      email: targetEmail,
+      used: false,
+      expiresAtMs: Date.now() + 30 * 60 * 1000,
+      createdAt: serverTimestamp(),
+    });
+    const resetUrl = buildResetActionUrl(`?token=${token}`);
+    const rattieImageUrl = buildRattieResetImageUrl();
+    const htmlBody = buildPasswordResetHtmlEmail({
+      userName: matched.name || '',
+      resetUrl,
+      rattieImageUrl,
+    });
+    const sentOk = await dispatchAdminAlert(
+      {
+        event: 'password_reset_email',
+        to: targetEmail,
+        userName: matched.name || 'Participant',
+        subject: `${SITE_BRAND.name} — Password Reset`,
+        siteName: SITE_BRAND.name,
+        teamSignature: SITE_BRAND.teamSignature,
+        developerEmail: SITE_BRAND.developerEmail,
+        resetUrl,
+        rattieImageUrl,
+        htmlBody,
+      },
+      emailWebhookUrl,
+    );
+    if (sentOk) {
+      return { status: 'email_sent', email: targetEmail, user: matched, customMail: true };
+    }
+  }
+
+  // Default fallback: Firebase Authentication built-in reset email
+  const continueUrl = typeof window !== 'undefined' ? buildResetActionUrl() : '';
   try {
     if (continueUrl) {
       try {
@@ -249,6 +296,56 @@ export async function sendEmailPasswordReset(identifier) {
     }
     throw new Error(err?.message || 'Could not send reset email.');
   }
+}
+
+export async function verifyResetToken(token) {
+  const clean = String(token || '').trim();
+  if (!clean) throw new Error('Missing reset token.');
+  const tokenHash = await sha256Hex(clean);
+  const snap = await getDoc(doc(db, 'passwordResetTokens', tokenHash));
+  if (!snap.exists()) throw new Error('This password reset link is invalid.');
+  const data = snap.data();
+  if (data.used) throw new Error('This password reset link has already been used.');
+  if (typeof data.expiresAtMs === 'number' && Date.now() > data.expiresAtMs) {
+    throw new Error('This password reset link has expired. Please request a new one.');
+  }
+  return data.email || '';
+}
+
+export async function confirmResetToken(token, newPassword) {
+  const clean = String(token || '').trim();
+  const pw = String(newPassword || '');
+  if (!clean) throw new Error('Missing reset token.');
+  if (pw.length < 6) throw new Error('Password must have at least 6 characters.');
+  const tokenHash = await sha256Hex(clean);
+  const tRef = doc(db, 'passwordResetTokens', tokenHash);
+
+  let outEmail = '';
+  await runTransaction(db, async (tx) => {
+    const tSnap = await tx.get(tRef);
+    if (!tSnap.exists()) throw new Error('This password reset link is invalid.');
+    const tData = tSnap.data();
+    if (tData.used) throw new Error('This password reset link has already been used.');
+    if (typeof tData.expiresAtMs === 'number' && Date.now() > tData.expiresAtMs) {
+      throw new Error('This password reset link has expired. Please request a new one.');
+    }
+    const userId = tData.userId;
+    const uRef = doc(db, 'users', userId);
+    const uSnap = await tx.get(uRef);
+    if (!uSnap.exists()) throw new Error('Account not found.');
+    const uEmail = String(uSnap.data()?.email || tData.email || '').trim();
+    outEmail = uEmail;
+    const newPassHash = await hashPassword(userId, pw);
+    tx.set(doc(db, 'credentials', userId), {
+      passHash: newPassHash,
+      ...(uEmail ? { emailLower: uEmail.toLowerCase() } : {}),
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+    tx.update(uRef, { registered: true, allowPasswordReset: false });
+    tx.update(tRef, { used: true, usedAt: serverTimestamp() });
+  });
+
+  return { email: outEmail };
 }
 
 export async function verifyResetOobCode(oobCode) {
@@ -816,6 +913,7 @@ export const setAllHomeHidden = (ids, hidden) => setDoc(doc(db, 'settings', 'hom
 export const DEFAULT_HUB_SETTINGS = {
   mediaUploadUrl: MEDIA_UPLOAD_URL,
   notifyWebhookUrl: HELP_NOTIFY_WEBHOOK_URL || '',
+  resetEmailWebhookUrl: RESET_EMAIL_WEBHOOK_URL || '',
   contacts: {
     dutyName: CONTACTS.dutyName || 'Duty coordinator (24/7)',
     dutyPhone: CONTACTS.dutyPhone || '',
@@ -838,6 +936,9 @@ export const subscribeHubSettings = (cb, onErr = noop) =>
       cb({
         mediaUploadUrl: typeof d.mediaUploadUrl === 'string' ? d.mediaUploadUrl : MEDIA_UPLOAD_URL,
         notifyWebhookUrl: typeof d.notifyWebhookUrl === 'string' ? d.notifyWebhookUrl : (HELP_NOTIFY_WEBHOOK_URL || ''),
+        resetEmailWebhookUrl: (typeof d.resetEmailWebhookUrl === 'string' && d.resetEmailWebhookUrl.trim())
+          ? d.resetEmailWebhookUrl
+          : (RESET_EMAIL_WEBHOOK_URL || ''),
         contacts: mergedContacts,
       });
     },

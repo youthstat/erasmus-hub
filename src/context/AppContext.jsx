@@ -282,7 +282,10 @@ export function AppProvider({ children }) {
     store.set(id); setAccountId(id);
     return id;
   };
-  const sendEmailPasswordReset = (identifier) => api.sendEmailPasswordReset(identifier);
+  const sendEmailPasswordReset = (identifier) =>
+    api.sendEmailPasswordReset(identifier, { emailWebhookUrl: hubSettings?.resetEmailWebhookUrl });
+  const verifyResetToken = (token) => api.verifyResetToken(token);
+  const confirmResetToken = (token, newPassword) => api.confirmResetToken(token, newPassword);
   const verifyResetOobCode = (oobCode) => api.verifyResetOobCode(oobCode);
   const confirmResetOobCode = (oobCode, newPassword) => api.confirmResetOobCode(oobCode, newPassword);
   const completePasswordReset = async ({ userId, newPassword }) => {
@@ -380,7 +383,7 @@ export function AppProvider({ children }) {
       missions: visibleMissions, allMissions: missions,
       heistTasks: activeHeistTasks, allHeistTasks: heistTasks, stealRequests, myNotices,
       error, setError, firebaseConfigured, statusFor, openAuth, openMission, openThanks, openAccount, openEditor, openUserEditor,
-      closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, verifyResetOobCode, confirmResetOobCode, completePasswordReset, logoutAccount, ...actions,
+      closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, verifyResetToken, confirmResetToken, verifyResetOobCode, confirmResetOobCode, completePasswordReset, logoutAccount, ...actions,
     }}>
       {children}
     </AppContext.Provider>

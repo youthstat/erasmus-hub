@@ -29,6 +29,7 @@ export const CONTACTS = {
 };
 export const ADMIN_NOTIFY_EMAIL = 'demianets20@gmail.com'; // пошта для сповіщень про звернення "Ask the Team"
 export const HELP_NOTIFY_WEBHOOK_URL = '';                 // URL Google Apps Script (Email + Telegram), можна також вставити в адмінці
+export const RESET_EMAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzRIWNbjQw5cyGjHhaBt-gTw4FDwUM6A0PLxX3N6_TJjossIMauhlOwORG8Ix8Oni8rrA/exec'; // URL скрипта для листів скидання пароля HUB FOR YOUTH
 
 /* ---------- Rattie Patty (мишка) ---------- */
 export const GOSSIP_POINTS = 2;          // балів за один госіп
