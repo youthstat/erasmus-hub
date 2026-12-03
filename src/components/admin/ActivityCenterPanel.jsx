@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { PADLET_URL, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../../config/settings.js';
 import { sendBrandedEmail } from '../../firebase/notify.js';
-import { buildPasswordResetHtmlEmail, buildResetActionUrl } from '../../utils/passwordResetEmail.js';
+import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl, getRattieEmailBase64 } from '../../utils/passwordResetEmail.js';
 import SubmissionsPanel from './SubmissionsPanel.jsx';
 import HeistAdminPanel from './HeistAdminPanel.jsx';
 
@@ -76,6 +76,8 @@ export default function ActivityCenterPanel() {
     setMailMsg('');
     try {
       const resetUrl = buildResetActionUrl();
+      const rattieImageUrl = buildRattieResetImageUrl();
+      const rattieBase64 = await getRattieEmailBase64();
       const res = await sendBrandedEmail(
         {
           event: 'password_reset_email',
@@ -86,7 +88,9 @@ export default function ActivityCenterPanel() {
           teamSignature: SITE_BRAND.teamSignature,
           developerEmail: SITE_BRAND.developerEmail,
           resetUrl,
-          htmlBody: buildPasswordResetHtmlEmail({ userName: 'Test Participant', resetUrl }),
+          rattieImageUrl,
+          rattieBase64,
+          htmlBody: buildPasswordResetHtmlEmail({ userName: 'Test Participant', resetUrl, rattieImageUrl }),
         },
         clean,
       );

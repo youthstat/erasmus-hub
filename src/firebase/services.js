@@ -12,7 +12,7 @@ import { SEED_MISSIONS, LEGACY_SEED_TITLES } from '../data/missions.js';
 import { parseScoreValue } from '../utils/format.js';
 import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
 import { dispatchAdminAlert, sendBrandedEmail } from './notify.js';
-import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl } from '../utils/passwordResetEmail.js';
+import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl, getRattieEmailBase64 } from '../utils/passwordResetEmail.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 // onErr — показує помилку бази на екрані замість тихого "нічого не відбувається"
@@ -244,6 +244,7 @@ export async function sendEmailPasswordReset(identifier, options = {}) {
     });
     const resetUrl = buildResetActionUrl(`?token=${token}`);
     const rattieImageUrl = buildRattieResetImageUrl();
+    const rattieBase64 = await getRattieEmailBase64();
     const htmlBody = buildPasswordResetHtmlEmail({
       userName: matched.name || '',
       resetUrl,
@@ -260,6 +261,7 @@ export async function sendEmailPasswordReset(identifier, options = {}) {
         developerEmail: SITE_BRAND.developerEmail,
         resetUrl,
         rattieImageUrl,
+        rattieBase64,
         htmlBody,
       },
       emailWebhookUrl,

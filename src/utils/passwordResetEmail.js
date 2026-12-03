@@ -1,4 +1,5 @@
 import { SITE_BRAND } from '../config/settings.js';
+import { SPRITES } from '../components/mascot/sprites.js';
 
 export function buildResetActionUrl(query = '') {
   if (typeof window === 'undefined') return `https://your-site/#/reset-password${query}`;
@@ -94,16 +95,51 @@ export function buildPasswordResetHtmlEmail({
 </html>`;
 }
 
+export async function getRattieEmailBase64() {
+  if (typeof document === 'undefined') return '';
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const size = 240;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0, size, size);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        resolve(dataUrl.split(',')[1] || '');
+      } catch {
+        resolve('');
+      }
+    };
+    img.onerror = () => resolve('');
+    img.src = SPRITES.passwordReset.src;
+  });
+}
+
 export const APPS_SCRIPT_MAILER_SNIPPET = `function doPost(e) {
   var data = JSON.parse(e.postData.contents || '{}');
   if (data.event === 'password_reset_email' && data.to && data.htmlBody) {
-    MailApp.sendEmail({
+    var html = data.htmlBody;
+    var opts = {
       to: data.to,
       subject: data.subject || '${SITE_BRAND.name} — Password Reset',
-      htmlBody: data.htmlBody,
+      htmlBody: html,
       name: data.teamSignature || '${SITE_BRAND.teamSignature}',
       replyTo: data.developerEmail || '${SITE_BRAND.developerEmail}'
-    });
+    };
+    if (data.rattieBase64) {
+      opts.inlineImages = {
+        rattie: Utilities.newBlob(Utilities.base64Decode(data.rattieBase64), 'image/jpeg', 'rattie.jpg')
+      };
+      if (data.rattieImageUrl) {
+        opts.htmlBody = html.split(data.rattieImageUrl).join('cid:rattie');
+      }
+    }
+    MailApp.sendEmail(opts);
   }
   return ContentService.createTextOutput('ok');
 }`;
