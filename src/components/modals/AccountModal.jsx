@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext.jsx';
 import { countryOf } from '../../hooks/useGame.js';
-import NamePicker from '../ui/NamePicker.jsx';
 import PointsDelta from '../ui/PointsDelta.jsx';
 import RattieBadge from '../ui/RattieBadge.jsx';
 import { useOscar } from '../../hooks/useOscar.js';
@@ -15,58 +14,56 @@ import ModalShell from './ModalShell.jsx';
 const L = ({ t, children }) => <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">{t}{children}</label>;
 
 function ForgotPasswordForm({ onBack, next }) {
-  const { users, verifySecretWord, completePasswordReset, requestPasswordReset, closeModal, openMission } = useApp();
-  const [user, setUser] = useState(null);
-  const [secretWord, setSecretWord] = useState('');
-  const [newSecretWord, setNewSecretWord] = useState('');
-  const [stage, setStage] = useState('verify'); // 'verify' | 'secret_failed' | 'admin_notified' | 'change_pw'
+  const { sendEmailPasswordReset, completePasswordReset, requestPasswordReset, closeModal, openMission } = useApp();
+  const [identifier, setIdentifier] = useState('');
+  const [targetUser, setTargetUser] = useState(null);
+  const [stage, setStage] = useState('lookup'); // 'lookup' | 'email_sent' | 'fallback_admin' | 'admin_notified' | 'change_pw'
+  const [sentEmail, setSentEmail] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
-  const registeredUsers = users.filter((u) => u.registered);
-  const adminUnlocked = user?.allowPasswordReset === true;
-
-  const pickUser = (o) => {
-    setUser(o);
-    setMsg('');
-    if (o?.allowPasswordReset) {
-      setStage('change_pw');
-    } else {
-      setStage('verify');
-    }
-  };
-
-  const handleVerifySecret = async (e) => {
+  const handleLookup = async (e) => {
     e.preventDefault();
-    if (!user) return setMsg('Choose your name from the list first.');
-    if (!secretWord.trim() && !adminUnlocked) return setMsg('Enter your secret word.');
+    if (!identifier.trim()) return setMsg('Enter your email or name first.');
     setBusy(true);
     setMsg('');
     try {
-      const res = await verifySecretWord(user.id, secretWord);
-      if (res.allowedByAdmin || res.matchedSecret) {
+      const res = await sendEmailPasswordReset(identifier.trim());
+      setTargetUser(res.user);
+      if (res.status === 'unlocked') {
         setStage('change_pw');
+      } else if (res.status === 'email_sent') {
+        setSentEmail(res.email);
+        setStage('email_sent');
+      } else if (res.status === 'provider_disabled') {
+        setSentEmail(res.email || '');
+        setStage('provider_disabled');
       } else {
-        setStage('secret_failed');
+        setSentEmail(res.email || '');
+        setStage('fallback_admin');
       }
     } catch (err) {
-      setMsg(err.message || 'Could not verify secret word.');
+      setMsg(err.message || 'Could not find your account.');
     } finally {
       setBusy(false);
     }
   };
 
   const handleReportAdmin = async () => {
-    if (!user) return;
+    if (!targetUser) return;
     setBusy(true);
     setMsg('');
     try {
-      await requestPasswordReset({ userId: user.id, userName: user.name });
+      await requestPasswordReset({
+        userId: targetUser.id,
+        userName: targetUser.name,
+        email: targetUser.email || sentEmail || '',
+      });
       setStage('admin_notified');
     } catch (err) {
-      setMsg(err.message || 'Could not send request to the administrator.');
+      setMsg(err.message || 'Could not notify the organizer.');
     } finally {
       setBusy(false);
     }
@@ -74,18 +71,13 @@ function ForgotPasswordForm({ onBack, next }) {
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
-    if (!user) return setMsg('Choose your name first.');
-    if (pw.length < 4) return setMsg('New password must have at least 4 characters.');
+    if (!targetUser) return setMsg('Account not found.');
+    if (pw.length < 6) return setMsg('New password must have at least 6 characters.');
     if (pw !== pw2) return setMsg('The two passwords do not match.');
     setBusy(true);
     setMsg('');
     try {
-      await completePasswordReset({
-        userId: user.id,
-        newPassword: pw,
-        secretWord,
-        newSecretWord: newSecretWord.trim(),
-      });
+      await completePasswordReset({ userId: targetUser.id, newPassword: pw });
       next ? openMission(next) : closeModal();
     } catch (err) {
       setMsg(err.message || 'Could not change password.');
@@ -96,41 +88,64 @@ function ForgotPasswordForm({ onBack, next }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-extrabold uppercase text-base">Reset your password</h3>
+        <h3 className="font-extrabold uppercase text-base">Reset password</h3>
         <button type="button" onClick={onBack} className="font-mono text-xs font-bold underline cursor-pointer">
           ← Back to Sign in
         </button>
       </div>
 
-      <L t="Your name *">
-        <NamePicker options={registeredUsers} value={user?.id} onChange={pickUser} />
-      </L>
-
-      {stage === 'verify' && (
-        <form onSubmit={handleVerifySecret} className="flex flex-col gap-3">
-          <p className="text-xs text-[#4b4731]">
-            Enter the secret word you created when registering to unlock the password change form.
+      {stage === 'lookup' && (
+        <form onSubmit={handleLookup} className="flex flex-col gap-3">
+          <p className="text-sm text-[#4b4731]">
+            Enter the email (or name) you registered with. We will send a password-reset email or unlock password change.
           </p>
-          <L t="Secret word *">
+          <L t="Email or name *">
             <input
               className="input"
               required
-              placeholder="Your secret word…"
-              value={secretWord}
-              onChange={(e) => { setSecretWord(e.target.value); setMsg(''); }}
+              autoComplete="email"
+              placeholder="you@example.com or your name"
+              value={identifier}
+              onChange={(e) => { setIdentifier(e.target.value); setMsg(''); }}
             />
           </L>
           {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
           <button type="submit" disabled={busy} className="btn bg-sun text-ink w-full disabled:opacity-50">
-            {busy ? 'Checking…' : 'Verify secret word & change password'}
+            {busy ? 'Checking…' : 'Send reset email →'}
           </button>
         </form>
       )}
 
-      {stage === 'secret_failed' && (
+      {stage === 'email_sent' && (
         <div className="flex flex-col gap-3">
-          <div className="border-[3px] border-ink rounded-xl bg-hot/10 p-3.5 text-sm font-bold text-ink">
-            Unfortunately, your secret word is incorrect. Please contact the administrator for help.
+          <div className="border-[3px] border-ink rounded-xl bg-neon p-4 text-sm font-bold text-ink">
+            ✓ Reset email sent to {sentEmail}!
+          </div>
+          <p className="text-sm text-[#4b4731]">
+            Open the link in your inbox (check spam too), set a new password, and then return here to sign in with your email and new password.
+          </p>
+          <button type="button" onClick={onBack} className="btn bg-sun text-ink w-full">
+            Return to Sign in
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleReportAdmin}
+            className="font-mono text-xs font-bold underline text-center text-mute hover:text-ink cursor-pointer disabled:opacity-50"
+          >
+            Didn&apos;t receive the email? Notify organizer
+          </button>
+        </div>
+      )}
+
+      {(stage === 'fallback_admin' || stage === 'provider_disabled') && (
+        <div className="flex flex-col gap-3">
+          <div className="border-[3px] border-ink rounded-xl bg-sun/40 p-3.5 text-sm font-bold text-ink">
+            {stage === 'provider_disabled' ? (
+              <>Automatic email reset requires Email/Password sign-in to be enabled in Firebase Authentication. Meanwhile, an organizer can unlock password change for <b>{targetUser?.name}</b> in 1 click.</>
+            ) : (
+              <>Automatic reset emails are not active for <b>{targetUser?.name}</b> yet, so an organizer can unlock password change for you in 1 click.</>
+            )}
           </div>
           {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
           <button
@@ -139,14 +154,14 @@ function ForgotPasswordForm({ onBack, next }) {
             onClick={handleReportAdmin}
             className="btn bg-hot text-white w-full disabled:opacity-50"
           >
-            {busy ? 'Sending…' : '🆘 Report problem to Admin'}
+            {busy ? 'Sending…' : '🆘 Ask organizer to unlock password change'}
           </button>
           <button
             type="button"
-            onClick={() => { setStage('verify'); setMsg(''); }}
+            onClick={() => { setStage('lookup'); setMsg(''); }}
             className="font-mono text-xs font-bold underline text-center cursor-pointer"
           >
-            Try another secret word
+            Try a different email
           </button>
         </div>
       )}
@@ -154,11 +169,8 @@ function ForgotPasswordForm({ onBack, next }) {
       {stage === 'admin_notified' && (
         <div className="flex flex-col gap-3">
           <div className="border-[3px] border-ink rounded-xl bg-neon p-4 text-sm font-bold text-ink">
-            Please wait a few minutes — the administrator will fix your issue, and you will be able to log in to your page again.
+            ✓ Organizer notified! Once they approve your reset, enter your email or name here in “Forgot password?” to set your new password.
           </div>
-          <p className="font-mono text-xs text-mute">
-            As soon as the administrator approves your reset, open “Forgot password?” and pick your name to set your new password!
-          </p>
           <button type="button" onClick={onBack} className="btn bg-white text-ink w-full">
             Return to Sign in
           </button>
@@ -168,15 +180,14 @@ function ForgotPasswordForm({ onBack, next }) {
       {stage === 'change_pw' && (
         <form onSubmit={handleChangePassword} className="flex flex-col gap-3">
           <div className="border-2 border-ink rounded-xl bg-neon/40 px-3 py-2 font-mono text-xs font-bold">
-            {adminUnlocked
-              ? '✓ Administrator unlocked password change for your account!'
-              : '✓ Secret word verified! Enter your new password below.'}
+            ✓ Organizer unlocked password change for {targetUser?.name}! Enter your new password below.
           </div>
-          <L t="New password *">
+          <L t="New password (min 6 characters) *">
             <input
               className="input"
               type="password"
               required
+              minLength={6}
               autoComplete="new-password"
               value={pw}
               onChange={(e) => setPw(e.target.value)}
@@ -187,25 +198,15 @@ function ForgotPasswordForm({ onBack, next }) {
               className="input"
               type="password"
               required
+              minLength={6}
               autoComplete="new-password"
               value={pw2}
               onChange={(e) => setPw2(e.target.value)}
             />
           </L>
-          {adminUnlocked && (
-            <L t="New secret word (optional)">
-              <input
-                className="input"
-                maxLength={50}
-                placeholder="Save a new secret word for future recovery"
-                value={newSecretWord}
-                onChange={(e) => setNewSecretWord(e.target.value)}
-              />
-            </L>
-          )}
           {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
           <button type="submit" disabled={busy} className="btn bg-neon text-ink w-full disabled:opacity-50">
-            {busy ? 'Saving…' : '🔑 Change password & sign in'}
+            {busy ? 'Saving…' : '🔑 Save new password & sign in'}
           </button>
         </form>
       )}
@@ -214,84 +215,277 @@ function ForgotPasswordForm({ onBack, next }) {
 }
 
 function AuthForm({ next }) {
-  const { users, registerAccount, loginAccount, closeModal, openMission } = useApp();
+  const { users, registerSelfAccount, loginByIdentifier, closeModal, openMission } = useApp();
   const [tab, setTab] = useState('register'); // 'register' | 'login' | 'forgot'
-  const [user, setUser] = useState(null);
+  const [selectedUserId, setSelectedUserId] = useState(null);
+  const [name, setName] = useState('');
+  const [listOpen, setListOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [country, setCountry] = useState('');
   const [pw, setPw] = useState('');
   const [pw2, setPw2] = useState('');
-  const [secretWord, setSecretWord] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const unregisteredList = users
+    .filter((u) => !u.isDemo && !u.registered)
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+  const q = name.trim().toLowerCase();
+  const filteredMatches = unregisteredList
+    .filter((u) => !q || (u.name || '').toLowerCase().includes(q))
+    .slice(0, 40);
+
+  const registeredExactMatch = q
+    ? users.find((u) => !u.isDemo && u.registered && (u.name || '').trim().toLowerCase() === q)
+    : null;
+
+  const selectedUser = selectedUserId ? unregisteredList.find((u) => u.id === selectedUserId) : null;
 
   if (tab === 'forgot') {
     return <ForgotPasswordForm onBack={() => { setTab('login'); setMsg(''); }} next={next} />;
   }
 
-  const options = users.filter((u) => (tab === 'register' ? !u.registered : u.registered));
-  const switchTab = (k) => { setTab(k); setUser(null); setPw(''); setPw2(''); setSecretWord(''); setMsg(''); };
-  const pick = (o) => { setUser(o); setMsg(''); if (o && tab === 'register' && !country) setCountry(countryOf(o)); };
+  const switchTab = (k) => {
+    setTab(k);
+    setPw('');
+    setPw2('');
+    setMsg('');
+    setListOpen(false);
+  };
+
+  const pickListedUser = (u) => {
+    setSelectedUserId(u.id);
+    setName(u.name || '');
+    const c = countryOf(u);
+    if (c) setCountry(c);
+    setListOpen(false);
+    setMsg('');
+  };
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!user) return setMsg('Choose your name from the list first.');
     if (tab === 'register') {
-      if (pw.length < 4) return setMsg('Password must have at least 4 characters.');
+      if (pw.length < 6) return setMsg('Password must have at least 6 characters.');
       if (pw !== pw2) return setMsg('The two passwords are different.');
-      if (secretWord.trim().length < 2) return setMsg('Write a secret word (at least 2 characters) in case you forget your password.');
     }
-    setBusy(true); setMsg('');
+    setBusy(true);
+    setMsg('');
     try {
-      if (tab === 'register') await registerAccount({ userId: user.id, country: country.trim(), password: pw, secretWord });
-      else await loginAccount({ userId: user.id, password: pw });
+      if (tab === 'register') {
+        await registerSelfAccount({
+          selectedUserId,
+          name: name.trim(),
+          email: email.trim(),
+          country: country.trim(),
+          password: pw,
+        });
+      } else {
+        await loginByIdentifier({ identifier: identifier.trim(), password: pw });
+      }
       next ? openMission(next) : closeModal();
-    } catch (err) { setMsg(err.message); setBusy(false); }
+    } catch (err) {
+      setMsg(err.message);
+      setBusy(false);
+    }
   };
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="flex gap-2">
         {[['register', 'Register'], ['login', 'Sign in']].map(([k, label]) => (
-          <button type="button" key={k} onClick={() => switchTab(k)}
-            className={`flex-1 border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-sm font-bold uppercase ${tab === k ? 'bg-sun shadow-b4' : 'bg-white'}`}>{label}</button>
+          <button
+            type="button"
+            key={k}
+            onClick={() => switchTab(k)}
+            className={`flex-1 border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-sm font-bold uppercase ${tab === k ? 'bg-sun shadow-b4' : 'bg-white'}`}
+          >
+            {label}
+          </button>
         ))}
       </div>
+
       <p className="text-sm text-[#4b4731]">
         {tab === 'register'
-          ? 'First time here? Find your name in the list, add your country, create a password, and set a secret word.'
-          : 'Choose your name and enter the password you created.'}
+          ? 'Find your name in the participant list below — or if it is not listed, simply type your name to register yourself.'
+          : 'Enter your email (or name) and password.'}
       </p>
-      <L t="Your name *"><NamePicker key={tab} options={options} value={user?.id} onChange={pick} /></L>
-      {tab === 'register' && <L t="Country *"><input className="input" required maxLength={30} placeholder="e.g. Ukraine" value={country} onChange={(e) => setCountry(e.target.value)} /></L>}
-      <L t={tab === 'register' ? 'Create password *' : 'Password *'}>
-        <input className="input" type="password" required autoComplete={tab === 'register' ? 'new-password' : 'current-password'} value={pw} onChange={(e) => setPw(e.target.value)} />
-      </L>
-      {tab === 'register' && <L t="Repeat password *"><input className="input" type="password" required autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></L>}
-      {tab === 'register' && (
-        <L t="Secret word *">
-          <input
-            className="input"
-            required
-            maxLength={50}
-            placeholder="Write a secret word in case you forget your password"
-            value={secretWord}
-            onChange={(e) => setSecretWord(e.target.value)}
-          />
-          <span className="font-mono text-[10px] font-medium normal-case text-mute">
-            Write a secret word in case you forget your password.
-          </span>
-        </L>
+
+      {tab === 'register' ? (
+        <>
+          <div className="flex flex-col gap-1">
+            <span className="font-mono text-xs font-bold uppercase">Your name (pick from list or type new) *</span>
+            <div className="relative">
+              <input
+                className="input pr-16"
+                required
+                maxLength={40}
+                autoComplete="off"
+                placeholder="Search your name or type a new one…"
+                value={name}
+                onFocus={() => setListOpen(true)}
+                onBlur={() => setTimeout(() => setListOpen(false), 120)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setSelectedUserId(null);
+                  setListOpen(true);
+                  setMsg('');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setListOpen(false);
+                }}
+              />
+              {selectedUser ? (
+                <button
+                  type="button"
+                  onClick={() => { setSelectedUserId(null); setName(''); setListOpen(true); }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 tag bg-neon text-ink cursor-pointer"
+                  title="Clear selection"
+                >
+                  ✓ Listed
+                </button>
+              ) : unregisteredList.length > 0 && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => { e.preventDefault(); setListOpen((v) => !v); }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold underline text-cobalt cursor-pointer"
+                >
+                  {listOpen ? 'Hide' : `List (${unregisteredList.length})`}
+                </button>
+              )}
+
+              {listOpen && !selectedUser && (
+                <ul className="absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white border-[3px] border-ink rounded-xl shadow-b4 divide-y-2 divide-ink/10">
+                  {filteredMatches.map((u) => (
+                    <li key={u.id}>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); pickListedUser(u); }}
+                        className="w-full text-left px-3.5 py-2 hover:bg-sun/40 font-mono text-sm flex items-center justify-between gap-2 cursor-pointer"
+                      >
+                        <span className="truncate">
+                          <b>{u.name}</b>
+                          {countryOf(u) && <span className="text-mute"> — {countryOf(u)}</span>}
+                        </span>
+                        <span className={`tag !text-[9px] shrink-0 ${u.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
+                          {u.fromProject === false ? 'OUTSIDE' : 'IN PROJECT'}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                  {registeredExactMatch && (
+                    <li className="px-3.5 py-2 bg-hot/10 font-mono text-xs font-bold text-hot">
+                      &ldquo;{registeredExactMatch.name}&rdquo; already has an account — switch to Sign in!
+                    </li>
+                  )}
+                  {name.trim().length >= 2 && !registeredExactMatch && (
+                    <li>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => { e.preventDefault(); setSelectedUserId(null); setListOpen(false); }}
+                        className="w-full text-left px-3.5 py-2.5 bg-paper hover:bg-sun/35 font-mono text-xs font-bold text-ink cursor-pointer"
+                      >
+                        + Not on the list? Register as &ldquo;{name.trim()}&rdquo;
+                      </button>
+                    </li>
+                  )}
+                  {filteredMatches.length === 0 && name.trim().length < 2 && (
+                    <li className="px-3.5 py-2.5 font-mono text-xs text-mute">
+                      No pre-added names waiting. Type your own name to register!
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+            {selectedUser && (
+              <span className="font-mono text-[11px] font-bold text-[#146534]">
+                ✓ Selected from participant list ({selectedUser.fromProject === false ? 'Outside project' : 'From project'})
+              </span>
+            )}
+          </div>
+
+          <L t="Your email (for sign in & password reset) *">
+            <input
+              className="input"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); setMsg(''); }}
+            />
+          </L>
+          <L t="Country *">
+            <input
+              className="input"
+              required
+              maxLength={30}
+              placeholder="e.g. Ukraine"
+              value={country}
+              onChange={(e) => { setCountry(e.target.value); setMsg(''); }}
+            />
+          </L>
+          <L t="Create password (min 6 characters) *">
+            <input
+              className="input"
+              type="password"
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={pw}
+              onChange={(e) => { setPw(e.target.value); setMsg(''); }}
+            />
+          </L>
+          <L t="Repeat password *">
+            <input
+              className="input"
+              type="password"
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={pw2}
+              onChange={(e) => { setPw2(e.target.value); setMsg(''); }}
+            />
+          </L>
+        </>
+      ) : (
+        <>
+          <L t="Email or name *">
+            <input
+              className="input"
+              required
+              autoComplete="username"
+              placeholder="you@example.com or your name"
+              value={identifier}
+              onChange={(e) => { setIdentifier(e.target.value); setMsg(''); }}
+            />
+          </L>
+          <L t="Password *">
+            <input
+              className="input"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={pw}
+              onChange={(e) => { setPw(e.target.value); setMsg(''); }}
+            />
+          </L>
+        </>
       )}
+
       {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
-      <button type="submit" disabled={busy} className="btn bg-neon w-full disabled:opacity-50">{busy ? '…' : tab === 'register' ? 'Register' : 'Sign in'}</button>
+      <button type="submit" disabled={busy} className="btn bg-neon w-full disabled:opacity-50">
+        {busy ? '…' : tab === 'register' ? 'Create account & join' : 'Sign in'}
+      </button>
       {tab === 'login' && (
         <div className="text-center pt-1">
           <button
             type="button"
             onClick={() => { setTab('forgot'); setMsg(''); }}
-            className="font-mono text-xs text-mute hover:text-ink underline cursor-pointer"
+            className="font-mono text-xs text-cobalt hover:underline font-bold cursor-pointer"
           >
-            Forgot password?
+            Forgot password? Reset via email →
           </button>
         </div>
       )}
@@ -317,19 +511,27 @@ function Account() {
           <div className="min-w-0">
             <div className="text-xl sm:text-2xl md:text-3xl font-extrabold uppercase break-words">{profile.name}<RattieBadge event={profile.lastRattieEvent} /></div>
             <div className="font-mono text-sm text-mute">{countryOf(profile) || '—'}</div>
-            <Link
-              to="/mouse-avatar"
-              onClick={closeModal}
-              className="btn bg-[#FDB5D0] text-ink !px-3 !py-1 text-[11px] mt-2 inline-flex"
-            >
-              🐭 Customize mouse →
-            </Link>
+            {profile.email && <div className="font-mono text-xs text-mute truncate">{profile.email}</div>}
+            <div className="flex flex-wrap items-center gap-1.5 mt-2">
+              {!profile.isDemo && (
+                <span className={`tag !text-[10px] ${profile.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
+                  {profile.fromProject === false ? 'NOT IN PROJECT' : 'FROM PROJECT'}
+                </span>
+              )}
+              <Link
+                to="/mouse-avatar"
+                onClick={closeModal}
+                className="btn bg-[#FDB5D0] text-ink !px-3 !py-1 text-[11px] inline-flex"
+              >
+                🐭 Customize mouse →
+              </Link>
+            </div>
           </div>
         </div>
         <div className="text-right">
           <div className="text-2xl sm:text-3xl font-extrabold">{formatScore(profile.score)} <span className="text-base">PTS</span></div>
           <div className="font-mono text-xs font-bold text-mute">Rank #{rank} of {users.length}</div>
-          <div className="font-mono text-[11px] font-bold text-mute mt-0.5">{wallet2048.toLocaleString('en-US')} 2048 PTS</div>
+          <div className="font-mono text-[11px] font-bold text-mute mt-0.5">{wallet2048.toLocaleString('en-US')} Coins</div>
         </div>
       </div>
       {myReflectionTeam && (

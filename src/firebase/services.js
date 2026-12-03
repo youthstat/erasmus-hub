@@ -3,7 +3,11 @@ import {
   collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy,
   serverTimestamp, increment, writeBatch, limit, getDoc, getDocs, runTransaction, arrayUnion,
 } from 'firebase/firestore';
-import { db } from './config.js';
+import {
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut,
+} from 'firebase/auth';
+import { auth, db, getSecondaryAuth } from './config.js';
+import { SEED_MISSIONS, LEGACY_SEED_TITLES } from '../data/missions.js';
 import { parseScoreValue } from '../utils/format.js';
 import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
 import { dispatchAdminAlert } from './notify.js';
@@ -29,37 +33,161 @@ export const subscribePointsLog = (cb, onErr = noop) =>
   onSnapshot(query(collection(db, 'pointsLog'), orderBy('createdAt', 'desc'), limit(300)), (s) => cb(list(s)), onErr);
 
 /* ---------- акаунти учасників ----------
-   Participant = a document in `users` (added by the admin). Registration "claims" that name:
-   password hash is stored in `credentials/{userId}`, the user document gets registered: true. */
+   Participants self-register with Name + Email + Country + From-Project flag + Password (no secret word).
+   Password hash lives in `credentials/{userId}` with Firebase Auth email sync + admin unlock fallback. */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 async function hashPassword(userId, password) {
   const bytes = new TextEncoder().encode(`erasmus-hub|${userId}|${password}`);
   const buf = await crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function hashSecretWord(userId, secretWord) {
-  const norm = String(secretWord || '').trim().toLowerCase();
-  const bytes = new TextEncoder().encode(`erasmus-secret|${userId}|${norm}`);
-  const buf = await crypto.subtle.digest('SHA-256', bytes);
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-export async function registerAccount(userId, country, password, secretWord = '') {
-  const cleanSecret = String(secretWord || '').trim();
-  if (cleanSecret.length < 2) throw new Error('Enter a secret word (at least 2 characters) in case you forget your password.');
-  const [passHash, secretHash] = await Promise.all([
-    hashPassword(userId, password),
-    hashSecretWord(userId, cleanSecret),
-  ]);
+export async function registerAccount(userId, country, password) {
+  const passHash = await hashPassword(userId, password);
   await runTransaction(db, async (tx) => {
     const uRef = doc(db, 'users', userId);
     const cRef = doc(db, 'credentials', userId);
     const [u, c] = await Promise.all([tx.get(uRef), tx.get(cRef)]);
     if (!u.exists()) throw new Error('This name no longer exists. Choose another one.');
     if (c.exists()) throw new Error('This name is already registered. Use "Sign in" instead.');
-    tx.set(cRef, { passHash, secretHash, createdAt: serverTimestamp() });
+    tx.set(cRef, { passHash, createdAt: serverTimestamp() });
     tx.update(uRef, { country, registered: true, allowPasswordReset: false });
   });
+}
+
+export async function registerSelfAccount({ selectedUserId = null, name, email, country, password }) {
+  const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
+  const cleanEmail = String(email || '').trim();
+  const emailLower = cleanEmail.toLowerCase();
+  const cleanCountry = String(country || '').trim();
+  const pw = String(password || '');
+
+  if (cleanName.length < 2) throw new Error('Enter your name (at least 2 characters).');
+  if (!EMAIL_RE.test(cleanEmail)) throw new Error('Enter a valid email address.');
+  if (cleanCountry.length < 2) throw new Error('Enter your country.');
+  if (pw.length < 6) throw new Error('Password must have at least 6 characters.');
+
+  const snap = await getDocs(collection(db, 'users'));
+  const allUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+  const nameLower = cleanName.toLowerCase();
+  const selectedTarget = selectedUserId ? allUsers.find((u) => u.id === selectedUserId) : null;
+  if (selectedTarget && selectedTarget.registered) {
+    throw new Error('This participant is already registered. Switch to "Sign in" instead.');
+  }
+
+  const nameMatch = allUsers.find((u) => (u.name || '').trim().toLowerCase() === nameLower);
+  if (!selectedTarget && nameMatch && nameMatch.registered) {
+    throw new Error('This name is already registered. Use "Sign in" or add your surname/initial if you are someone else.');
+  }
+
+  const existingTarget =
+    (selectedTarget && !selectedTarget.registered ? selectedTarget : null) ||
+    (nameMatch && !nameMatch.registered ? nameMatch : null);
+
+  const emailMatch = allUsers.find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === emailLower);
+  if (emailMatch && emailMatch.registered && emailMatch.id !== existingTarget?.id) {
+    throw new Error('This email is already registered. Switch to "Sign in" or use "Forgot password?" instead.');
+  }
+
+  const uRef = existingTarget ? doc(db, 'users', existingTarget.id) : doc(collection(db, 'users'));
+  const passHash = await hashPassword(uRef.id, pw);
+
+  const batch = writeBatch(db);
+  if (existingTarget) {
+    batch.update(uRef, {
+      name: cleanName,
+      email: cleanEmail,
+      emailLower,
+      country: cleanCountry,
+      fromProject: existingTarget.fromProject !== undefined ? Boolean(existingTarget.fromProject) : true,
+      registered: true,
+      allowPasswordReset: false,
+    });
+  } else {
+    batch.set(uRef, {
+      name: cleanName,
+      email: cleanEmail,
+      emailLower,
+      country: cleanCountry,
+      fromProject: false,
+      score: 0,
+      registered: true,
+      allowPasswordReset: false,
+      createdAt: serverTimestamp(),
+    });
+  }
+  batch.set(doc(db, 'credentials', uRef.id), {
+    passHash,
+    emailLower,
+    createdAt: serverTimestamp(),
+  });
+  await batch.commit();
+
+  // Provision Firebase Auth Email/Password user so self-service password reset emails work without admin approval
+  try {
+    const secAuth = getSecondaryAuth();
+    await createUserWithEmailAndPassword(secAuth, cleanEmail, pw);
+    await signOut(secAuth);
+  } catch {
+    // May already exist in Firebase Auth or provider not yet enabled in Firebase Console
+  }
+
+  return uRef.id;
+}
+
+export async function loginByIdentifier(identifier, password) {
+  const raw = String(identifier || '').trim();
+  const lower = raw.toLowerCase();
+  const pw = String(password || '');
+  if (!raw) throw new Error('Enter your email or name.');
+  if (!pw) throw new Error('Enter your password.');
+
+  const snap = await getDocs(collection(db, 'users'));
+  const allUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const matched =
+    allUsers.find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === lower) ||
+    allUsers.find((u) => (u.name || '').trim().toLowerCase() === lower);
+
+  if (!matched) throw new Error('No account found with that email or name. Please register first.');
+  if (!matched.registered) throw new Error('This account has not been registered yet. Use "Register" first.');
+
+  const expectedHash = await hashPassword(matched.id, pw);
+  const credRef = doc(db, 'credentials', matched.id);
+  const credSnap = await getDoc(credRef);
+  if (credSnap.exists() && credSnap.data().passHash === expectedHash) {
+    // Silently ensure Firebase Auth email account exists for future self-service password resets
+    if (matched.email && pw.length >= 6) {
+      try {
+        const secAuth = getSecondaryAuth();
+        await createUserWithEmailAndPassword(secAuth, matched.email, pw);
+        await signOut(secAuth);
+      } catch {
+        // Already exists or provider disabled
+      }
+    }
+    return matched.id;
+  }
+
+  // Check Firebase Auth (handles users who changed their password via the email reset link)
+  if (matched.email) {
+    try {
+      const secAuth = getSecondaryAuth();
+      await signInWithEmailAndPassword(secAuth, matched.email, pw);
+      await signOut(secAuth);
+      await setDoc(credRef, {
+        passHash: expectedHash,
+        emailLower: (matched.emailLower || matched.email).toLowerCase(),
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+      return matched.id;
+    } catch {
+      // ignore and fall through to wrong password
+    }
+  }
+
+  throw new Error('Wrong password.');
 }
 
 export async function checkPassword(userId, password) {
@@ -67,57 +195,77 @@ export async function checkPassword(userId, password) {
   if (!snap.exists() || snap.data().passHash !== (await hashPassword(userId, password))) throw new Error('Wrong password.');
 }
 
-export async function verifySecretWord(userId, secretWord) {
-  const [uSnap, cSnap] = await Promise.all([
-    getDoc(doc(db, 'users', userId)),
-    getDoc(doc(db, 'credentials', userId)),
-  ]);
-  if (!uSnap.exists()) throw new Error('Account not found.');
-  if (uSnap.data()?.allowPasswordReset === true) return { allowedByAdmin: true, matchedSecret: false };
-  if (!cSnap.exists() || !cSnap.data()?.secretHash) return { allowedByAdmin: false, matchedSecret: false, noSecretSet: true };
-  const candidate = await hashSecretWord(userId, secretWord);
-  return {
-    allowedByAdmin: false,
-    matchedSecret: cSnap.data().secretHash === candidate,
-  };
+export async function findAccountByIdentifier(identifier) {
+  const raw = String(identifier || '').trim();
+  const lower = raw.toLowerCase();
+  if (!raw) throw new Error('Enter your email or name.');
+  const snap = await getDocs(collection(db, 'users'));
+  const allUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return (
+    allUsers.find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === lower) ||
+    allUsers.find((u) => (u.name || '').trim().toLowerCase() === lower) ||
+    null
+  );
 }
 
-export async function completePasswordReset({ userId, newPassword, secretWord = '', newSecretWord = '' }) {
-  if (!userId) throw new Error('Select your name first.');
-  if (String(newPassword || '').length < 4) throw new Error('Password must have at least 4 characters.');
+export async function sendEmailPasswordReset(identifier) {
+  const matched = await findAccountByIdentifier(identifier);
+  if (!matched || !matched.registered) {
+    throw new Error('No registered account found with that email or name.');
+  }
+  if (matched.allowPasswordReset === true) {
+    return { status: 'unlocked', user: matched };
+  }
+  const targetEmail = String(matched.email || (EMAIL_RE.test(String(identifier || '').trim()) ? identifier : '')).trim();
+  if (!EMAIL_RE.test(targetEmail)) {
+    return { status: 'no_email', user: matched };
+  }
+  try {
+    await sendPasswordResetEmail(auth, targetEmail);
+    return { status: 'email_sent', email: targetEmail, user: matched };
+  } catch (err) {
+    const code = err?.code || '';
+    if (code === 'auth/operation-not-allowed' || code === 'auth/admin-restricted-operation') {
+      return { status: 'provider_disabled', email: targetEmail, user: matched };
+    }
+    if (code === 'auth/user-not-found' || code === 'auth/invalid-email') {
+      return { status: 'fallback_admin', email: targetEmail, user: matched };
+    }
+    throw new Error(err?.message || 'Could not send reset email.');
+  }
+}
+
+export async function completePasswordReset({ userId, newPassword }) {
+  if (!userId) throw new Error('Account not found.');
+  if (String(newPassword || '').length < 6) throw new Error('New password must have at least 6 characters.');
   const newPassHash = await hashPassword(userId, newPassword);
-  const candidateSecretHash = String(secretWord || '').trim() ? await hashSecretWord(userId, secretWord) : null;
-  const replacementSecretHash = String(newSecretWord || '').trim().length >= 2
-    ? await hashSecretWord(userId, newSecretWord)
-    : null;
 
   await runTransaction(db, async (tx) => {
     const uRef = doc(db, 'users', userId);
     const cRef = doc(db, 'credentials', userId);
     const rRef = doc(db, 'passwordResets', userId);
-    const [uSnap, cSnap] = await Promise.all([tx.get(uRef), tx.get(cRef)]);
+    const uSnap = await tx.get(uRef);
     if (!uSnap.exists()) throw new Error('Account not found.');
-    const adminAllowed = uSnap.data()?.allowPasswordReset === true;
-    const secretOk = !!cSnap.exists() && !!cSnap.data()?.secretHash && !!candidateSecretHash && cSnap.data().secretHash === candidateSecretHash;
-    if (!adminAllowed && !secretOk) {
-      throw new Error('Your secret word did not match and admin approval has not been granted yet.');
+    if (uSnap.data()?.allowPasswordReset !== true) {
+      throw new Error('Admin approval is required before changing password here.');
     }
-    const nextCred = {
+    const uEmail = String(uSnap.data()?.email || '').trim().toLowerCase();
+    tx.set(cRef, {
       passHash: newPassHash,
-      secretHash: replacementSecretHash || cSnap.data()?.secretHash || candidateSecretHash || '',
+      ...(uEmail ? { emailLower: uEmail } : {}),
       updatedAt: serverTimestamp(),
-    };
-    tx.set(cRef, nextCred, { merge: true });
+    }, { merge: true });
     tx.update(uRef, { registered: true, allowPasswordReset: false });
     tx.delete(rRef);
   });
 }
 
-export async function requestPasswordReset({ userId, userName }, notifyOptions = {}) {
-  if (!userId) throw new Error('Select your name first.');
+export async function requestPasswordReset({ userId, userName, email = '' }, notifyOptions = {}) {
+  if (!userId) throw new Error('Account not found.');
   await setDoc(doc(db, 'passwordResets', userId), {
     userId,
     userName: userName || 'Participant',
+    email: String(email || '').trim(),
     status: 'pending',
     createdAt: serverTimestamp(),
   }, { merge: true });
@@ -130,7 +278,7 @@ export async function requestPasswordReset({ userId, userName }, notifyOptions =
       category: 'Password Reset Needed',
       priority: 'high',
       from: userName || 'Participant',
-      message: `${userName || 'A participant'} forgot their password / secret word and needs permission to change their password.`,
+      message: `${userName || 'A participant'}${email ? ` (${email})` : ''} needs permission to reset their password.`,
       adminEmail: ADMIN_NOTIFY_EMAIL,
       createdAt: new Date().toISOString(),
     },
@@ -147,12 +295,11 @@ export async function allowUserPasswordReset(userId) {
   batch.update(doc(db, 'users', userId), { allowPasswordReset: true });
   batch.update(doc(db, 'passwordResets', userId), { status: 'approved', approvedAt: serverTimestamp() });
   await batch.commit().catch(async () => {
-    // Fallback if passwordResets/{userId} doc doesn't exist (admin granted directly from Leaderboard)
     await updateDoc(doc(db, 'users', userId), { allowPasswordReset: true });
   });
 }
 
-// admin: forgot password -> the name becomes free to register again (score is kept)
+// admin: forgot password -> the account can be re-registered with same email (score is kept)
 export async function resetAccount(userId) {
   const batch = writeBatch(db);
   batch.delete(doc(db, 'credentials', userId));
@@ -163,17 +310,33 @@ export async function resetAccount(userId) {
 
 /* ---------- користувачі ---------- */
 // admin: add (no id) or edit (id) a participant
-export const saveUser = ({ name, country, score }, id) => {
+export const saveUser = ({ name, country, score, email, fromProject }, id) => {
   const cleanScore = parseScoreValue(score);
+  const cleanEmail = email !== undefined ? String(email || '').trim() : undefined;
+  const payload = {
+    name,
+    country,
+    score: cleanScore,
+    ...(cleanEmail !== undefined ? { email: cleanEmail, emailLower: cleanEmail.toLowerCase() } : {}),
+    ...(fromProject !== undefined ? { fromProject: Boolean(fromProject) } : {}),
+  };
   return id
-    ? updateDoc(doc(db, 'users', id), { name, country, score: cleanScore })
-    : addDoc(collection(db, 'users'), { name, country, score: cleanScore, createdAt: serverTimestamp() });
+    ? updateDoc(doc(db, 'users', id), payload)
+    : addDoc(collection(db, 'users'), {
+        ...payload,
+        fromProject: fromProject !== undefined ? Boolean(fromProject) : true,
+        createdAt: serverTimestamp(),
+      });
 };
+
+export const setUserFromProject = (userId, fromProject) =>
+  updateDoc(doc(db, 'users', userId), { fromProject: Boolean(fromProject) });
 
 export async function removeUser(uid) {
   const batch = writeBatch(db);
   batch.delete(doc(db, 'users', uid));
   batch.delete(doc(db, 'credentials', uid));
+  batch.delete(doc(db, 'passwordResets', uid));
   await batch.commit();
 }
 
@@ -366,7 +529,61 @@ export async function ensureDemoAccounts(force = false) {
   await batch.commit();
 }
 
-/* ---------- місії (створює/редагує адмін) ---------- */
+/* ---------- місії (створює/редагує адмін + автоочистка українських завдань і сід англійського ознайомлення) ---------- */
+const hasCyrillic = (text) => /[\u0400-\u04FF]/.test(String(text || ''));
+const isCyrillicMission = (m) => [m.title, m.short, m.details, m.category, m.proofHint, m.proof].some(hasCyrillic);
+
+export async function ensureOnboardingMissions(force = false) {
+  const seedRef = doc(db, 'settings', 'missionsSeed');
+  const [seedSnap, missionsSnap] = await Promise.all([
+    getDoc(seedRef),
+    getDocs(collection(db, 'missions')),
+  ]);
+
+  const batch = writeBatch(db);
+  let changes = 0;
+
+  // Always remove any Ukrainian/Cyrillic missions
+  const remaining = [];
+  const existingByTitle = new Map();
+  missionsSnap.docs.forEach((d) => {
+    const data = d.data();
+    if (isCyrillicMission(data) || (!seedSnap.data()?.onboardingV2 && LEGACY_SEED_TITLES.includes(data.title)) || (force && LEGACY_SEED_TITLES.includes(data.title))) {
+      batch.delete(d.ref);
+      changes++;
+    } else {
+      remaining.push({ ref: d.ref, data });
+      existingByTitle.set(String(data.title || '').trim().toLowerCase(), { ref: d.ref, data });
+    }
+  });
+
+  const needsSeed = force || !seedSnap.exists() || !seedSnap.data()?.onboardingV2;
+  if (needsSeed) {
+    SEED_MISSIONS.forEach((m) => {
+      const key = m.title.trim().toLowerCase();
+      const found = existingByTitle.get(key);
+      if (!found) {
+        batch.set(doc(collection(db, 'missions')), { ...m, createdAt: serverTimestamp() });
+        changes++;
+      } else if (found.data.short !== m.short || found.data.details !== m.details || found.data.tabPath !== m.tabPath || !found.data.autoClaim) {
+        batch.update(found.ref, {
+          short: m.short,
+          details: m.details,
+          tabPath: m.tabPath,
+          tabLabel: m.tabLabel,
+          autoClaim: m.autoClaim,
+          proofType: m.proofType,
+        });
+        changes++;
+      }
+    });
+    batch.set(seedRef, { onboardingV1: true, onboardingV2: true, updatedAt: serverTimestamp() }, { merge: true });
+    changes++;
+  }
+
+  if (changes > 0) await batch.commit();
+}
+
 export const saveMission = (data, id) =>
   id
     ? updateDoc(doc(db, 'missions', id), data)
@@ -375,7 +592,37 @@ export const saveMission = (data, id) =>
 export const removeMission = (id) => deleteDoc(doc(db, 'missions', id));
 
 /* ---------- виконання місій ---------- */
-export async function sendSubmission(id, data, notifyOptions = {}) {
+export async function sendSubmission(id, data, options = {}) {
+  const autoClaim = Boolean(options?.autoClaim);
+  const webhookUrl = options?.webhookUrl;
+
+  if (autoClaim) {
+    const ptsAmount = Number(data.points) || 0;
+    let resultStatus = 'approved';
+    await runTransaction(db, async (tx) => {
+      const sRef = doc(db, 'submissions', id);
+      const uRef = doc(db, 'users', data.userId);
+      const s2048Ref = s2048DocRef(data.userId);
+      const [sSnap, uSnap, s2048Snap] = await Promise.all([tx.get(sRef), tx.get(uRef), ptsAmount > 0 ? tx.get(s2048Ref) : null]);
+      if (!uSnap.exists()) throw new Error('Account not found. Please sign in again.');
+      if (sSnap.exists() && (sSnap.data()?.status === 'approved' || sSnap.data()?.status === 'pending')) {
+        resultStatus = sSnap.data().status;
+        return;
+      }
+      tx.set(sRef, { ...data, status: 'approved', autoClaim: true, createdAt: serverTimestamp() });
+      if (ptsAmount !== 0) {
+        tx.update(uRef, buildUserRewardPatch(uSnap.data(), s2048Snap, ptsAmount));
+        tx.set(doc(collection(db, 'pointsLog')), {
+          userId: data.userId,
+          delta: ptsAmount,
+          reason: `Mission: ${data.missionTitle}`,
+          createdAt: serverTimestamp(),
+        });
+      }
+    });
+    return { status: resultStatus, autoClaim: true, points: ptsAmount };
+  }
+
   await setDoc(doc(db, 'submissions', id), { ...data, status: 'pending', createdAt: serverTimestamp() });
   const proofSummary =
     data.proofType === 'link'
@@ -399,8 +646,9 @@ export async function sendSubmission(id, data, notifyOptions = {}) {
       adminEmail: ADMIN_NOTIFY_EMAIL,
       createdAt: new Date().toISOString(),
     },
-    notifyOptions.webhookUrl,
+    webhookUrl,
   );
+  return { status: 'pending', autoClaim: false, points: Number(data.points) || 0 };
 }
 
 export async function approveSubmission(s) {

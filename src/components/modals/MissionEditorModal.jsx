@@ -8,7 +8,7 @@ import ModalShell from './ModalShell.jsx';
 // the input loses focus and you can type only one letter at a time.
 const L = ({ t, children }) => <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">{t}{children}</label>;
 
-const EMPTY = { title: '', category: '', points: 100, short: '', details: '', proofType: 'confirm', proofHint: '', deadlineAt: '', recurrence: 'ONE-OFF', active: true };
+const EMPTY = { title: '', category: '', points: 100, short: '', details: '', proofType: 'confirm', proofHint: '', tabPath: '', tabLabel: '', autoClaim: false, deadlineAt: '', recurrence: 'ONE-OFF', active: true };
 
 export default function MissionEditorModal({ mission }) {
   const { closeModal, saveMission, allMissions } = useApp();
@@ -27,7 +27,12 @@ export default function MissionEditorModal({ mission }) {
   const submit = async (e) => {
     e.preventDefault();
     const { id, createdAt, ...data } = f;
-    await saveMission({ ...data, points: Number(data.points), category: data.category.trim().toUpperCase() }, mission?.id);
+    await saveMission({
+      ...data,
+      points: Number(data.points),
+      category: data.category.trim().toUpperCase(),
+      autoClaim: data.proofType === 'confirm' ? Boolean(data.autoClaim) : false,
+    }, mission?.id);
     closeModal();
   };
 
@@ -65,6 +70,11 @@ export default function MissionEditorModal({ mission }) {
             <span className="normal-case font-normal text-mute">The mission stays open until the end of this day. Empty = no deadline.</span>
           </L>
         </div>
+        {f.proofType === 'confirm' && (
+          <label className="flex items-center gap-2 font-mono text-sm font-bold">
+            <input type="checkbox" checked={Boolean(f.autoClaim)} onChange={set('autoClaim')} /> Instant points on confirmation (no moderator wait)
+          </label>
+        )}
         {f.proofType !== 'confirm' && (
           <L t="What exactly should they send? (hint for participants)">
             <textarea className="input" rows="2" placeholder={f.proofType === 'link' ? 'e.g. Link to your Instagram story or a shared album' : 'e.g. Describe in 2–3 sentences what you learned'}

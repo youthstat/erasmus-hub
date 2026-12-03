@@ -76,7 +76,7 @@ export default function AdminPage() {
             <div className="flex flex-col gap-4">
               <MissionsSection />
               {allMissions.length === 0 && (
-                <button className="btn bg-white self-start" onClick={seedMissions}>Load demo missions</button>
+                <button className="btn bg-white self-start" onClick={seedMissions}>Load onboarding missions</button>
               )}
             </div>
           ),

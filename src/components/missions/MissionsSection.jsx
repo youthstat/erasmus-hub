@@ -1,9 +1,14 @@
+import { useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
 import MissionCard from './MissionCard.jsx';
+import ModalShell from '../modals/ModalShell.jsx';
 
 export default function MissionsSection() {
   const { missions, isAdmin, profile, statusFor, openEditor } = useApp();
+  const [showAll, setShowAll] = useState(false);
+  const stripRef = useRef(null);
+
   const isParticipant = !isAdmin && !!profile;
   const sorted = isParticipant
     ? [
@@ -13,44 +18,134 @@ export default function MissionsSection() {
     : missions;
   const openCount = isParticipant ? missions.filter((m) => statusFor(m) !== 'approved').length : missions.length;
 
+  const scrollStrip = (dir) => {
+    const el = stripRef.current;
+    if (!el) return;
+    const step = Math.max(260, Math.round(el.clientWidth * 0.72));
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
+
   return (
-    <section className="box shadow-b8 overflow-hidden">
-      <div className="bg-[#FFE200] border-b-[3px] border-ink px-4 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2">
-            <img src={ERASMUS_STICKERS.coin} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-            <span>Missions</span>
-          </h2>
-          <span className="tag bg-hot text-white shadow-b2 !text-[10px] sm:!text-[11px]">
-            {isParticipant && openCount !== missions.length
-              ? `${openCount} LEFT · ${missions.length} TOTAL`
-              : `${missions.length} AVAILABLE`}
-          </span>
-        </div>
-        {isAdmin && <button className="btn bg-ink text-sun text-xs" onClick={() => openEditor(null)}>+ New mission</button>}
-      </div>
-      <div className="p-4 sm:p-6 bg-paper">
-        {sorted.length > 0 ? (
-          <>
-            <div className="flex sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 overflow-x-auto sm:overflow-visible snap-x snap-mandatory pb-2 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0 no-scrollbar">
-              {sorted.map((m) => (
-                <MissionCard
-                  key={m.id}
-                  mission={m}
-                  className="shrink-0 w-[82%] snap-start sm:w-auto"
-                />
-              ))}
-            </div>
-            {missions.length > 1 && (
-              <p className="sm:hidden font-mono text-[10px] font-bold uppercase text-mute text-center mt-1.5">
-                ← Swipe sideways for more missions →
-              </p>
+    <>
+      <section className="box shadow-b8 overflow-hidden">
+        <div className="bg-[#FFE200] border-b-[3px] border-ink px-4 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2">
+              <img src={ERASMUS_STICKERS.coin} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+              <span>Missions</span>
+            </h2>
+            <span className="tag bg-hot text-white shadow-b2 !text-[10px] sm:!text-[11px]">
+              {isParticipant && openCount !== missions.length
+                ? `${openCount} LEFT · ${missions.length} TOTAL`
+                : `${missions.length} AVAILABLE`}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {sorted.length > 1 && (
+              <div className="hidden sm:flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => scrollStrip(-1)}
+                  aria-label="Scroll missions left"
+                  className="btn bg-white text-ink !px-2.5 !py-1 text-xs"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollStrip(1)}
+                  aria-label="Scroll missions right"
+                  className="btn bg-white text-ink !px-2.5 !py-1 text-xs"
+                >
+                  ›
+                </button>
+              </div>
             )}
-          </>
-        ) : (
-          <p className="font-mono">No missions yet. {isAdmin ? 'Create the first one or load demo missions in the Admin panel.' : 'Check back soon.'}</p>
-        )}
-      </div>
-    </section>
+            {sorted.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="btn bg-white text-ink !px-3 !py-1.5 text-[11px] sm:text-xs"
+              >
+                View all ({sorted.length}) →
+              </button>
+            )}
+            {isAdmin && (
+              <button type="button" className="btn bg-ink text-sun !px-3 !py-1.5 text-[11px] sm:text-xs" onClick={() => openEditor(null)}>
+                + New mission
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5 bg-paper">
+          {sorted.length > 0 ? (
+            <>
+              <div
+                ref={stripRef}
+                className="flex flex-nowrap gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-1.5 -mx-1 px-1 no-scrollbar"
+              >
+                {sorted.map((m) => (
+                  <MissionCard
+                    key={m.id}
+                    mission={m}
+                    className="shrink-0 w-[76%] sm:w-[275px] md:w-[290px] snap-start"
+                  />
+                ))}
+              </div>
+              {sorted.length > 1 && (
+                <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[10px] sm:text-[11px] font-bold uppercase text-mute">
+                  <span>← Swipe sideways like stories →</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAll(true)}
+                    className="underline text-ink hover:text-cobalt cursor-pointer"
+                  >
+                    See full list
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="font-mono">No missions yet. {isAdmin ? 'Create the first one or load onboarding missions in the Admin panel.' : 'Check back soon.'}</p>
+          )}
+        </div>
+      </section>
+
+      {showAll && (
+        <ModalShell
+          title={`All missions (${sorted.length})`}
+          onClose={() => setShowAll(false)}
+          maxW="max-w-5xl"
+          zClass="z-40"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink">
+            <span className="font-mono text-xs font-bold uppercase text-mute">
+              Tap any mission to open details and claim points
+            </span>
+            {isAdmin && (
+              <button
+                type="button"
+                className="btn bg-ink text-sun !px-3 !py-1.5 text-xs"
+                onClick={() => openEditor(null)}
+              >
+                + New mission
+              </button>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            {sorted.map((m) => (
+              <MissionCard key={m.id} mission={m} />
+            ))}
+          </div>
+          <div className="flex justify-end pt-2 border-t-2 border-ink">
+            <button type="button" className="btn bg-sun text-xs" onClick={() => setShowAll(false)}>
+              Back to strip
+            </button>
+          </div>
+        </ModalShell>
+      )}
+    </>
   );
 }

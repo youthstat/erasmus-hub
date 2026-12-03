@@ -21,5 +21,5 @@ export const CATEGORIES = [
 export const PROOF_TYPES = {
   link: { label: 'Link', participant: 'Paste a link as proof', short: 'LINK' },
   comment: { label: 'Comment', participant: 'Write a short comment as proof', short: 'COMMENT' },
-  confirm: { label: 'Just confirmation', participant: 'Tick the box to confirm you did it', short: 'CONFIRMATION' },
+  confirm: { label: 'Just confirmation', participant: 'Send a quick confirmation (no text or link needed)', short: 'CONFIRMATION' },
 };

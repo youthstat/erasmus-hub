@@ -7,7 +7,7 @@ import RattieBadge from '../ui/RattieBadge.jsx';
 import MouseAvatar from '../ui/MouseAvatar.jsx';
 
 export default function LeaderboardTable() {
-  const { users, accountId, isAdmin, adjustPoints, removeUser, openUserEditor, lastChange, resetAccount, allowUserPasswordReset, passwordResets } = useApp();
+  const { users, accountId, isAdmin, adjustPoints, removeUser, openUserEditor, setUserFromProject, lastChange, resetAccount, allowUserPasswordReset, passwordResets } = useApp();
 
   const custom = (u) => {
     const v = parseInt(prompt(`Points for ${u.name} (use a minus to subtract, e.g. -50):`, '50'), 10);
@@ -55,11 +55,30 @@ export default function LeaderboardTable() {
                         <span>{p.name}</span>
                         {p.id === accountId && <span className="tag bg-sun">YOU</span>}
                         {p.isDemo && <span className="tag bg-[#B89CFF] text-ink">DEMO</span>}
+                        {!p.isDemo && (
+                          isAdmin ? (
+                            <button
+                              type="button"
+                              onClick={() => setUserFromProject(p.id, p.fromProject === false)}
+                              title="Click to switch From Project / Not in Project"
+                              className={`tag !text-[10px] cursor-pointer hover:opacity-80 ${p.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}
+                            >
+                              {p.fromProject === false ? 'NOT IN PROJECT ⇄' : 'FROM PROJECT ⇄'}
+                            </button>
+                          ) : (
+                            <span className={`tag !text-[10px] ${p.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
+                              {p.fromProject === false ? 'NOT IN PROJECT' : 'FROM PROJECT'}
+                            </span>
+                          )
+                        )}
                         {hasPwReq && <span className="tag bg-hot text-white">PW HELP REQ</span>}
                         {isAdmin && p.allowPasswordReset && <span className="tag bg-neon text-ink">PW UNLOCKED</span>}
                         <RattieBadge event={p.lastRattieEvent} />
                       </div>
-                      <div className="font-mono text-xs text-mute">{countryOf(p)}{isAdmin && <span> · {p.registered ? 'account ✓' : 'no account'}</span>}</div>
+                      <div className="font-mono text-xs text-mute">
+                        {countryOf(p)}
+                        {isAdmin && <span> · {p.registered ? 'account ✓' : 'no account'}{p.email ? ` · ${p.email}` : ' · no email'}</span>}
+                      </div>
                     </div>
                   </div>
                 </td>
@@ -69,7 +88,7 @@ export default function LeaderboardTable() {
                     <button className="tag bg-white" onClick={() => adjustPoints(p.id, -10, 'Manual')}>-10</button>
                     <button className="tag bg-sun" onClick={() => adjustPoints(p.id, 10, 'Manual')}>+10</button>
                     <button className="tag bg-neon" onClick={() => custom(p)}>CUSTOM</button>
-                    <button className="tag bg-cobalt text-white" onClick={() => openUserEditor(p)}>EDIT</button>
+                    <button className="tag bg-cobalt text-white" title="Rename or edit participant" onClick={() => openUserEditor(p)}>RENAME / EDIT</button>
                     {p.registered && !p.allowPasswordReset && (
                       <button
                         className={`tag ${hasPwReq ? 'bg-hot text-white' : 'bg-[#FFE600] text-ink'}`}
@@ -80,7 +99,7 @@ export default function LeaderboardTable() {
                       </button>
                     )}
                     {p.registered && <button className="tag bg-white" title="Full reset: frees the name so the person can register again" onClick={() => confirm(`Full reset of ${p.name}? They will register again from scratch. Points are kept.`) && resetAccount(p.id)}>RESET</button>}
-                    <button className="tag bg-hot text-white" onClick={() => confirm(`Remove ${p.name}?`) && removeUser(p.id)}>✕</button>
+                    <button className="tag bg-hot text-white" title="Delete participant" onClick={() => confirm(`Delete ${p.name}?`) && removeUser(p.id)}>✕ DEL</button>
                   </td>
                 )}
               </tr>

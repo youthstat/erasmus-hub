@@ -144,7 +144,7 @@ export default function App() {
                   {passwordResetAlert.userName || 'Participant'}
                 </div>
                 <p className="font-mono text-xs text-ink/85 mt-0.5">
-                  Secret word did not match. Grant permission to change password.
+                  {passwordResetAlert.email ? `${passwordResetAlert.email} · ` : ''}Needs permission to set a new password.
                 </p>
                 <Link
                   to="/admin?w=activity"

@@ -167,7 +167,7 @@ export default function ActivityCenterPanel() {
                 {pendingPwResets.map((r) => (
                   <div key={r.id} className="p-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="text-sm">
-                      <b>{r.userName || nameOf(r.userId)}</b> forgot their password &amp; secret word and needs permission to set a new password.
+                      <b>{r.userName || nameOf(r.userId)}</b>{r.email ? ` (${r.email})` : ''} needs permission to set a new password.
                       <div className="font-mono text-[10px] text-mute">{fmtTime(r.createdAt)}</div>
                     </div>
                     <button

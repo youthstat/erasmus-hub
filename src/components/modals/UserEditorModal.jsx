@@ -4,36 +4,87 @@ import { countryOf } from '../../hooks/useGame.js';
 import { formatScore } from '../../utils/format.js';
 import ModalShell from './ModalShell.jsx';
 
-// Admin: add a new participant or edit name / country / points of an existing one
+// Admin: add a new participant or edit / rename / set project status / delete an existing one
 export default function UserEditorModal({ user }) {
-  const { closeModal, saveUser } = useApp();
+  const { closeModal, saveUser, removeUser } = useApp();
   const initialScore = user?.score === -Infinity || (typeof user?.score === 'number' && user.score <= -1e15)
     ? '-∞'
     : (user?.score ?? 0);
-  const [f, setF] = useState({ name: user?.name || '', country: countryOf(user), score: String(initialScore) });
+  const [f, setF] = useState({
+    name: user?.name || '',
+    country: countryOf(user),
+    email: user?.email || '',
+    fromProject: user ? user.fromProject !== false : true,
+    score: String(initialScore),
+  });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e) => {
     e.preventDefault();
-    await saveUser({ name: f.name.trim(), country: f.country.trim(), score: f.score }, user?.id);
+    await saveUser({
+      name: f.name.trim(),
+      country: f.country.trim(),
+      email: f.email.trim(),
+      fromProject: Boolean(f.fromProject),
+      score: f.score,
+    }, user?.id);
+    closeModal();
+  };
+
+  const handleDelete = async () => {
+    if (!user) return;
+    if (!confirm(`Delete participant "${user.name}" completely?`)) return;
+    await removeUser(user.id);
     closeModal();
   };
 
   return (
-    <ModalShell title={user ? 'Edit participant' : 'Add participant'} onClose={closeModal} maxW="max-w-md">
+    <ModalShell title={user ? 'Edit / rename participant' : 'Add participant'} onClose={closeModal} maxW="max-w-md">
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">Name *
+        <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">Name (rename) *
           <input className="input" required maxLength={40} value={f.name} onChange={set('name')} />
         </label>
         <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">Country *
           <input className="input" required maxLength={30} value={f.country} onChange={set('country')} />
         </label>
+        <div className="flex flex-col gap-1.5">
+          <span className="font-mono text-xs font-bold uppercase">Project status (admin decides)</span>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setF({ ...f, fromProject: true })}
+              className={`border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-xs font-extrabold uppercase cursor-pointer ${
+                f.fromProject ? 'bg-neon shadow-b4' : 'bg-white hover:bg-paper'
+              }`}
+            >
+              ✓ From project
+            </button>
+            <button
+              type="button"
+              onClick={() => setF({ ...f, fromProject: false })}
+              className={`border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-xs font-extrabold uppercase cursor-pointer ${
+                !f.fromProject ? 'bg-sun shadow-b4' : 'bg-white hover:bg-paper'
+              }`}
+            >
+              Outside project
+            </button>
+          </div>
+        </div>
+        <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">Email (optional)
+          <input className="input" type="email" placeholder="participant@example.com" value={f.email} onChange={set('email')} />
+          <span className="font-mono text-[10px] font-normal normal-case text-mute">Optional — participants can register with any email of their choice.</span>
+        </label>
         <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">Points (enter number or -∞)
           <input className="input" type="text" value={f.score} onChange={set('score')} placeholder="0 or -∞" />
           <span className="font-mono text-[10px] font-normal normal-case text-mute">Current display: {formatScore(user?.score ?? 0)}</span>
         </label>
-        <div className="flex justify-between gap-3 pt-3 border-t-2 border-ink">
-          <button type="button" className="btn bg-white" onClick={closeModal}>Cancel</button>
+        <div className="flex flex-wrap justify-between gap-2 pt-3 border-t-2 border-ink">
+          <div className="flex gap-2">
+            <button type="button" className="btn bg-white" onClick={closeModal}>Cancel</button>
+            {user && (
+              <button type="button" className="btn bg-hot text-white" onClick={handleDelete}>Delete</button>
+            )}
+          </div>
           <button type="submit" className="btn bg-sun">{user ? 'Save' : 'Add'}</button>
         </div>
       </form>

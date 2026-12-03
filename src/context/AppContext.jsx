@@ -10,7 +10,6 @@ import * as reflection from '../firebase/reflection.js';
 import * as punishment from '../firebase/punishment.js';
 import * as mouseAvatar from '../firebase/mouseAvatar.js';
 import { subscribeTickets } from '../firebase/help.js';
-import { SEED_MISSIONS } from '../data/missions.js';
 import { ADMIN_PASSWORD, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../config/settings.js';
 
 const AppContext = createContext(null);
@@ -69,6 +68,7 @@ export function AppProvider({ children }) {
     const onErr = (e) => setError(e.message);
     rattie.ensureDefaultHeistTasks().catch(() => {});
     api.ensureDemoAccounts().catch(() => {});
+    api.ensureOnboardingMissions().catch(() => {});
     const offs = [
       api.subscribeMissions(setMissions, onErr),
       api.subscribeUsers(setUsers, onErr),
@@ -257,23 +257,34 @@ export function AppProvider({ children }) {
   // --- modals ---
   const openAuth = () => setModal({ type: 'auth' });
   const openMission = (mission) => setModal({ type: 'mission', mission });
-  const openThanks = () => setModal({ type: 'thanks' });
+  const openThanks = (info = null) => setModal({ type: 'thanks', info });
   const openAccount = (next) => setModal({ type: 'account', next });
   const openEditor = (mission = null) => setModal({ type: 'editor', mission });
   const openUserEditor = (user = null) => setModal({ type: 'userEditor', user });
   const closeModal = () => setModal(null);
 
   // --- participant account (errors thrown back to form) ---
-  const registerAccount = async ({ userId, country, password, secretWord }) => {
-    await api.registerAccount(userId, country, password, secretWord);
+  const registerAccount = async ({ userId, country, password }) => {
+    await api.registerAccount(userId, country, password);
     store.set(userId); setAccountId(userId);
+  };
+  const registerSelfAccount = async (payload) => {
+    const newId = await api.registerSelfAccount(payload);
+    store.set(newId); setAccountId(newId);
+    return newId;
   };
   const loginAccount = async ({ userId, password }) => {
     await api.checkPassword(userId, password);
     store.set(userId); setAccountId(userId);
   };
-  const completePasswordReset = async ({ userId, newPassword, secretWord, newSecretWord }) => {
-    await api.completePasswordReset({ userId, newPassword, secretWord, newSecretWord });
+  const loginByIdentifier = async ({ identifier, password }) => {
+    const id = await api.loginByIdentifier(identifier, password);
+    store.set(id); setAccountId(id);
+    return id;
+  };
+  const sendEmailPasswordReset = (identifier) => api.sendEmailPasswordReset(identifier);
+  const completePasswordReset = async ({ userId, newPassword }) => {
+    await api.completePasswordReset({ userId, newPassword });
     store.set(userId); setAccountId(userId);
   };
   const logoutAccount = () => { store.set(null); setAccountId(null); setModal(null); };
@@ -297,19 +308,29 @@ export function AppProvider({ children }) {
     deleteHeistTask: (id) => run(() => rattie.removeHeistTask(id)),
     seedHeistTasks: () => run(() => rattie.seedHeistTasks()),
     dismissNotice: (id) => run(() => rattie.dismissNotice(id)),
-    submitMission: (m, proof) => run(() => api.sendSubmission(
-      submissionIdFor(m),
-      {
-        missionId: m.id,
-        missionTitle: m.title,
-        points: Number(m.points),
-        userId: accountId,
-        userName: profile.name,
-        proofType: proof.type,
-        proofValue: proof.value,
-      },
-      { webhookUrl: hubSettings?.notifyWebhookUrl },
-    )),
+    submitMission: async (m, proof) => {
+      try {
+        return await api.sendSubmission(
+          submissionIdFor(m),
+          {
+            missionId: m.id,
+            missionTitle: m.title,
+            points: Number(m.points),
+            userId: accountId,
+            userName: profile.name,
+            proofType: proof.type,
+            proofValue: proof.value,
+          },
+          {
+            autoClaim: Boolean(m.autoClaim),
+            webhookUrl: hubSettings?.notifyWebhookUrl,
+          },
+        );
+      } catch (e) {
+        setError(e.message);
+        return null;
+      }
+    },
     clearGossips: () => run(() => api.clearGossips()),
     deleteGossip: (id) => run(() => api.deleteGossip(id)),
     clearSubmissions: (missionId) => run(() => api.clearSubmissions(missionId)),
@@ -322,12 +343,12 @@ export function AppProvider({ children }) {
     confirmReflectionDone: (payload) => reflection.confirmReflectionDone(payload, { webhookUrl: hubSettings?.notifyWebhookUrl }),
     approveReflectionLog: (log) => reflection.approveReflectionLog(log),
     resetReflectionLog: (log) => reflection.resetReflectionLog(log),
-    verifySecretWord: (userId, secretWord) => api.verifySecretWord(userId, secretWord),
     requestPasswordReset: (payload) => api.requestPasswordReset(payload, { webhookUrl: hubSettings?.notifyWebhookUrl }),
     allowUserPasswordReset: (userId) => run(() => api.allowUserPasswordReset(userId)),
     saveMission: (data, id) => run(() => api.saveMission(data, id)),
     deleteMission: (id) => run(() => api.removeMission(id)),
     saveUser: (data, id) => run(() => api.saveUser(data, id)),
+    setUserFromProject: (userId, fromProject) => run(() => api.setUserFromProject(userId, fromProject)),
     resetAccount: (id) => run(() => api.resetAccount(id)),
     // removing a person also keeps the games consistent (contracts pass on / links are freed)
     removeUser: (id) => run(async () => {
@@ -338,7 +359,7 @@ export function AppProvider({ children }) {
     }),
     setHomeHidden: (id, hidden) => run(() => api.setHomeHidden(id, hidden)),
     setAllHomeHidden: (ids, hidden) => run(() => api.setAllHomeHidden(ids, hidden)),
-    seedMissions: () => run(() => Promise.all(SEED_MISSIONS.map((m) => api.saveMission(m)))),
+    seedMissions: () => run(() => api.ensureOnboardingMissions(true)),
     saveMouseLook: (look) => mouseAvatar.saveMouseLook(accountId, look),
     buyMouseCostume: (opts) => mouseAvatar.buyMouseCostume({ userId: accountId, ...opts }),
     buyMouseBg: (opts) => mouseAvatar.buyMouseBg({ userId: accountId, ...opts }),
@@ -357,7 +378,7 @@ export function AppProvider({ children }) {
       missions: visibleMissions, allMissions: missions,
       heistTasks: activeHeistTasks, allHeistTasks: heistTasks, stealRequests, myNotices,
       error, setError, firebaseConfigured, statusFor, openAuth, openMission, openThanks, openAccount, openEditor, openUserEditor,
-      closeModal, tryAdminLogin, logoutAdmin, registerAccount, loginAccount, completePasswordReset, logoutAccount, ...actions,
+      closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, completePasswordReset, logoutAccount, ...actions,
     }}>
       {children}
     </AppContext.Provider>

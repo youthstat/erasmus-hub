@@ -191,7 +191,18 @@ export default function HomePage() {
                             {p.id === accountId && <span className="font-mono text-[10px] font-bold uppercase text-cobalt shrink-0">· You</span>}
                             <RattieBadge event={p.lastRattieEvent} />
                           </div>
-                          <div className="font-mono text-[11px] text-mute">{countryOf(p)}</div>
+                          <div className="font-mono text-[11px] text-mute flex flex-wrap items-center gap-1.5">
+                            <span>{countryOf(p) || '—'}</span>
+                            {!p.isDemo && (
+                              <span
+                                className={`inline-block border border-ink rounded px-1.5 py-0 text-[9px] font-extrabold uppercase leading-tight ${
+                                  p.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'
+                                }`}
+                              >
+                                {p.fromProject === false ? 'Not in project' : 'From project'}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                       <b className="font-mono tabular-nums whitespace-nowrap shrink-0">{formatScore(p.score)} PTS<PointsDelta change={lastChange[p.id]} /></b>
