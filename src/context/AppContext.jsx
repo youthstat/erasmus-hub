@@ -283,6 +283,8 @@ export function AppProvider({ children }) {
     return id;
   };
   const sendEmailPasswordReset = (identifier) => api.sendEmailPasswordReset(identifier);
+  const verifyResetOobCode = (oobCode) => api.verifyResetOobCode(oobCode);
+  const confirmResetOobCode = (oobCode, newPassword) => api.confirmResetOobCode(oobCode, newPassword);
   const completePasswordReset = async ({ userId, newPassword }) => {
     await api.completePasswordReset({ userId, newPassword });
     store.set(userId); setAccountId(userId);
@@ -378,7 +380,7 @@ export function AppProvider({ children }) {
       missions: visibleMissions, allMissions: missions,
       heistTasks: activeHeistTasks, allHeistTasks: heistTasks, stealRequests, myNotices,
       error, setError, firebaseConfigured, statusFor, openAuth, openMission, openThanks, openAccount, openEditor, openUserEditor,
-      closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, completePasswordReset, logoutAccount, ...actions,
+      closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, verifyResetOobCode, confirmResetOobCode, completePasswordReset, logoutAccount, ...actions,
     }}>
       {children}
     </AppContext.Provider>

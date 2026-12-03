@@ -9,6 +9,8 @@ import MouseAvatar from '../ui/MouseAvatar.jsx';
 import { formatScore } from '../../utils/format.js';
 import { todayKey } from '../../firebase/punishment.js';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
+import { SPRITES } from '../mascot/sprites.js';
+import { SITE_BRAND } from '../../config/settings.js';
 import ModalShell from './ModalShell.jsx';
 
 const L = ({ t, children }) => <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">{t}{children}</label>;
@@ -88,16 +90,37 @@ function ForgotPasswordForm({ onBack, next }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-extrabold uppercase text-base">Reset password</h3>
+        <span className="tag bg-ink text-white !text-[10px] tracking-wider">{SITE_BRAND.name}</span>
         <button type="button" onClick={onBack} className="font-mono text-xs font-bold underline cursor-pointer">
           ← Back to Sign in
         </button>
       </div>
 
+      {/* Professional HUB FOR YOUTH + Rattie Patty header card */}
+      <div className="border-[3px] border-ink rounded-2xl bg-gradient-to-br from-[#FFF4B8] via-[#FFFDF2] to-[#FFE2EC] p-3.5 shadow-b4 flex items-center gap-3.5">
+        <div className="w-16 h-16 shrink-0 rounded-xl border-2 border-ink bg-white p-1 flex items-center justify-center overflow-hidden">
+          <img
+            src={SPRITES.passwordReset.src}
+            alt="Rattie Patty — Password Recovery"
+            draggable={false}
+            className="w-full h-full object-contain"
+          />
+        </div>
+        <div className="min-w-0">
+          <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
+            From the {SITE_BRAND.teamSignature}
+          </div>
+          <h3 className="font-extrabold uppercase text-base leading-tight">Password Recovery</h3>
+          <p className="text-[11px] text-[#4b4731] mt-0.5 leading-snug">
+            Quick reset via email — no waiting required.
+          </p>
+        </div>
+      </div>
+
       {stage === 'lookup' && (
         <form onSubmit={handleLookup} className="flex flex-col gap-3">
           <p className="text-sm text-[#4b4731]">
-            Enter the email (or name) you registered with. We will send a password-reset email or unlock password change.
+            Enter the email (or name) you registered with. We will send a password-reset link from <b>{SITE_BRAND.teamSignature}</b>.
           </p>
           <L t="Email or name *">
             <input
@@ -111,7 +134,7 @@ function ForgotPasswordForm({ onBack, next }) {
           </L>
           {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
           <button type="submit" disabled={busy} className="btn bg-sun text-ink w-full disabled:opacity-50">
-            {busy ? 'Checking…' : 'Send reset email →'}
+            {busy ? 'Sending…' : 'Send reset email →'}
           </button>
         </form>
       )}
@@ -122,7 +145,7 @@ function ForgotPasswordForm({ onBack, next }) {
             ✓ Reset email sent to {sentEmail}!
           </div>
           <p className="text-sm text-[#4b4731]">
-            Open the link in your inbox (check spam too), set a new password, and then return here to sign in with your email and new password.
+            Open the link in your inbox (check spam too), choose a new password, and sign back in to <b>{SITE_BRAND.name}</b>.
           </p>
           <button type="button" onClick={onBack} className="btn bg-sun text-ink w-full">
             Return to Sign in
@@ -210,6 +233,16 @@ function ForgotPasswordForm({ onBack, next }) {
           </button>
         </form>
       )}
+
+      <div className="border-2 border-ink rounded-xl bg-paper px-3 py-2 font-mono text-[11px] text-[#4b4731] flex flex-wrap items-center justify-between gap-1">
+        <span>For additional details:</span>
+        <a
+          href={`mailto:${SITE_BRAND.developerEmail}?subject=${encodeURIComponent(`${SITE_BRAND.name} — Password Help`)}`}
+          className="font-bold text-cobalt underline break-all"
+        >
+          {SITE_BRAND.developerEmail}
+        </a>
+      </div>
     </div>
   );
 }

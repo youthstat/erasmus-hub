@@ -150,9 +150,15 @@ export const SF_PROFILE_FIELDS = [
   { id: 'allergies', icon: '⚠️', title: 'Allergies & things I do not like', ph: 'No nuts, vegetarian, no coffee, no loud surprises…', danger: true },
 ];
 
-/* ---------- Авторські права ---------- */
+/* ---------- Авторські права та бренд ---------- */
 export const COPYRIGHT = {
   year: 2026,
   owner: 'Diana Demianets',
   email: 'demianets20@gmail.com',
+};
+
+export const SITE_BRAND = {
+  name: 'HUB FOR YOUTH',
+  teamSignature: 'HUB FOR YOUTH Team',
+  developerEmail: 'demianets20@gmail.com',
 };

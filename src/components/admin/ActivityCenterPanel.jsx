@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext.jsx';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
-import { PADLET_URL } from '../../config/settings.js';
+import { PADLET_URL, SITE_BRAND } from '../../config/settings.js';
+import { SPRITES } from '../mascot/sprites.js';
 import SubmissionsPanel from './SubmissionsPanel.jsx';
 import HeistAdminPanel from './HeistAdminPanel.jsx';
 
@@ -39,6 +41,54 @@ export default function ActivityCenterPanel() {
 
   const [tab, setTab] = useState('all');
   const [filterName, setFilterName] = useState('');
+  const [copiedKey, setCopiedKey] = useState('');
+
+  const copyText = (key, text) => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey((k) => (k === key ? '' : k)), 2200);
+  };
+
+  const resetActionUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}${window.location.pathname}#/reset-password`
+    : 'https://your-site/#/reset-password';
+
+  const rattieImgPublicUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}${window.location.pathname.replace(/\/[^/]*$/, '/')}assets/rattie_password_reset.jpg`
+    : './assets/rattie_password_reset.jpg';
+
+  const htmlEmailTemplate = `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#F7F5EE;font-family:'Space Grotesk',Arial,sans-serif;color:#141414;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#FFFFFF;border:3px solid #141414;border-radius:18px;overflow:hidden;">
+    <tr>
+      <td style="background:#141414;color:#FFFFFF;padding:14px 22px;font-family:monospace;font-size:13px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;">
+        ${SITE_BRAND.name} &nbsp;·&nbsp; <span style="color:#FFE600;">Password Reset</span>
+      </td>
+    </tr>
+    <tr>
+      <td style="background:linear-gradient(135deg,#FFF4B8,#FFE2EC);padding:22px;text-align:center;border-bottom:3px solid #141414;">
+        <img src="${rattieImgPublicUrl}" alt="Rattie Patty — ${SITE_BRAND.name}" width="112" height="112" style="display:block;margin:0 auto 12px;border:3px solid #141414;border-radius:16px;background:#FFFFFF;" />
+        <div style="font-family:monospace;font-size:11px;font-weight:800;text-transform:uppercase;color:#1D4ED8;">From the ${SITE_BRAND.teamSignature}</div>
+        <h1 style="margin:6px 0 0;font-size:22px;font-weight:800;text-transform:uppercase;">Reset your password</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:22px;font-size:14px;line-height:1.55;">
+        <p style="margin:0 0 14px;">Hi! Rattie Patty received a request to reset the password for your <b>${SITE_BRAND.name}</b> account.</p>
+        <p style="margin:0 0 18px;text-align:center;">
+          <a href="%LINK%" style="display:inline-block;padding:12px 24px;background:#00FF7F;color:#141414;text-decoration:none;font-weight:800;border:3px solid #141414;border-radius:12px;text-transform:uppercase;">Reset Password →</a>
+        </p>
+        <p style="margin:0;font-size:12px;color:#555;border-top:2px solid #EAE6DC;padding-top:14px;">
+          If you didn&apos;t request this, you can safely ignore this email.<br/>
+          For additional details, contact the <b>${SITE_BRAND.teamSignature}</b> / developer:
+          <a href="mailto:${SITE_BRAND.developerEmail}" style="color:#1D4ED8;font-weight:700;">${SITE_BRAND.developerEmail}</a>
+        </p>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 
   const nameOf = (id) => users.find((u) => u.id === id)?.name || 'Unknown';
   const pendingMissions = submissions.filter((s) => s.status === 'pending');
@@ -261,39 +311,130 @@ export default function ActivityCenterPanel() {
       )}
 
       {tab === 'passwords' && (
-        <section className="box overflow-hidden">
-          <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">
-            🔑 Password recovery requests ({passwordResets.length})
-          </div>
-          <div className="divide-y-2 divide-ink bg-white">
-            {passwordResets.map((r) => (
-              <div key={r.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-sm">
-                  <b>{r.userName || nameOf(r.userId)}</b>
-                  <div className="font-mono text-xs text-mute">
-                    Requested: {fmtTime(r.createdAt)} · Status: <b>{r.status === 'approved' ? 'Unlocked ✓' : 'Waiting admin'}</b>
+        <div className="flex flex-col gap-5">
+          {/* HUB FOR YOUTH Branded Email & Reset Page Setup */}
+          <section className="box overflow-hidden bg-white">
+            <div className="bg-ink text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+              <span>✉️ {SITE_BRAND.name} · Password Reset Email &amp; Branding</span>
+              <Link to="/reset-password" className="tag bg-sun text-ink">
+                Preview Reset Page →
+              </Link>
+            </div>
+            <div className="p-4 sm:p-5 bg-paper grid lg:grid-cols-2 gap-5 items-start">
+              {/* Visual Preview Card */}
+              <div className="border-[3px] border-ink rounded-2xl overflow-hidden bg-white shadow-b4">
+                <div className="bg-ink text-white px-4 py-2 font-mono text-[11px] font-extrabold uppercase tracking-wider flex justify-between">
+                  <span>{SITE_BRAND.name}</span>
+                  <span className="text-sun">Email &amp; Reset Preview</span>
+                </div>
+                <div className="bg-gradient-to-br from-[#FFF4B8] via-[#FFFDF2] to-[#FFE2EC] border-b-[3px] border-ink p-4 flex items-center gap-3.5">
+                  <img
+                    src={SPRITES.passwordReset.src}
+                    alt="Rattie Patty Password Reset"
+                    draggable={false}
+                    className="w-20 h-20 rounded-xl border-2 border-ink bg-white p-1 object-contain shrink-0"
+                  />
+                  <div>
+                    <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
+                      From the {SITE_BRAND.teamSignature}
+                    </div>
+                    <div className="font-extrabold uppercase text-lg leading-tight">Reset your password</div>
+                    <div className="text-xs text-[#4b4731] mt-1">
+                      Clean branded reset flow with Rattie Patty artwork — no project code shown to participants.
+                    </div>
                   </div>
                 </div>
-                {r.status === 'pending' ? (
+                <div className="p-4 flex flex-col gap-3 text-xs">
+                  <div className="text-[#3b3728] leading-relaxed">
+                    Participants click the link in their inbox, land on the <b>{SITE_BRAND.name}</b> password-reset page featuring Rattie Patty, and set their new password.
+                  </div>
+                  <div className="border-2 border-ink rounded-lg bg-paper px-3 py-2 font-mono text-[11px] flex flex-wrap justify-between gap-1">
+                    <span className="text-mute">For additional details:</span>
+                    <b className="text-cobalt">{SITE_BRAND.developerEmail}</b>
+                  </div>
+                </div>
+              </div>
+
+              {/* Firebase Console 1-Click Copy Settings */}
+              <div className="border-[3px] border-ink rounded-2xl bg-white p-4 shadow-b4 flex flex-col gap-3">
+                <div>
+                  <div className="font-mono text-xs font-extrabold uppercase">Replace &ldquo;erasmus-2f278 / project code&rdquo; in Firebase emails</div>
+                  <p className="text-xs text-[#4b4731] mt-1 leading-relaxed">
+                    Firebase locks raw HTML editing inside its default Password Reset email for anti-phishing safety, so set these 4 fields once in <b>Firebase Console</b>:
+                  </p>
+                </div>
+
+                {[
+                  ['Public-facing name (Project Settings → General)', SITE_BRAND.name, 'pubname'],
+                  ['Sender name (Auth → Templates → Password reset)', SITE_BRAND.teamSignature, 'sender'],
+                  ['Reply-to email (Auth → Templates → Password reset)', SITE_BRAND.developerEmail, 'replyto'],
+                  ['Action URL (Templates → Customize action URL)', resetActionUrl, 'actionurl'],
+                ].map(([label, val, k]) => (
+                  <div key={k} className="border-2 border-ink rounded-xl bg-paper px-3 py-2 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] font-bold uppercase text-mute">{label}</div>
+                      <div className="font-mono text-xs font-extrabold text-ink truncate">{val}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyText(k, val)}
+                      className="tag bg-sun text-ink shrink-0 cursor-pointer"
+                    >
+                      {copiedKey === k ? '✓ Copied' : 'Copy'}
+                    </button>
+                  </div>
+                ))}
+
+                <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
-                    className="tag bg-neon text-ink"
-                    onClick={() => allowUserPasswordReset(r.userId)}
+                    onClick={() => copyText('html', htmlEmailTemplate)}
+                    className="btn bg-neon text-ink !px-3 !py-1.5 text-xs"
                   >
-                    ✓ Allow password change
+                    {copiedKey === 'html' ? '✓ HTML Email Copied!' : '📋 Copy Branded HTML Email'}
                   </button>
-                ) : (
-                  <span className="tag bg-neon text-ink">UNLOCKED ✓</span>
-                )}
+                  <Link to="/reset-password" className="btn bg-white text-ink !px-3 !py-1.5 text-xs">
+                    Open Reset Page →
+                  </Link>
+                </div>
               </div>
-            ))}
-            {passwordResets.length === 0 && (
-              <p className="p-4 font-mono text-sm text-mute">
-                No password recovery requests right now. (You can also unlock password change directly from the Leaderboard table.)
-              </p>
-            )}
-          </div>
-        </section>
+            </div>
+          </section>
+
+          <section className="box overflow-hidden">
+            <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">
+              🔑 Password recovery requests ({passwordResets.length})
+            </div>
+            <div className="divide-y-2 divide-ink bg-white">
+              {passwordResets.map((r) => (
+                <div key={r.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-sm">
+                    <b>{r.userName || nameOf(r.userId)}</b>
+                    <div className="font-mono text-xs text-mute">
+                      Requested: {fmtTime(r.createdAt)} · Status: <b>{r.status === 'approved' ? 'Unlocked ✓' : 'Waiting admin'}</b>
+                    </div>
+                  </div>
+                  {r.status === 'pending' ? (
+                    <button
+                      type="button"
+                      className="tag bg-neon text-ink"
+                      onClick={() => allowUserPasswordReset(r.userId)}
+                    >
+                      ✓ Allow password change
+                    </button>
+                  ) : (
+                    <span className="tag bg-neon text-ink">UNLOCKED ✓</span>
+                  )}
+                </div>
+              ))}
+              {passwordResets.length === 0 && (
+                <p className="p-4 font-mono text-sm text-mute">
+                  No password recovery requests right now. (You can also unlock password change directly from the Leaderboard table.)
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
       )}
 
       {tab === 'punishments' && (

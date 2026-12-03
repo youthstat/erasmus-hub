@@ -54,6 +54,7 @@ import reflect1 from '../../assets/mouse/reflect1.png';
 import reflect2 from '../../assets/mouse/reflect2.png';
 import reflect3 from '../../assets/mouse/reflect3.png';
 import reflect4 from '../../assets/mouse/reflect4.png';
+import passwordResetImg from '../../assets/images/rattie_password_reset_1796302906600.jpg';
 
 export const SPRITES = {
   idle: { src: idle, w: 125, h: 141 },
@@ -109,4 +110,5 @@ export const SPRITES = {
   reflect2: { src: reflect2, w: 140, h: 104 },
   reflect3: { src: reflect3, w: 140, h: 133 },
   reflect4: { src: reflect4, w: 140, h: 124 },
+  passwordReset: { src: passwordResetImg, w: 512, h: 512 },
 };

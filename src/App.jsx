@@ -19,6 +19,7 @@ import ErasmusPlusPage from './pages/ErasmusPlusPage.jsx';
 import CrocodilePage from './pages/CrocodilePage.jsx';
 import Footer from './components/layout/Footer.jsx';
 import CopyrightPage from './pages/CopyrightPage.jsx';
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import Gate from './components/layout/Gate.jsx';
 import Mascot from './components/mascot/Mascot.jsx';
 import PointNoticePopup from './components/mascot/PointNoticePopup.jsx';
@@ -198,7 +199,17 @@ export default function App() {
       )}
       <main className="flex-1">
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route
+            path="/"
+            element={
+              typeof window !== 'undefined' &&
+              new URLSearchParams(window.location.search).get('mode') === 'resetPassword' &&
+              new URLSearchParams(window.location.search).get('oobCode')
+                ? <ResetPasswordPage />
+                : <HomePage />
+            }
+          />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/copyright" element={<CopyrightPage />} />

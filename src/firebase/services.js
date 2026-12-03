@@ -4,7 +4,8 @@ import {
   serverTimestamp, increment, writeBatch, limit, getDoc, getDocs, runTransaction, arrayUnion,
 } from 'firebase/firestore';
 import {
-  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut,
+  createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail,
+  verifyPasswordResetCode, confirmPasswordReset, signOut,
 } from 'firebase/auth';
 import { auth, db, getSecondaryAuth } from './config.js';
 import { SEED_MISSIONS, LEGACY_SEED_TITLES } from '../data/missions.js';
@@ -220,8 +221,23 @@ export async function sendEmailPasswordReset(identifier) {
   if (!EMAIL_RE.test(targetEmail)) {
     return { status: 'no_email', user: matched };
   }
+  const continueUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}${window.location.pathname}#/reset-password`
+    : '';
   try {
-    await sendPasswordResetEmail(auth, targetEmail);
+    if (continueUrl) {
+      try {
+        await sendPasswordResetEmail(auth, targetEmail, { url: continueUrl, handleCodeInApp: false });
+      } catch (innerErr) {
+        if (innerErr?.code === 'auth/unauthorized-continue-uri' || innerErr?.code === 'auth/invalid-continue-uri') {
+          await sendPasswordResetEmail(auth, targetEmail);
+        } else {
+          throw innerErr;
+        }
+      }
+    } else {
+      await sendPasswordResetEmail(auth, targetEmail);
+    }
     return { status: 'email_sent', email: targetEmail, user: matched };
   } catch (err) {
     const code = err?.code || '';
@@ -233,6 +249,40 @@ export async function sendEmailPasswordReset(identifier) {
     }
     throw new Error(err?.message || 'Could not send reset email.');
   }
+}
+
+export async function verifyResetOobCode(oobCode) {
+  const code = String(oobCode || '').trim();
+  if (!code) throw new Error('Missing reset link code.');
+  return verifyPasswordResetCode(getSecondaryAuth(), code);
+}
+
+export async function confirmResetOobCode(oobCode, newPassword) {
+  const code = String(oobCode || '').trim();
+  const pw = String(newPassword || '');
+  if (!code) throw new Error('Missing reset link code.');
+  if (pw.length < 6) throw new Error('Password must have at least 6 characters.');
+
+  const secAuth = getSecondaryAuth();
+  const email = await verifyPasswordResetCode(secAuth, code);
+  await confirmPasswordReset(secAuth, code, pw);
+
+  const emailLower = String(email || '').trim().toLowerCase();
+  const snap = await getDocs(collection(db, 'users'));
+  const matched = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    .find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === emailLower);
+
+  if (matched) {
+    const passHash = await hashPassword(matched.id, pw);
+    await setDoc(doc(db, 'credentials', matched.id), {
+      passHash,
+      emailLower,
+      updatedAt: serverTimestamp(),
+    }, { merge: true });
+    await updateDoc(doc(db, 'users', matched.id), { allowPasswordReset: false }).catch(() => {});
+  }
+
+  return { email, user: matched || null };
 }
 
 export async function completePasswordReset({ userId, newPassword }) {
