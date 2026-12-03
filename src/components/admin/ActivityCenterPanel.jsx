@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { PADLET_URL, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../../config/settings.js';
-import { dispatchAdminAlert } from '../../firebase/notify.js';
+import { sendBrandedEmail } from '../../firebase/notify.js';
 import { buildPasswordResetHtmlEmail, buildResetActionUrl } from '../../utils/passwordResetEmail.js';
 import SubmissionsPanel from './SubmissionsPanel.jsx';
 import HeistAdminPanel from './HeistAdminPanel.jsx';
@@ -76,7 +76,7 @@ export default function ActivityCenterPanel() {
     setMailMsg('');
     try {
       const resetUrl = buildResetActionUrl();
-      await dispatchAdminAlert(
+      const res = await sendBrandedEmail(
         {
           event: 'password_reset_email',
           to: SITE_BRAND.developerEmail,
@@ -90,7 +90,11 @@ export default function ActivityCenterPanel() {
         },
         clean,
       );
-      setMailMsg(`✓ Test sent to ${SITE_BRAND.developerEmail}`);
+      if (!res.ok) {
+        setMailMsg('✕ Script blocked (401): set Apps Script access to "Anyone"');
+      } else {
+        setMailMsg(`✓ Test sent to ${SITE_BRAND.developerEmail}`);
+      }
     } catch (err) {
       setMailMsg(err?.message || 'Error');
     } finally {

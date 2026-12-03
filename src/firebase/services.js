@@ -11,7 +11,7 @@ import { auth, db, getSecondaryAuth } from './config.js';
 import { SEED_MISSIONS, LEGACY_SEED_TITLES } from '../data/missions.js';
 import { parseScoreValue } from '../utils/format.js';
 import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
-import { dispatchAdminAlert } from './notify.js';
+import { dispatchAdminAlert, sendBrandedEmail } from './notify.js';
 import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl } from '../utils/passwordResetEmail.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -249,7 +249,7 @@ export async function sendEmailPasswordReset(identifier, options = {}) {
       resetUrl,
       rattieImageUrl,
     });
-    const sentOk = await dispatchAdminAlert(
+    const mailRes = await sendBrandedEmail(
       {
         event: 'password_reset_email',
         to: targetEmail,
@@ -264,7 +264,7 @@ export async function sendEmailPasswordReset(identifier, options = {}) {
       },
       emailWebhookUrl,
     );
-    if (sentOk) {
+    if (mailRes.ok) {
       return { status: 'email_sent', email: targetEmail, user: matched, customMail: true };
     }
   }
