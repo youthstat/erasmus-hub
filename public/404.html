@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Redirecting — Hub for Youth</title>
+  <script>
+    (function () {
+      var l = window.location;
+      var base = l.pathname.indexOf('/erasmus-hub/') === 0 ? '/erasmus-hub/' : '/';
+      var route = l.pathname.slice(base.length).replace(/^\/+|\/+$/g, '');
+      var target = base + (l.search || '') + '#/' + route;
+      l.replace(target);
+    })();
+  </script>
+</head>
+<body></body>
+</html>

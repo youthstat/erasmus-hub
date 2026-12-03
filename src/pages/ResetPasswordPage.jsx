@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Header from '../components/layout/Header.jsx';
 import { useApp } from '../context/AppContext.jsx';
@@ -15,12 +15,14 @@ function getResetParams(searchParams) {
 
 export default function ResetPasswordPage() {
   const { verifyResetToken, confirmResetToken, verifyResetOobCode, confirmResetOobCode, sendEmailPasswordReset, openAccount } = useApp();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { mode, oobCode, token } = getResetParams(searchParams);
 
   const hasToken = Boolean(token);
   const hasCode = Boolean(!hasToken && oobCode && (!mode || mode === 'resetPassword'));
-  const [stage, setStage] = useState(hasToken || hasCode ? 'verifying' : 'request'); // 'verifying' | 'form' | 'done' | 'invalid' | 'request' | 'sent'
+  const activeKey = hasToken ? `tok:${token}` : hasCode ? `oob:${oobCode}` : '';
+
+  const [stage, setStage] = useState(activeKey ? 'verifying' : 'request'); // 'verifying' | 'form' | 'done' | 'invalid' | 'request' | 'sent'
   const [accountEmail, setAccountEmail] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [pw, setPw] = useState('');
@@ -29,15 +31,26 @@ export default function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
+  const verifiedKeyRef = useRef('');
+  const verifyFnsRef = useRef({ verifyResetToken, verifyResetOobCode });
+  verifyFnsRef.current = { verifyResetToken, verifyResetOobCode };
+
   useEffect(() => {
-    if (!hasToken && !hasCode) {
-      setStage('request');
+    if (!activeKey) {
+      if (verifiedKeyRef.current === '' && stage !== 'sent' && stage !== 'done') {
+        setStage('request');
+      }
       return;
     }
+    if (verifiedKeyRef.current === activeKey) return;
+    verifiedKeyRef.current = activeKey;
+
     let active = true;
     setStage('verifying');
     setErr('');
-    const checkPromise = hasToken ? verifyResetToken(token) : verifyResetOobCode(oobCode);
+    const checkPromise = hasToken
+      ? verifyFnsRef.current.verifyResetToken(token)
+      : verifyFnsRef.current.verifyResetOobCode(oobCode);
     checkPromise
       .then((email) => {
         if (!active) return;
@@ -50,7 +63,7 @@ export default function ResetPasswordPage() {
         setStage('invalid');
       });
     return () => { active = false; };
-  }, [hasToken, token, hasCode, oobCode, verifyResetToken, verifyResetOobCode]);
+  }, [activeKey, hasToken, token, oobCode, stage]);
 
   const handleSavePassword = async (e) => {
     e.preventDefault();
@@ -61,10 +74,11 @@ export default function ResetPasswordPage() {
     try {
       const res = hasToken ? await confirmResetToken(token, pw) : await confirmResetOobCode(oobCode, pw);
       setAccountEmail(res.email || accountEmail);
+      setStage('done');
       if (typeof window !== 'undefined' && window.location.search) {
         window.history.replaceState({}, '', `${window.location.pathname}#/reset-password`);
       }
-      setStage('done');
+      setSearchParams({}, { replace: true });
     } catch (e2) {
       setErr(e2?.message || 'Could not update password. Please request a fresh link.');
     } finally {
@@ -227,7 +241,15 @@ export default function ResetPasswordPage() {
               </div>
               <button
                 type="button"
-                onClick={() => { setStage('request'); setErr(''); }}
+                onClick={() => {
+                  verifiedKeyRef.current = '';
+                  if (typeof window !== 'undefined' && window.location.search) {
+                    window.history.replaceState({}, '', `${window.location.pathname}#/reset-password`);
+                  }
+                  setSearchParams({}, { replace: true });
+                  setStage('request');
+                  setErr('');
+                }}
                 className="btn bg-sun text-ink mx-auto"
               >
                 Request a new reset email →

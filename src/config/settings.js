@@ -162,4 +162,5 @@ export const SITE_BRAND = {
   name: 'HUB FOR YOUTH',
   teamSignature: 'HUB FOR YOUTH Team',
   developerEmail: 'demianets20@gmail.com',
+  publicUrl: 'https://youthstat.github.io/erasmus-hub/',
 };

@@ -1,15 +1,30 @@
 import { SITE_BRAND } from '../config/settings.js';
 import { SPRITES } from '../components/mascot/sprites.js';
 
+function getPublicBaseUrl() {
+  const fallback = SITE_BRAND.publicUrl || 'https://youthstat.github.io/erasmus-hub/';
+  if (typeof window === 'undefined') return fallback;
+  const host = window.location.hostname || '';
+  const isPreviewOrLocal =
+    window.location.protocol === 'file:' ||
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.run.app');
+  if (isPreviewOrLocal) return fallback;
+  const path = window.location.pathname.endsWith('/')
+    ? window.location.pathname
+    : window.location.pathname.replace(/\/[^/]*$/, '/');
+  return `${window.location.origin}${path}`;
+}
+
 export function buildResetActionUrl(query = '') {
-  if (typeof window === 'undefined') return `https://your-site/#/reset-password${query}`;
-  return `${window.location.origin}${window.location.pathname}#/reset-password${query}`;
+  const base = getPublicBaseUrl();
+  const q = query ? (query.startsWith('?') ? query : `?${query}`) : '';
+  return `${base}${q}#/reset-password`;
 }
 
 export function buildRattieResetImageUrl() {
-  if (typeof window === 'undefined') return './assets/rattie_password_reset.jpg';
-  const basePath = window.location.pathname.replace(/\/[^/]*$/, '/');
-  return `${window.location.origin}${basePath}assets/rattie_password_reset.jpg`;
+  return `${getPublicBaseUrl()}assets/rattie_password_reset.jpg`;
 }
 
 export function buildPasswordResetHtmlEmail({
