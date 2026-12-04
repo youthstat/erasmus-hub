@@ -32,7 +32,7 @@ import {
 
 export default function ErasmusPlusPage() {
   const { accountId, profile, wallet2048, openAccount, setError } = useApp();
-  const [tab, setTab] = useState('map'); // 'map' | 'essentials' | 'results'
+  const [tab, setTab] = useState('essentials'); // 'essentials' | 'map' | 'results'
   const [activeStopId, setActiveStopId] = useState(null);
   const [progress, setProgress] = useState(EMPTY_ERASMUS_PROGRESS);
 
@@ -166,61 +166,49 @@ export default function ErasmusPlusPage() {
 
         {!activeStop && (
           <>
-            <div className="box shadow-b8 p-5 sm:p-8 bg-[#FFE200] flex flex-col sm:flex-row items-center justify-between gap-6">
-              <div className="flex-1 flex flex-col gap-3">
-                <div className="font-mono text-xs font-extrabold uppercase text-ink/80 flex items-center gap-2">
-                  <img src={ERASMUS_STICKERS.mapPins} alt="" className="w-5 h-5 object-contain" draggable={false} />
+            <div className="box shadow-b8 p-3.5 sm:p-6 bg-[#FFE200] flex flex-row items-center justify-between gap-3 sm:gap-6">
+              <div className="flex-1 min-w-0 flex flex-col gap-2 sm:gap-2.5">
+                <div className="font-mono text-[10px] sm:text-[11px] font-extrabold uppercase text-ink/80 flex items-center gap-1.5 sm:gap-2">
+                  <img src={ERASMUS_STICKERS.mapPins} alt="" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" draggable={false} />
                   <span>Interactive Learning Module · 8 Key Competences</span>
                 </div>
-                <h1 className="text-3xl sm:text-5xl font-extrabold uppercase leading-none tracking-tight text-ink">
+                <h1 className="text-xl sm:text-3xl font-extrabold uppercase leading-none tracking-tight text-ink">
                   Erasmus+
                 </h1>
-                <p className="text-sm sm:text-base font-bold text-ink/90 max-w-xl leading-snug">
+                <p className="text-[11px] sm:text-sm font-bold text-ink/90 max-w-xl leading-snug">
                   Master Erasmus+ rules, grants, digital safety, priorities, and Youthpass competences with Pretty Patty across 9 stops — points add automatically to your Hub Rating (max {MAX_STOP_ATTEMPTS} tries per block)!
                 </p>
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pt-0.5 sm:pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setTab('essentials')}
+                    className={`btn !px-2.5 !py-1 sm:!px-3.5 sm:!py-1.5 text-[10px] sm:text-xs ${tab === 'essentials' ? 'bg-ink text-[#FFE200]' : 'bg-white text-ink'}`}
+                  >
+                    Everything you need before your journey
+                  </button>
                   <button
                     type="button"
                     onClick={() => setTab('map')}
-                    className={`btn text-xs ${tab === 'map' ? 'bg-ink text-[#FFE200]' : 'bg-white text-ink'}`}
+                    className={`btn !px-2.5 !py-1 sm:!px-3.5 sm:!py-1.5 text-[10px] sm:text-xs ${tab === 'map' ? 'bg-neon text-ink' : 'bg-white text-ink'}`}
                   >
                     Journey Map (9 Games)
                   </button>
                   <button
                     type="button"
-                    onClick={() => setTab('essentials')}
-                    className={`btn text-xs ${tab === 'essentials' ? 'bg-neon text-ink' : 'bg-white text-ink'}`}
-                  >
-                    Essentials &amp; Useful Links
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setTab('results')}
-                    className={`btn text-xs ${tab === 'results' ? 'bg-[#B89CFF] text-ink' : 'bg-white text-ink'}`}
+                    className={`btn !px-2.5 !py-1 sm:!px-3.5 sm:!py-1.5 text-[10px] sm:text-xs ${tab === 'results' ? 'bg-[#B89CFF] text-ink' : 'bg-white text-ink'}`}
                   >
                     Youthpass Radar ({totalEarned}/100)
                   </button>
                 </div>
               </div>
 
-              <div className="flex items-end gap-2 sm:gap-3 shrink-0">
+              <div className="flex items-end shrink-0">
                 <img
                   src={ERASMUS_SPRITES.trioWalk}
                   alt="Pretty Patty explorer walking with backpack"
-                  className="w-20 h-20 sm:w-28 sm:h-28 object-contain drop-shadow-[0_3px_0_rgba(17,17,17,0.22)] mascot-breathe"
-                  draggable={false}
-                />
-                <img
-                  src={ERASMUS_SPRITES.trioCurious}
-                  alt="Pretty Patty explorer looking forward"
-                  className="w-20 h-20 sm:w-28 sm:h-28 object-contain drop-shadow-[0_3px_0_rgba(17,17,17,0.22)] hidden md:block"
-                  draggable={false}
-                />
-                <img
-                  src={ERASMUS_SPRITES.trioCheer}
-                  alt="Pretty Patty explorer cheering"
-                  className="w-20 h-20 sm:w-28 sm:h-28 object-contain drop-shadow-[0_3px_0_rgba(17,17,17,0.22)]"
+                  className="w-16 h-16 sm:w-28 sm:h-28 object-contain drop-shadow-[0_3px_0_rgba(17,17,17,0.22)] mascot-breathe"
                   draggable={false}
                 />
               </div>

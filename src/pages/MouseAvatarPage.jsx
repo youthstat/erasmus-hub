@@ -456,20 +456,26 @@ export default function MouseAvatarPage() {
               <button
                 type="button"
                 onClick={() => setShopTab('outfits')}
-                className={`border-[3px] border-ink rounded-xl px-3 py-2 sm:py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center gap-2 ${
+                title={`Outfits (${COSTUMES.length})`}
+                className={`border-[3px] border-ink rounded-xl px-2.5 sm:px-3 py-2 font-mono text-xs sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center gap-1.5 ${
                   shopTab === 'outfits' ? 'bg-sun shadow-b4 -translate-y-0.5' : 'bg-white hover:bg-paper'
                 }`}
               >
-                <span>🐭 Outfits ({COSTUMES.length})</span>
+                <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+                <span className="hidden sm:inline">Outfits ({COSTUMES.length})</span>
+                <span className="sm:hidden">({COSTUMES.length})</span>
               </button>
               <button
                 type="button"
                 onClick={() => setShopTab('backgrounds')}
-                className={`border-[3px] border-ink rounded-xl px-3 py-2 sm:py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center gap-2 ${
+                title={`Gradients & Colors (${MOUSE_BACKGROUNDS.length}+)`}
+                className={`border-[3px] border-ink rounded-xl px-2.5 sm:px-3 py-2 font-mono text-xs sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center gap-1.5 ${
                   shopTab === 'backgrounds' ? 'bg-[#5CE1E6] shadow-b4 -translate-y-0.5' : 'bg-white hover:bg-paper'
                 }`}
               >
-                <span>🎨 Gradients &amp; Colors ({MOUSE_BACKGROUNDS.length}+)</span>
+                <span className="w-4 h-4 rounded-full border-2 border-ink bg-gradient-to-tr from-[#FF94B8] via-[#FFE200] to-[#5CE1E6] shrink-0" />
+                <span className="hidden sm:inline">Gradients &amp; Colors ({MOUSE_BACKGROUNDS.length}+)</span>
+                <span className="sm:hidden">({MOUSE_BACKGROUNDS.length}+)</span>
               </button>
             </div>
 

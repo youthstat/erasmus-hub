@@ -17,8 +17,13 @@ import MediaLinkAdminPanel from '../components/admin/MediaLinkAdminPanel.jsx';
 import ErasmusAdminPanel from '../components/admin/ErasmusAdminPanel.jsx';
 import CrocodileAdminPanel from '../components/admin/CrocodileAdminPanel.jsx';
 import AnnouncementsAdminPanel from '../components/admin/AnnouncementsAdminPanel.jsx';
+import DailyVotingAdminPanel from '../components/admin/DailyVotingAdminPanel.jsx';
 import LeaderboardTable from '../components/leaderboard/LeaderboardTable.jsx';
 import { useApp } from '../context/AppContext.jsx';
+import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
+import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
+import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
+import { HUB_STICKERS } from '../assets/stickers/index.js';
 
 export default function AdminPage() {
   const {
@@ -33,7 +38,9 @@ export default function AdminPage() {
     openHelpCount,
     pendingPasswordResetCount,
     pendingReflectionCount,
-    announcements,
+    allAnnouncements,
+    dailyVotes,
+    dailySuggestions,
     syncDemoAccounts,
   } = useApp();
 
@@ -67,11 +74,20 @@ export default function AdminPage() {
     {
       group: 'Submissions, Points & Management',
       items: [
-        { id: 'announcements', label: '📢 Message All Participants', badge: announcements.length, cls: 'bg-[#FFE200] text-ink', node: <AnnouncementsAdminPanel /> },
-        { id: 'activity', label: 'Submissions & All Activity', badge: totalPending, cls: 'bg-sun text-ink', node: <ActivityCenterPanel /> },
-        { id: 'points', label: 'Batch & Manual Points', cls: 'bg-neon text-ink', node: <ManualPoints /> },
+        { id: 'announcements', icon: CUSTOM_STICKERS.announceMegaphone, label: 'Message All Participants', badge: allAnnouncements.length, cls: 'bg-[#FFE200] text-ink', node: <AnnouncementsAdminPanel /> },
+        {
+          id: 'daily-voting',
+          icon: CUSTOM_STICKERS.dailyVoting,
+          label: 'Daily Voting & Results',
+          badge: (dailySuggestions || []).filter((s) => s.status === 'pending').length || dailyVotes.length,
+          cls: 'bg-[#CBE6FF] text-ink',
+          node: <DailyVotingAdminPanel />,
+        },
+        { id: 'activity', icon: CUSTOM_STICKERS.badgeCheck, label: 'Submissions & All Activity', badge: totalPending, cls: 'bg-sun text-ink', node: <ActivityCenterPanel /> },
+        { id: 'points', icon: CUSTOM_STICKERS.awardStar, label: 'Batch & Manual Points', cls: 'bg-neon text-ink', node: <ManualPoints /> },
         {
           id: 'missions',
+          icon: ERASMUS_STICKERS.coin,
           label: 'Missions',
           badge: allMissions.length,
           cls: 'bg-[#FFE200] text-ink',
@@ -84,25 +100,25 @@ export default function AdminPage() {
             </div>
           ),
         },
-        { id: 'leaderboard', label: 'Participants & Leaderboard', badge: users.length, cls: 'bg-white text-ink', node: <LeaderboardTable /> },
-        { id: 'media', label: 'Photo & Video Link', cls: 'bg-[#00E676] text-ink', node: <MediaLinkAdminPanel /> },
-        { id: 'help', label: 'Ask the Team & Contacts', badge: openHelpCount, cls: 'bg-hot text-white', node: <HelpAdminPanel /> },
-        { id: 'home', label: 'Home Screen', cls: 'bg-[#B89CFF] text-ink', node: <HomeControlPanel /> },
+        { id: 'leaderboard', icon: MOUSE_STICKERS.mousePodium, label: 'Participants & Leaderboard', badge: users.length, cls: 'bg-white text-ink', node: <LeaderboardTable /> },
+        { id: 'media', icon: ERASMUS_STICKERS.camera, label: 'Photo & Video Link', cls: 'bg-[#00E676] text-ink', node: <MediaLinkAdminPanel /> },
+        { id: 'help', icon: ERASMUS_STICKERS.lifebuoy, label: 'Ask the Team & Contacts', badge: openHelpCount, cls: 'bg-hot text-white', node: <HelpAdminPanel /> },
+        { id: 'home', icon: CUSTOM_STICKERS.navHome, label: 'Home Screen', cls: 'bg-[#B89CFF] text-ink', node: <HomeControlPanel /> },
       ],
     },
     {
       group: 'Games & Activities (open window)',
       items: [
-        { id: 'sf', label: 'Secret Friend', cls: 'bg-neon text-ink', node: <GamesAdminPanel mode="sf" /> },
-        { id: 'kg', label: 'Killer Game', cls: 'bg-hot text-white', node: <GamesAdminPanel mode="kg" /> },
-        { id: 'oscar', label: 'Oscar Night', cls: 'bg-ink text-white', node: <OscarAdminPanel /> },
-        { id: 'punishment', label: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
-        { id: 'game2048', label: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
-        { id: 'heists', label: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
-        { id: 'reflection', label: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel /> },
-        { id: 'crocodile', label: 'Crocodile Phrases', cls: 'bg-[#00E676] text-ink', node: <CrocodileAdminPanel /> },
-        { id: 'erasmus', label: 'Erasmus+ Claims', cls: 'bg-[#FFE200] text-ink', node: <ErasmusAdminPanel /> },
-        { id: 'gossips', label: 'Gossips & Board', cls: 'bg-[#FF6E2D] text-ink', node: <GossipsPanel /> },
+        { id: 'sf', icon: MOUSE_STICKERS.mouseGift, label: 'Secret Friend', cls: 'bg-neon text-ink', node: <GamesAdminPanel mode="sf" /> },
+        { id: 'kg', icon: MOUSE_STICKERS.mouseSkull, label: 'Killer Game', cls: 'bg-hot text-white', node: <GamesAdminPanel mode="kg" /> },
+        { id: 'oscar', icon: MOUSE_STICKERS.mouseOscar, label: 'Oscar Night', cls: 'bg-ink text-white', node: <OscarAdminPanel /> },
+        { id: 'punishment', icon: MOUSE_STICKERS.mouseViolator, label: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
+        { id: 'game2048', icon: ERASMUS_STICKERS.cheese, label: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
+        { id: 'heists', icon: MOUSE_STICKERS.mouseThief, label: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
+        { id: 'reflection', icon: ERASMUS_STICKERS.campfire, label: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel /> },
+        { id: 'crocodile', icon: HUB_STICKERS.crocodileMascot, label: 'Crocodile Phrases', cls: 'bg-[#00E676] text-ink', node: <CrocodileAdminPanel /> },
+        { id: 'erasmus', icon: HUB_STICKERS.erasmusBadge, label: 'Erasmus+ Claims', cls: 'bg-[#FFE200] text-ink', node: <ErasmusAdminPanel /> },
+        { id: 'gossips', icon: MOUSE_STICKERS.mouseMegaphone, label: 'Gossips & Board', cls: 'bg-[#FF6E2D] text-ink', node: <GossipsPanel /> },
       ],
     },
   ];
@@ -134,13 +150,15 @@ export default function AdminPage() {
           <span className="tag bg-sun">{users.length} participants</span>
           <span className="tag bg-neon">{allMissions.length} missions</span>
           {totalPending > 0 && <span className="tag bg-hot text-white">{totalPending} waiting</span>}
-          <button type="button" className="tag bg-sun text-ink cursor-pointer" onClick={() => openWindow('announcements')}>
-            📢 Message everyone
+          <button type="button" className="tag bg-sun text-ink cursor-pointer inline-flex items-center gap-1" onClick={() => openWindow('announcements')}>
+            <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <span className="hidden sm:inline">Message everyone</span>
           </button>
-          <button type="button" className="tag bg-[#B89CFF] text-ink" onClick={handleSyncDemo}>
-            🐭 Sync Demo Accounts
+          <button type="button" className="tag bg-[#B89CFF] text-ink inline-flex items-center gap-1 cursor-pointer" onClick={handleSyncDemo}>
+            <img src={MOUSE_STICKERS.mouseCool} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <span className="hidden sm:inline">Sync Demo</span>
           </button>
-          <button type="button" className="tag bg-hot text-white" onClick={logoutAdmin}>Exit admin</button>
+          <button type="button" className="tag bg-hot text-white cursor-pointer" onClick={logoutAdmin}>Exit admin</button>
         </div>
       </div>
 
@@ -162,21 +180,29 @@ export default function AdminPage() {
             >
               ← All windows
             </button>
-            <div className="flex flex-wrap gap-1.5 min-w-0">
+            <div className="flex flex-wrap gap-2.5 min-w-0">
               {allItems.map((item) => {
                 const isActive = item.id === current.id;
+                const isUrgent = ['activity', 'help', 'heists', 'reflection'].includes(item.id);
+                const badgeCls = isUrgent && !item.cls.includes('bg-hot') && !item.cls.includes('bg-[#FF4B72]')
+                  ? 'bg-hot text-white'
+                  : isUrgent
+                    ? 'bg-sun text-ink'
+                    : 'bg-white text-ink';
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => openWindow(item.id)}
-                    className={`border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase flex items-center gap-1.5 transition cursor-pointer ${
+                    className={`relative border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase flex items-center gap-1.5 transition cursor-pointer ${
                       isActive ? `${item.cls} shadow-b2 ring-2 ring-ink ring-offset-1` : 'bg-paper text-ink hover:bg-sun/35'
                     }`}
                   >
                     <span>{item.label}</span>
                     {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="tag bg-white text-ink !text-[10px] !px-1 !py-0">{item.badge}</span>
+                      <span className={`absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full border-2 border-ink font-mono text-[9px] font-extrabold inline-flex items-center justify-center leading-none shadow-[1px_1px_0_#111] pointer-events-none ${badgeCls}`}>
+                        {item.badge > 99 ? '99+' : item.badge}
+                      </span>
                     )}
                   </button>
                 );
@@ -234,20 +260,40 @@ export default function AdminPage() {
               <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-bold uppercase">
                 {section.group}
               </div>
-              <div className="p-4 sm:p-5 bg-paper grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                {section.items.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => openWindow(item.id)}
-                    className={`border-[3px] border-ink rounded-2xl px-4 py-4 shadow-b4 hover:-translate-y-0.5 hover:shadow-b6 active:translate-y-0 active:shadow-b2 transition-all flex items-center justify-between gap-2 text-left cursor-pointer ${item.cls}`}
-                  >
-                    <span className="font-extrabold uppercase text-sm sm:text-base leading-tight">{item.label}</span>
-                    {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className="tag bg-white text-ink !text-[11px] shrink-0">{item.badge}</span>
-                    )}
-                  </button>
-                ))}
+              <div className="p-3 sm:p-5 bg-paper grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                {section.items.map((item) => {
+                  const isUrgent = ['activity', 'help', 'heists', 'reflection'].includes(item.id);
+                  const badgeCls = isUrgent && !item.cls.includes('bg-hot') && !item.cls.includes('bg-[#FF4B72]')
+                    ? 'bg-hot text-white'
+                    : isUrgent
+                      ? 'bg-sun text-ink'
+                      : 'bg-white text-ink';
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => openWindow(item.id)}
+                      className={`relative border-[3px] border-ink rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5 shadow-b4 hover:-translate-y-0.5 hover:shadow-b6 active:translate-y-0 active:shadow-b2 transition-all flex items-center justify-start gap-2 text-left cursor-pointer ${item.cls}`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {item.icon && (
+                          <img
+                            src={item.icon}
+                            alt=""
+                            className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 drop-shadow-[0_1px_0_rgba(17,17,17,0.2)]"
+                            draggable={false}
+                          />
+                        )}
+                        <span className="font-extrabold uppercase text-xs sm:text-sm leading-tight break-words">{item.label}</span>
+                      </div>
+                      {typeof item.badge === 'number' && item.badge > 0 && (
+                        <span className={`absolute -top-2 -right-2 min-w-[24px] h-[24px] px-1.5 rounded-full border-[2.5px] border-ink font-mono text-[11px] font-extrabold inline-flex items-center justify-center leading-none shadow-b2 pointer-events-none ${badgeCls}`}>
+                          {item.badge > 99 ? '99+' : item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </section>
           ))}

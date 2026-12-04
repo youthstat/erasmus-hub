@@ -24,45 +24,41 @@ export function AnimatedMouse({ frames = ['idle'], speed = 950, className = 'w-2
 }
 
 // Маленькі блоки для сторінок правил (у стилі сайту)
-export const Step = ({ n, tag, title, children, cls = 'bg-sun' }) => (
-  <div className="border-[3px] border-ink rounded-2xl shadow-b4 bg-white overflow-hidden flex flex-col">
-    <div className={`${cls} border-b-[3px] border-ink px-4 py-2 font-mono text-xs font-extrabold uppercase flex justify-between`}>
-      <span>Step {n}</span><span>{tag}</span>
+export const Step = ({ n, tag, title, children, cls = 'bg-sun', nextArrow = false }) => (
+  <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl sm:rounded-2xl shadow-b4 bg-white overflow-hidden flex flex-col">
+    <div className={`${cls} border-b-[2.5px] sm:border-b-[3px] border-ink px-2.5 sm:px-3.5 py-1.5 sm:py-2 font-mono text-[10px] sm:text-xs font-extrabold uppercase flex items-center justify-between gap-1`}>
+      <span className="truncate">Step {n}{nextArrow ? ' →' : ''}</span>
+      <span className="shrink-0">{tag}</span>
     </div>
-    <div className="p-4 flex flex-col gap-2">
-      <h3 className="text-xl font-extrabold uppercase leading-tight">{title}</h3>
-      {children}
+    <div className="p-3 sm:p-4 flex flex-col gap-1 sm:gap-1.5">
+      <h3 className="text-sm sm:text-lg font-extrabold uppercase leading-tight tracking-tight">{title}</h3>
+      <div className="text-xs sm:text-sm font-semibold leading-snug">{children}</div>
     </div>
   </div>
 );
 
 export const Card = ({ title, children, cls = 'bg-white' }) => (
-  <div className={`border-[3px] border-ink rounded-2xl shadow-b4 p-4 ${cls}`}>
-    <h4 className="font-mono text-xs font-extrabold uppercase mb-2">{title}</h4>
-    <div className="text-sm font-medium flex flex-col gap-1.5">{children}</div>
+  <div className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl sm:rounded-2xl shadow-b4 p-3 sm:p-4 ${cls}`}>
+    <h4 className="font-mono text-[11px] sm:text-xs font-extrabold uppercase mb-1 sm:mb-1.5 tracking-wide">{title}</h4>
+    <div className="text-xs sm:text-sm font-medium flex flex-col gap-1 sm:gap-1.5 leading-snug">{children}</div>
   </div>
 );
 
 export const List = ({ items, mark = '•' }) => (
-  <ul className="flex flex-col gap-1.5 text-sm font-medium">
-    {items.map((t, i) => <li key={i} className="flex gap-2"><span className="font-mono font-bold">{mark}</span><span>{t}</span></li>)}
+  <ul className="flex flex-col gap-1 sm:gap-1.5 text-xs sm:text-sm font-medium leading-snug">
+    {items.map((t, i) => <li key={i} className="flex gap-1.5 sm:gap-2"><span className="font-mono font-extrabold shrink-0">{mark}</span><span>{t}</span></li>)}
   </ul>
 );
 
 export const Banner = ({ title, children, cls = 'bg-sun', frames }) => (
-  <div className={`box shadow-b8 p-5 sm:p-6 md:p-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${cls}`}>
-    <div className="min-w-0 flex-1 w-full">
-      <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold uppercase leading-tight tracking-tight">{title}</h1>
-      {frames && frames.length > 0 && (
-        <div className="sm:hidden flex justify-center w-full my-3">
-          <AnimatedMouse frames={frames} className="w-24 h-24" />
-        </div>
-      )}
-      <p className="text-sm sm:text-lg mt-2 sm:mt-3 font-bold max-w-3xl">{children}</p>
+  <div className={`box shadow-b8 p-4 sm:p-6 md:p-7 flex flex-row items-center justify-between gap-3 sm:gap-4 ${cls}`}>
+    <div className="min-w-0 flex-1">
+      <h1 className="text-xl sm:text-3xl font-extrabold uppercase leading-tight tracking-tight">{title}</h1>
+      <p className="text-xs sm:text-sm mt-1 sm:mt-2 font-bold max-w-2xl leading-snug">{children}</p>
     </div>
     {frames && frames.length > 0 && (
-      <div className="hidden sm:block shrink-0">
-        <AnimatedMouse frames={frames} />
+      <div className="shrink-0">
+        <AnimatedMouse frames={frames} className="w-16 h-16 sm:w-24 sm:h-24" />
       </div>
     )}
   </div>

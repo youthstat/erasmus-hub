@@ -11,6 +11,8 @@ import { todayKey } from '../../firebase/punishment.js';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { SPRITES } from '../mascot/sprites.js';
 import { SITE_BRAND } from '../../config/settings.js';
+import { HUB_STICKERS } from '../../assets/stickers/index.js';
+import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
 import ModalShell from './ModalShell.jsx';
 
 const L = ({ t, children }) => <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">{t}{children}</label>;
@@ -122,7 +124,7 @@ function ForgotPasswordForm({ onBack, next }) {
           <p className="text-sm text-[#4b4731]">
             Enter the email (or name) you registered with. We will send a password-reset link from <b>{SITE_BRAND.teamSignature}</b>.
           </p>
-          <L t="Email or name *">
+          <L t="Email or name">
             <input
               className="input"
               required
@@ -205,7 +207,7 @@ function ForgotPasswordForm({ onBack, next }) {
           <div className="border-2 border-ink rounded-xl bg-neon/40 px-3 py-2 font-mono text-xs font-bold">
             ✓ Organizer unlocked password change for {targetUser?.name}! Enter your new password below.
           </div>
-          <L t="New password (min 6 characters) *">
+          <L t="New password (min 6 characters)">
             <input
               className="input"
               type="password"
@@ -216,7 +218,7 @@ function ForgotPasswordForm({ onBack, next }) {
               onChange={(e) => setPw(e.target.value)}
             />
           </L>
-          <L t="Repeat new password *">
+          <L t="Repeat new password">
             <input
               className="input"
               type="password"
@@ -348,7 +350,7 @@ function AuthForm({ next }) {
       {tab === 'register' ? (
         <>
           <div className="flex flex-col gap-1">
-            <span className="font-mono text-xs font-bold uppercase">Your name (pick from list or type new) *</span>
+            <span className="font-mono text-xs font-bold uppercase">Your name (pick from list or type new)</span>
             <div className="relative">
               <input
                 className="input pr-16"
@@ -438,7 +440,7 @@ function AuthForm({ next }) {
             )}
           </div>
 
-          <L t="Your email (for sign in & password reset) *">
+          <L t="Your email">
             <input
               className="input"
               type="email"
@@ -449,7 +451,7 @@ function AuthForm({ next }) {
               onChange={(e) => { setEmail(e.target.value); setMsg(''); }}
             />
           </L>
-          <L t="Country *">
+          <L t="Country">
             <input
               className="input"
               required
@@ -459,7 +461,7 @@ function AuthForm({ next }) {
               onChange={(e) => { setCountry(e.target.value); setMsg(''); }}
             />
           </L>
-          <L t="Create password (min 6 characters) *">
+          <L t="Create password (min 6 characters)">
             <input
               className="input"
               type="password"
@@ -470,7 +472,7 @@ function AuthForm({ next }) {
               onChange={(e) => { setPw(e.target.value); setMsg(''); }}
             />
           </L>
-          <L t="Repeat password *">
+          <L t="Repeat password">
             <input
               className="input"
               type="password"
@@ -484,7 +486,7 @@ function AuthForm({ next }) {
         </>
       ) : (
         <>
-          <L t="Email or name *">
+          <L t="Email or name">
             <input
               className="input"
               required
@@ -494,7 +496,7 @@ function AuthForm({ next }) {
               onChange={(e) => { setIdentifier(e.target.value); setMsg(''); }}
             />
           </L>
-          <L t="Password *">
+          <L t="Password">
             <input
               className="input"
               type="password"
@@ -527,7 +529,7 @@ function AuthForm({ next }) {
 }
 
 function Account() {
-  const { profile, rank, wallet2048, users, myHistory, reflectionConfig, reflectionLogs, logoutAccount, closeModal } = useApp();
+  const { profile, isAdmin, rank, wallet2048, users, myHistory, reflectionConfig, reflectionLogs, logoutAccount, closeModal } = useApp();
   const { myTeam, nameOf } = useOscar();
   const myReflectionTeam = (reflectionConfig?.teams || []).find((t) => Array.isArray(t.memberIds) && t.memberIds.includes(profile.id));
   const today = todayKey();
@@ -542,23 +544,14 @@ function Account() {
             <MouseAvatar user={profile} size="w-16 h-16 sm:w-20 sm:h-20" />
           </Link>
           <div className="min-w-0">
-            <div className="text-xl sm:text-2xl md:text-3xl font-extrabold uppercase break-words">{profile.name}<RattieBadge event={profile.lastRattieEvent} /></div>
-            <div className="font-mono text-sm text-mute">{countryOf(profile) || '—'}</div>
+            <div className="text-lg sm:text-2xl font-extrabold uppercase break-words">{profile.name}<RattieBadge event={profile.lastRattieEvent} /></div>
+            <div className="font-mono text-xs sm:text-sm text-mute">{countryOf(profile) || '—'}</div>
             {profile.email && <div className="font-mono text-xs text-mute truncate">{profile.email}</div>}
-            <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              {!profile.isDemo && (
-                <span className={`tag !text-[10px] ${profile.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
-                  {profile.fromProject === false ? 'NOT IN PROJECT' : 'FROM PROJECT'}
-                </span>
-              )}
-              <Link
-                to="/mouse-avatar"
-                onClick={closeModal}
-                className="btn bg-[#FDB5D0] text-ink !px-3 !py-1 text-[11px] inline-flex"
-              >
-                🐭 Customize mouse →
-              </Link>
-            </div>
+            {isAdmin && !profile.isDemo && (
+              <span className={`tag !text-[10px] mt-1 inline-block ${profile.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
+                {profile.fromProject === false ? 'NOT IN PROJECT' : 'FROM PROJECT'}
+              </span>
+            )}
           </div>
         </div>
         <div className="text-right">
@@ -566,6 +559,25 @@ function Account() {
           <div className="font-mono text-xs font-bold text-mute">Rank #{rank} of {users.length}</div>
           <div className="font-mono text-[11px] font-bold text-mute mt-0.5">{wallet2048.toLocaleString('en-US')} Coins</div>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <Link
+          to="/mouse-avatar"
+          onClick={closeModal}
+          className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-3 !py-2 text-xs inline-flex items-center justify-center gap-2"
+        >
+          <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+          <span>Customize mouse</span>
+        </Link>
+        <Link
+          to="/reflection?tab=diary"
+          onClick={closeModal}
+          className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-3 !py-2 text-xs inline-flex items-center justify-center gap-2"
+        >
+          <img src={CUSTOM_STICKERS.secScroll} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+          <span>Personal Self-Reflection</span>
+        </Link>
       </div>
       {myReflectionTeam && (
         <div className="border-[3px] border-ink rounded-xl overflow-hidden">
@@ -617,9 +629,9 @@ function Account() {
           {myHistory.length === 0 && <li className="px-4 py-3 font-mono text-sm text-mute">No points yet. Complete a mission!</li>}
         </ul>
       </div>
-      <div className="flex justify-between gap-3 pt-3 border-t-2 border-ink">
-        <button className="btn bg-white" onClick={closeModal}>Close</button>
-        <button className="btn bg-hot text-white" onClick={logoutAccount}>Log out</button>
+      <div className="flex justify-between gap-2.5 pt-3 border-t-2 border-ink">
+        <button className="btn bg-white !px-3 !py-1.5 text-xs" onClick={closeModal}>Close</button>
+        <button className="btn bg-hot text-white !px-3 !py-1.5 text-xs" onClick={logoutAccount}>Log out</button>
       </div>
     </div>
   );

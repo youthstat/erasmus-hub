@@ -1,13 +1,9 @@
-import { Link } from 'react-router-dom';
-import { ERASMUS_BGS, ERASMUS_PROPS, ERASMUS_SPRITES, ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
+import { ERASMUS_BGS, ERASMUS_PROPS, ERASMUS_SPRITES } from '../../assets/erasmus/index.js';
 import { JOURNEY_STOPS, getRatingLevel } from '../../data/erasmusGames.js';
 import { MAX_STOP_ATTEMPTS } from '../../firebase/erasmus.js';
 
 export default function JourneyMap({
   progress,
-  profile,
-  wallet2048 = 0,
-  onSignIn,
   onOpenStop,
   onOpenEssentials,
   onOpenResults,
@@ -21,10 +17,10 @@ export default function JourneyMap({
   const rating = getRatingLevel(totalEarned);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5 sm:gap-6">
       {/* Journey Summary + 9-Color Competence Cheese Progress Bar */}
       <div className="box shadow-b8 overflow-hidden bg-white">
-        <div className="bg-ink text-white px-5 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-4 border-b-[3px] border-ink">
+        <div className="bg-ink text-white px-4 py-3.5 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-4 border-b-[3px] border-ink">
           <div className="flex items-center gap-4 min-w-0">
             <img
               src={ERASMUS_BGS.journeyMap}
@@ -33,7 +29,7 @@ export default function JourneyMap({
               draggable={false}
             />
             <div className="min-w-0">
-              <div className="font-mono text-xs font-extrabold uppercase text-sun">
+              <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-sun">
                 9 Stops · Auto Hub Rating Points · Max {MAX_STOP_ATTEMPTS} Tries per Stop
               </div>
               <h2 className="text-xl sm:text-3xl font-extrabold uppercase leading-tight mt-0.5">
@@ -41,19 +37,13 @@ export default function JourneyMap({
               </h2>
             </div>
           </div>
-          <img
-            src={ERASMUS_SPRITES.pattyReading}
-            alt="Pretty Patty with backpack"
-            draggable={false}
-            className="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0"
-          />
         </div>
 
         <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 bg-paper">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <img src={ERASMUS_PROPS.cheese} alt="Cheese meter" className="w-10 h-10 object-contain shrink-0" draggable={false} />
-            <div className="flex-1 min-w-[200px]">
-              <div className="flex items-center justify-between font-mono text-xs font-extrabold uppercase mb-1.5">
+            <img src={ERASMUS_PROPS.cheese} alt="Cheese meter" className="w-9 h-9 sm:w-10 sm:h-10 object-contain shrink-0" draggable={false} />
+            <div className="flex-1 min-w-[180px]">
+              <div className="flex items-center justify-between font-mono text-[11px] sm:text-xs font-extrabold uppercase mb-1.5">
                 <span>Cheese Progress · {completedCount}/9 stops started</span>
                 <span className="tabular-nums">{totalEarned} / 100 PTS</span>
               </div>
@@ -79,50 +69,18 @@ export default function JourneyMap({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" onClick={onOpenEssentials} className="btn bg-white text-ink text-xs">
+            <button type="button" onClick={onOpenEssentials} className="btn bg-white text-ink !px-3 !py-1.5 text-[11px] sm:text-xs">
               Handbook &amp; Links
             </button>
-            <button type="button" onClick={onOpenResults} className="btn bg-sun text-ink text-xs">
+            <button type="button" onClick={onOpenResults} className="btn bg-sun text-ink !px-3 !py-1.5 text-[11px] sm:text-xs">
               Youthpass Radar ({rating.title})
             </button>
           </div>
         </div>
       </div>
 
-      {/* Live Automatic Rating & Outfit Coins Info Strip */}
-      <div className="border-[3px] border-ink rounded-2xl p-4 sm:p-5 shadow-b6 bg-neon/30 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start sm:items-center gap-3 min-w-0">
-          <img
-            src={ERASMUS_STICKERS.coin}
-            alt=""
-            draggable={false}
-            className="w-11 h-11 object-contain shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="font-mono text-xs font-extrabold uppercase text-cobalt">
-              Live Hub Rating + Extra Questions &amp; Outfit Coins
-            </div>
-            <p className="font-bold text-xs sm:text-sm text-ink">
-              Block points add automatically to your Hub Rating &amp; Erasmus+ score (0–100, max {MAX_STOP_ATTEMPTS} tries/block). On Stop 5’s map, each right Question answer awards <b>+5 Extra Hub PTS</b> (main leaderboard only — not Erasmus+ Challenge score!) + <b>+500 Outfit Coins</b>, and Missions award <b>+500 Outfit Coins</b>!
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {profile ? (
-            <Link to="/mouse-avatar" className="btn bg-[#B89CFF] text-ink text-xs">
-              Wardrobe ({wallet2048.toLocaleString('en-US')} Coins) →
-            </Link>
-          ) : (
-            <button type="button" onClick={onSignIn} className="btn bg-ink text-sun text-xs">
-              Sign in to Save Score
-            </button>
-          )}
-        </div>
-      </div>
-
       {/* 9-Stop Interactive Map Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
         {JOURNEY_STOPS.map((stop) => {
           const entry = games[stop.id];
           const best = Number(entry?.best) || 0;

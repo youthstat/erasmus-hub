@@ -29,16 +29,19 @@ export default function MissionsSection() {
     <>
       <section className="box shadow-b8 overflow-hidden">
         <div className="bg-[#FFE200] border-b-[3px] border-ink px-4 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2">
-              <img src={ERASMUS_STICKERS.coin} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2.5">
+              <span className="relative inline-flex shrink-0">
+                <img src={ERASMUS_STICKERS.coin} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain" draggable={false} />
+                <span
+                  aria-label={`${isParticipant ? openCount : missions.length} missions available`}
+                  className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-[2px] border-ink font-mono text-[10px] font-extrabold leading-none flex items-center justify-center shadow-[1px_1px_0_#111]"
+                >
+                  {isParticipant ? openCount : missions.length}
+                </span>
+              </span>
               <span>Missions</span>
             </h2>
-            <span className="tag bg-hot text-white shadow-b2 !text-[10px] sm:!text-[11px]">
-              {isParticipant && openCount !== missions.length
-                ? `${openCount} LEFT · ${missions.length} TOTAL`
-                : `${missions.length} AVAILABLE`}
-            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -66,9 +69,11 @@ export default function MissionsSection() {
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
-                className="btn bg-white text-ink !px-3 !py-1.5 text-[11px] sm:text-xs"
+                aria-label="See all missions"
+                className="btn bg-white text-ink !px-2.5 sm:!px-3 !py-1.5 text-[11px] sm:text-xs"
               >
-                View all ({sorted.length}) →
+                <span className="sm:hidden">All →</span>
+                <span className="hidden sm:inline">View all →</span>
               </button>
             )}
             {isAdmin && (

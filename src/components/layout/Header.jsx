@@ -5,6 +5,7 @@ import MouseAvatar from '../ui/MouseAvatar.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatScore } from '../../utils/format.js';
 import { ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
+import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
 
 function normalizeExternalUrl(raw) {
   const s = String(raw || '').trim();
@@ -17,13 +18,21 @@ const UploadCamera = () => (
 );
 
 const MsgIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-  </svg>
+  <img src={CUSTOM_STICKERS.navChat} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
 );
 
 export default function Header({ back }) {
-  const { isAdmin, profile, openAccount, openBroadcast, homeHidden, hubSettings, unreadSfMessages } = useApp();
+  const {
+    isAdmin,
+    profile,
+    openAccount,
+    openBroadcast,
+    openNotifications,
+    totalNotificationCount,
+    homeHidden,
+    hubSettings,
+    unreadSfMessages,
+  } = useApp();
   const [mediaNotice, setMediaNotice] = useState(false);
   const [msgOpen, setMsgOpen] = useState(false);
   const msgWrapRef = useRef(null);
@@ -85,11 +94,11 @@ export default function Header({ back }) {
         onClick={() => setMsgOpen((v) => !v)}
         aria-label={`${unread.length} unread message${unread.length === 1 ? '' : 's'}`}
         title="Unread messages"
-        className="btn !px-2 !py-1.5 h-9 sm:h-10 bg-sun text-ink relative shrink-0"
+        className={`${iconChipCls} bg-sun text-ink relative`}
       >
         <MsgIcon />
-        <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none">
-          {unread.length}
+        <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none shadow-[1px_1px_0_#111] pointer-events-none">
+          {unread.length > 99 ? '99+' : unread.length}
         </span>
       </button>
 
@@ -111,8 +120,8 @@ export default function Header({ back }) {
                 className="w-full text-left px-3.5 py-2.5 bg-white hover:bg-sun/25 transition-colors flex flex-col gap-1 cursor-pointer"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-extrabold uppercase text-ink flex items-center gap-1">
-                    <span aria-hidden="true">{m.icon}</span>
+                  <span className="font-mono text-[11px] font-extrabold uppercase text-ink flex items-center gap-1.5">
+                    <img src={CUSTOM_STICKERS.navChat} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
                     <span>{m.from}</span>
                   </span>
                   <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt shrink-0">Open chat →</span>
@@ -124,6 +133,21 @@ export default function Header({ back }) {
         </div>
       )}
     </div>
+  ) : null;
+
+  const topNotificationButton = totalNotificationCount > 0 ? (
+    <button
+      type="button"
+      onClick={openNotifications}
+      aria-label={`${totalNotificationCount} new notification${totalNotificationCount === 1 ? '' : 's'}`}
+      title="Notifications"
+      className={`${iconChipCls} bg-white text-ink relative`}
+    >
+      <img src={CUSTOM_STICKERS.notifStartingSoon} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+      <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none shadow-[1px_1px_0_#111] pointer-events-none">
+        {totalNotificationCount > 99 ? '99+' : totalNotificationCount}
+      </span>
+    </button>
   ) : null;
 
   const profileButton = profile ? (
@@ -179,6 +203,7 @@ export default function Header({ back }) {
             </Link>
           )}
           {mediaButton}
+          {topNotificationButton}
           {messageButton}
           {profileButton}
         </div>

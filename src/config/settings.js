@@ -3,6 +3,7 @@
    (паролі, контакти, посилання, розклад сесій, правила, тексти, бали). Після змін: збережіть і задеплойте.
    ===================================================================================================== */
 import { HUB_STICKERS } from '../assets/stickers/index.js';
+import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 
 /* ---------- Паролі та посилання ---------- */
 export const ADMIN_PASSWORD = '1234';                           // пароль адміністратора
@@ -111,7 +112,7 @@ export const MOUSERUN_DAILY_CAP = 30;          // максимум балів н
 
 export const HOME_SECTIONS = [
   { id: 'missions', title: 'Missions', kind: 'block' },
-  { id: 'ranking', title: 'Ranking (list of participants)', kind: 'block' },
+  { id: 'ranking', title: 'Leaderboard (list of participants)', kind: 'block' },
   { id: 'schedule', title: 'Schedule & timeline', kind: 'card' },
   { id: 'secret-friend', title: 'Secret friend', kind: 'card' },
   { id: 'killer-game', title: 'Killer game', kind: 'card' },
@@ -123,6 +124,7 @@ export const HOME_SECTIONS = [
   { id: 'reflection', title: 'Daily reflection', kind: 'card' },
   { id: 'crocodile', title: 'Crocodile (charades game)', kind: 'card' },
   { id: 'erasmus-plus', title: 'Erasmus+ (competence games)', kind: 'card' },
+  { id: 'daily-voting', title: 'Daily voting (anonymous awards)', kind: 'card' },
 ];
 
 /* ---------- Secret friend chat ---------- */
@@ -134,10 +136,10 @@ export const SF_ANSWER_MAX = 300;
 /* ---------- Killer game: історія вбивства ---------- */
 export const KILL_STORY_MAX = 300;
 export const KILL_MOODS = [
-  { id: 'easy', label: '😎 Easy peasy' },
-  { id: 'tricky', label: '🤔 Tricky' },
-  { id: 'hard', label: '😰 Super hard' },
-  { id: 'funny', label: '😂 Hilarious' },
+  { id: 'easy', label: 'Easy peasy', sticker: MOUSE_STICKERS.mouseHeadCool },
+  { id: 'tricky', label: 'Tricky', sticker: MOUSE_STICKERS.mouseHeadThink },
+  { id: 'hard', label: 'Super hard', sticker: MOUSE_STICKERS.mouseHeadSweat },
+  { id: 'funny', label: 'Hilarious', sticker: MOUSE_STICKERS.mouseHeadLaugh },
 ];
 
 /* ---------- Secret friend: profile (all fields optional, photo optional) ---------- */

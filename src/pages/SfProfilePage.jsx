@@ -8,6 +8,8 @@ import { useApp } from '../context/AppContext.jsx';
 import { useGame } from '../hooks/useGame.js';
 import { isJoined, saveSfProfile } from '../firebase/games.js';
 import { SF_PROFILE_FIELDS, SF_PROFILE_BONUS, SF_PROFILE_MAX } from '../config/settings.js';
+import { HUB_STICKERS } from '../assets/stickers/index.js';
+import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 
 // My own page for my secret friend: saving a filled-in profile automatically gives +50 points once.
 export default function SfProfilePage() {
@@ -44,11 +46,11 @@ export default function SfProfilePage() {
         {profile && !isJoined(me) && <div className="box p-6 flex flex-col gap-3 items-start"><p className="font-medium">Join the Secret friend game first — then you can fill in your profile.</p><Link to="/secret-friend" className="btn bg-neon">← Secret friend page</Link></div>}
         {profile && isJoined(me) && (
           <>
-            <div className={`border-[3px] border-ink rounded-xl shadow-b6 p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4 ${got ? 'bg-neon' : 'bg-sun'}`}>
+            <div className={`border-[3px] border-ink rounded-xl shadow-b6 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 ${got ? 'bg-neon' : 'bg-sun'}`}>
               <div>
                 <div className="font-mono text-xs font-bold uppercase">{got ? 'Profile saved' : 'Bonus'}</div>
-                <h1 className="text-2xl sm:text-4xl font-extrabold uppercase leading-tight">{got ? `✓ You got +${SF_PROFILE_BONUS} points` : `Fill in your profile — get +${SF_PROFILE_BONUS} points`}</h1>
-                <p className="font-bold mt-1 max-w-2xl">
+                <h1 className="text-xl sm:text-3xl font-extrabold uppercase leading-tight">{got ? `✓ You got +${SF_PROFILE_BONUS} points` : `Fill in your profile — get +${SF_PROFILE_BONUS} points`}</h1>
+                <p className="text-xs sm:text-sm font-bold mt-1 max-w-2xl">
                   {got
                     ? 'Thank you! Your secret friend can now surprise you the right way. You can still edit everything.'
                     : `Fill in your profile and press “Save profile” — you automatically get +${SF_PROFILE_BONUS} points once!`}
@@ -60,23 +62,38 @@ export default function SfProfilePage() {
               <div className="lg:col-span-7 flex flex-col gap-6">
                 <Win title="DOSSIER-CREATOR // MY-WISHLIST.TXT" right={<span className="tag bg-neon text-ink">VISIBLE ONLY TO YOUR SECRET FRIEND</span>}>
                   <div className="p-4 sm:p-6 bg-paper flex flex-col gap-5">
-                    <div className="border-[3px] border-ink rounded-xl shadow-b6 bg-sun p-4 flex flex-wrap items-center gap-5">
+                    <div className="border-[3px] border-ink rounded-xl shadow-b6 bg-sun p-3.5 sm:p-4 flex flex-wrap items-center gap-4">
                       <Link to="/mouse-avatar" title="Customize my mouse" className="shrink-0 block hover:scale-105 transition-transform">
                         <Avatar user={profile} photoSprite={profile?.photoSprite} name={profile.name} />
                       </Link>
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-2xl sm:text-4xl font-extrabold uppercase leading-none break-words">{profile.name}</h2>
-                        {countryOfId(profile.id) && <div className="font-mono text-sm font-bold mt-1">from {countryOfId(profile.id)}</div>}
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <Link to="/mouse-avatar" className="btn bg-[#FDB5D0] text-ink !px-3 !py-1.5 text-xs">
-                            🐭 Change mouse look →
+                        <h2 className="text-xl sm:text-2xl font-extrabold uppercase leading-none break-words">{profile.name}</h2>
+                        {countryOfId(profile.id) && <div className="font-mono text-xs sm:text-sm font-bold mt-1">from {countryOfId(profile.id)}</div>}
+                        <div className="mt-2.5 flex flex-wrap gap-2">
+                          <Link
+                            to="/mouse-avatar"
+                            title="Change mouse look"
+                            aria-label="Change mouse look"
+                            className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-2.5 !py-1.5 text-[11px] sm:text-xs inline-flex items-center gap-1.5"
+                          >
+                            <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" draggable={false} />
+                            <span>Customize mouse →</span>
+                          </Link>
+                          <Link
+                            to="/reflection?tab=diary"
+                            title="Personal Self-Reflection"
+                            aria-label="Personal Self-Reflection"
+                            className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-2.5 !py-1.5 text-[11px] sm:text-xs inline-flex items-center gap-1.5"
+                          >
+                            <img src={CUSTOM_STICKERS.secScroll} alt="" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" draggable={false} />
+                            <span>Personal Self-Reflection →</span>
                           </Link>
                         </div>
                       </div>
                     </div>
 
                     {SF_PROFILE_FIELDS.map((f, i) => (
-                      <div key={f.id} className={`border-[3px] border-ink rounded-xl shadow-b4 p-4 flex flex-col gap-2 ${f.danger ? 'bg-hot/15' : 'bg-white'}`}>
+                      <div key={f.id} className={`border-[3px] border-ink rounded-xl shadow-b4 p-3.5 sm:p-4 flex flex-col gap-2 ${f.danger ? 'bg-hot/15' : 'bg-white'}`}>
                         <label className="font-mono text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2" htmlFor={`sf-${f.id}`}>
                           <span>{String(i + 1).padStart(2, '0')} // {f.icon} {f.title}</span>
                         </label>
@@ -87,9 +104,9 @@ export default function SfProfilePage() {
 
                     {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
                     {ok && <p className="border-[3px] border-ink rounded-xl bg-neon px-4 py-3 font-bold shadow-b4">{ok}</p>}
-                    <div className="flex flex-wrap items-center gap-3">
-                      <button className="btn bg-sun disabled:opacity-50" disabled={busy} onClick={save}>{busy ? '…' : '💾 Save profile'}</button>
-                      <Link to="/secret-friend" className="btn bg-white">← Back</Link>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button className="btn bg-sun !px-3.5 !py-1.5 text-xs sm:text-sm disabled:opacity-50" disabled={busy} onClick={save}>{busy ? '…' : 'Save profile'}</button>
+                      <Link to="/secret-friend" className="btn bg-white !px-3.5 !py-1.5 text-xs sm:text-sm">← Back</Link>
                     </div>
                   </div>
                 </Win>

@@ -4,13 +4,13 @@ import GamePanel from '../components/games/GamePanel.jsx';
 import KillerBoard from '../components/games/KillerBoard.jsx';
 import { Step, Card, List, Banner } from '../components/games/RulesBits.jsx';
 import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
-import { CROCODILE_STICKERS } from '../assets/crocodile/index.js';
+import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 
 export default function KillerGamePage() {
   return (
     <>
       <Marquee className="bg-hot text-white" items={['KILLER GAME PROTOCOL', 'TRACK · STAY COVERT · PASS CONTRACT', 'LAST SURVIVOR WINS THE CUP']} />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-6">
         <Header back />
         <Banner title="Killer game" cls="bg-hot text-white" frames={['mafia1', 'mafia2', 'mafia3', 'mafia4']}>
           A social stealth game that runs through the whole project. Everyone has one victim and one object. Make your victim willingly touch the object — zero violence, pure charisma.
@@ -19,28 +19,28 @@ export default function KillerGamePage() {
         <GamePanel game="kg" />
         <KillerBoard />
 
-        <section className="flex flex-col gap-4">
-          <h2 className="text-2xl font-extrabold uppercase flex items-center gap-2.5">
-            <img src={ERASMUS_STICKERS.magnifier} alt="" className="w-7 h-7 object-contain shrink-0" draggable={false} />
+        <section className="flex flex-col gap-2.5 sm:gap-3">
+          <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2">
+            <img src={MOUSE_STICKERS.mouseSkull} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
             <span>How it works — 4 steps</span>
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Step n="01" tag="Join" title="Sign in + object" cls="bg-sun">
-              <p className="text-sm font-medium">Sign in to your account — your name is used automatically. The only thing you write is one safe everyday object (pen, fork, apple, badge). Then press “Join the Killer game”.</p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            <Step n="01" tag="Join" title="Sign in + object" cls="bg-sun" nextArrow>
+              <p>Sign in to your account — your name is used automatically. The only thing you write is one safe everyday object (pen, fork, apple, badge). Then press “Join the Killer game”.</p>
             </Step>
-            <Step n="02" tag="Draw" title="Victim + weapon" cls="bg-neon">
-              <p className="text-sm font-medium">Press “Show me my victim and object”. You see the name and country of your victim and the object to use. Names and objects are shuffled; your own object is allowed, your own name never.</p>
+            <Step n="02" tag="Draw" title="Victim + weapon" cls="bg-neon" nextArrow>
+              <p>Press “Show me my victim and object”. You see the name and country of your victim and the object to use. Names and objects are shuffled; your own object is allowed, your own name never.</p>
             </Step>
-            <Step n="03" tag="Attack" title="The touch" cls="bg-cobalt text-white">
-              <p className="text-sm font-medium">The victim must willingly touch or hold the item. Use any friendly pretext: “Could you hold my notebook for a second?”. Throwing or forcing is forbidden.</p>
+            <Step n="03" tag="Attack" title="The touch" cls="bg-cobalt text-white" nextArrow>
+              <p>The victim must willingly touch or hold the item. Use any friendly pretext: “Could you hold my notebook for a second?”. Throwing or forcing is forbidden.</p>
             </Step>
             <Step n="04" tag="Chain" title="Inheritance" cls="bg-hot text-white">
-              <p className="text-sm font-medium">The eliminated player admits it and posts in the camp chat who got them (and with what). The killer presses “I killed my victim”, tells in a few words how it went (the hardest or the funniest moment) — or presses “Keep it secret” — and confirms. The victim is crossed out on the board and shown “You have been killed”, and the killer inherits their contract: the next victim and item appear on the killer’s screen.</p>
+              <p>The eliminated player admits it and posts in the camp chat who got them (and with what). The killer presses “I killed my victim”, tells in a few words how it went (the hardest or the funniest moment) — or presses “Keep it secret” — and confirms. The victim is crossed out on the board and shown “You have been killed”, and the killer inherits their contract: the next victim and item appear on the killer’s screen.</p>
             </Step>
           </div>
         </section>
 
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <section className="grid grid-cols-2 gap-2.5 sm:gap-4">
           <Card title="✕ Strictly forbidden — disqualification" cls="bg-hot/20">
             <List mark="✕" items={[
               'No physical force: no throwing, trapping or forcing items into hands.',
@@ -59,16 +59,16 @@ export default function KillerGamePage() {
           </Card>
         </section>
 
-        <section className="box shadow-b8 p-6 bg-sun flex items-center justify-between gap-4">
+        <section className="box shadow-b8 p-5 bg-sun flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-2xl font-extrabold uppercase flex items-center gap-2">
-              <img src={CROCODILE_STICKERS.trophy} alt="" className="w-7 h-7 object-contain shrink-0" draggable={false} />
+            <h2 className="text-lg sm:text-xl font-extrabold uppercase flex items-center gap-2">
+              <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
               <span>Grand prize</span>
             </h2>
-            <p className="mt-2 font-bold">The last surviving agent becomes MASTER KILLER: the cup, an official merch box and +500 points on the leaderboard.</p>
-            <p className="mt-2 text-sm font-medium">Never show your victim and item to anyone. If you reveal your weapon, your victim will never touch it!</p>
+            <p className="mt-1.5 text-sm sm:text-base font-bold">The last surviving agent becomes MASTER KILLER: the cup, an official merch box and +500 points on the leaderboard.</p>
+            <p className="mt-1.5 text-xs sm:text-sm font-medium">Never show your victim and item to anyone. If you reveal your weapon, your victim will never touch it!</p>
           </div>
-          <img src={ERASMUS_STICKERS.folderLock} alt="" className="hidden sm:block w-16 h-16 object-contain shrink-0" draggable={false} />
+          <img src={ERASMUS_STICKERS.folderLock} alt="" className="hidden sm:block w-14 h-14 object-contain shrink-0" draggable={false} />
         </section>
       </div>
       <Marquee className="bg-ink text-white" items={['TOP SECRET', 'CLASSIFIED SEC-OPS', 'FUNDED BY ERASMUS+']} />

@@ -17,6 +17,7 @@ import SfBuddyPage from './pages/SfBuddyPage.jsx';
 import SfProfilePage from './pages/SfProfilePage.jsx';
 import ErasmusPlusPage from './pages/ErasmusPlusPage.jsx';
 import CrocodilePage from './pages/CrocodilePage.jsx';
+import DailyVotingPage from './pages/DailyVotingPage.jsx';
 import Footer from './components/layout/Footer.jsx';
 import CopyrightPage from './pages/CopyrightPage.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
@@ -236,6 +237,7 @@ export default function App() {
           <Route path="/gossips" element={<Gate id="gossips"><GossipBoardPage /></Gate>} />
           <Route path="/crocodile" element={<Gate id="crocodile"><CrocodilePage /></Gate>} />
           <Route path="/erasmus-plus" element={<Gate id="erasmus-plus"><ErasmusPlusPage /></Gate>} />
+          <Route path="/daily-voting" element={<Gate id="daily-voting"><DailyVotingPage /></Gate>} />
         </Routes>
       </main>
       <Footer />

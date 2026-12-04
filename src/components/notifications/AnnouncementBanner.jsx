@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext.jsx';
-import { ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
+import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
+import NotificationTemplateCard from './NotificationTemplateCard.jsx';
 
 function playSoftChime() {
   try {
@@ -27,12 +29,14 @@ function playSoftChime() {
 
 export default function AnnouncementBanner() {
   const {
+    profile,
     liveAnnouncementAlert,
     dismissLiveAnnouncementAlert,
     markOneAnnouncementRead,
     openNotifications,
     wheelPrefs,
   } = useApp();
+  const navigate = useNavigate();
 
   const popupsEnabled = wheelPrefs?.livePopups !== false;
 
@@ -44,61 +48,80 @@ export default function AnnouncementBanner() {
 
   if (!liveAnnouncementAlert || !popupsEnabled) return null;
 
+  const isWinner = Boolean(
+    profile?.id &&
+    Array.isArray(liveAnnouncementAlert.winnerUserIds) &&
+    liveAnnouncementAlert.winnerUserIds.includes(profile.id),
+  );
+
   const isUrgent = liveAnnouncementAlert.type === 'urgent';
-  const isCeleb = liveAnnouncementAlert.type === 'celebration';
-  const boxCls = isUrgent ? 'bg-hot text-white' : isCeleb ? 'bg-neon text-ink' : 'bg-[#FFE200] text-ink';
+  const isCeleb = liveAnnouncementAlert.type === 'celebration' || isWinner;
+  const boxCls = isWinner
+    ? 'bg-gradient-to-br from-[#FFE200] via-[#FFF6B8] to-[#D6FF6B] text-ink'
+    : isUrgent
+      ? 'bg-hot text-white'
+      : isCeleb
+        ? 'bg-neon text-ink'
+        : 'bg-[#FFE200] text-ink';
 
   return (
-    <div className="fixed top-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-50 mascot-pop">
-      <div className={`border-[3px] border-ink rounded-2xl shadow-b8 p-3.5 sm:p-4 flex items-start gap-3 ${boxCls}`}>
-        <div className="w-10 h-10 rounded-xl border-2 border-ink bg-white flex items-center justify-center shrink-0">
-          <img src={ERASMUS_STICKERS.megaphone} alt="" className="w-6 h-6 object-contain" draggable={false} />
+    <div className="fixed top-2 inset-x-0 px-3 flex justify-center z-50 pointer-events-none">
+      <div className={`pointer-events-auto w-full max-w-[330px] sm:max-w-sm border-[2.5px] border-ink rounded-xl shadow-b4 p-2.5 flex flex-col gap-1.5 mascot-pop ${boxCls}`}>
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1 min-w-0">
+            {isWinner && (
+              <img src={CUSTOM_STICKERS.partyPopper} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            )}
+            <span className="font-mono text-[9px] font-extrabold uppercase tracking-wide opacity-90 truncate">
+              {isWinner ? 'You won in Daily Voting!' : 'Organizer Alert'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              markOneAnnouncementRead(liveAnnouncementAlert.id);
+              dismissLiveAnnouncementAlert();
+            }}
+            aria-label="Dismiss announcement"
+            className="w-5 h-5 border-2 border-ink rounded bg-white text-ink font-black text-[10px] leading-none flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            ✕
+          </button>
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="font-mono text-[10px] font-extrabold uppercase opacity-90">
-            📢 Message from organizers
-          </div>
-          <div className="font-extrabold text-sm sm:text-base uppercase leading-tight mt-0.5 break-words">
-            {liveAnnouncementAlert.title}
-          </div>
-          <p className="text-xs sm:text-sm font-medium mt-1 whitespace-pre-line break-words">
-            {liveAnnouncementAlert.message}
-          </p>
-          <div className="flex flex-wrap gap-2 mt-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                markOneAnnouncementRead(liveAnnouncementAlert.id);
-                dismissLiveAnnouncementAlert();
-                openNotifications();
-              }}
-              className="btn bg-ink text-white !px-3 !py-1 text-[11px]"
-            >
-              Open notifications →
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                markOneAnnouncementRead(liveAnnouncementAlert.id);
-                dismissLiveAnnouncementAlert();
-              }}
-              className="btn bg-white text-ink !px-3 !py-1 text-[11px]"
-            >
-              Got it ✓
-            </button>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
+
+        <NotificationTemplateCard
+          item={liveAnnouncementAlert}
+          compact
+          onOpenResults={liveAnnouncementAlert.kind === 'daily_voting_results' ? () => {
             markOneAnnouncementRead(liveAnnouncementAlert.id);
             dismissLiveAnnouncementAlert();
-          }}
-          aria-label="Dismiss announcement"
-          className="w-7 h-7 border-2 border-ink rounded-lg bg-white text-ink font-black text-xs flex items-center justify-center shrink-0 cursor-pointer"
-        >
-          ✕
-        </button>
+            navigate('/daily-voting');
+          } : null}
+        />
+
+        <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              markOneAnnouncementRead(liveAnnouncementAlert.id);
+              dismissLiveAnnouncementAlert();
+              openNotifications();
+            }}
+            className="btn bg-ink text-white !px-2 !py-0.5 text-[9px]"
+          >
+            Open alerts →
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              markOneAnnouncementRead(liveAnnouncementAlert.id);
+              dismissLiveAnnouncementAlert();
+            }}
+            className="btn bg-white text-ink !px-2 !py-0.5 text-[9px]"
+          >
+            Got it
+          </button>
+        </div>
       </div>
     </div>
   );

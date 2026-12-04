@@ -7,6 +7,7 @@ import { useApp } from '../context/AppContext.jsx';
 import { subscribePunishments, subscribeWrittenToday, writePunishment, drawPunishment } from '../firebase/punishment.js';
 import { PUNISHMENT_COST, PUNISHMENT_REWARD, PUNISHMENT_MAX_LENGTH, PUNISHMENT_MIN_LENGTH, PUNISHMENT_DAILY_LIMIT } from '../config/settings.js';
 import { ERASMUS_PROPS } from '../assets/erasmus/index.js';
+import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 
 // The unfolded paper with the punishment (like the last frame of the storyboard)
 function Note({ text }) {
@@ -102,29 +103,29 @@ export default function PunishmentPage() {
   return (
     <>
       <Marquee className="bg-hot text-white" items={['PUNISHMENT BOX', 'WRITE · THROW · DRAW', `EVERY DRAW COSTS ${PUNISHMENT_COST} POINTS`]} />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-8">
+      <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 flex flex-col gap-6">
         <Header back />
         <Banner title="Punishment box" cls="bg-[#FF94B8] text-ink" frames={['guilty1', 'guilty2', 'guilty3', 'guilty4']}>
           Write a punishment on a paper and throw it into the box. Dare to press the box — and you will pull out a paper written by somebody else.
         </Banner>
 
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-          <div className="border-[3px] border-ink rounded-xl shadow-b4 bg-neon p-4"><div className="font-mono text-[11px] sm:text-xs font-bold uppercase">Write one</div><div className="text-2xl sm:text-3xl font-extrabold">+{PUNISHMENT_REWARD} {PUNISHMENT_REWARD === 1 ? 'PT' : 'PTS'}</div><div className="font-mono text-[11px] sm:text-xs">for every punishment you throw in · max {PUNISHMENT_DAILY_LIMIT} a day</div></div>
-          <div className="border-[3px] border-ink rounded-xl shadow-b4 bg-hot text-white p-4"><div className="font-mono text-[11px] sm:text-xs font-bold uppercase">Draw one</div><div className="text-2xl sm:text-3xl font-extrabold">−{PUNISHMENT_COST} PTS</div><div className="font-mono text-[11px] sm:text-xs">for every paper you take out</div></div>
-          <div className="border-[3px] border-ink rounded-xl shadow-b4 bg-white p-4"><div className="font-mono text-[11px] sm:text-xs font-bold uppercase">Anonymous</div><div className="text-2xl sm:text-3xl font-extrabold">Nobody knows</div><div className="font-mono text-[11px] sm:text-xs">who wrote which paper</div></div>
+        <section className="grid grid-cols-3 gap-2 sm:gap-4">
+          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-neon p-2.5 sm:p-4"><div className="font-mono text-[9px] sm:text-xs font-bold uppercase">Write one</div><div className="text-sm sm:text-2xl font-extrabold my-0.5">+{PUNISHMENT_REWARD} {PUNISHMENT_REWARD === 1 ? 'PT' : 'PTS'}</div><div className="font-mono text-[9px] sm:text-xs leading-tight">max {PUNISHMENT_DAILY_LIMIT}/day</div></div>
+          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-hot text-white p-2.5 sm:p-4"><div className="font-mono text-[9px] sm:text-xs font-bold uppercase">Draw one</div><div className="text-sm sm:text-2xl font-extrabold my-0.5">−{PUNISHMENT_COST} PTS</div><div className="font-mono text-[9px] sm:text-xs leading-tight">per paper</div></div>
+          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-white p-2.5 sm:p-4"><div className="font-mono text-[9px] sm:text-xs font-bold uppercase">Anonymous</div><div className="text-sm sm:text-2xl font-extrabold my-0.5">Secret</div><div className="font-mono text-[9px] sm:text-xs leading-tight">hidden author</div></div>
         </section>
 
         {!profile && (
-          <div className="box p-6 flex flex-col gap-3 items-start">
-            <p className="font-medium">Sign in to write punishments and to draw them — your rating is changed automatically.</p>
-            <button className="btn bg-neon" onClick={() => openAccount(null)}>Sign in / Register</button>
+          <div className="box p-4 sm:p-6 flex flex-col gap-3 items-start">
+            <p className="text-sm font-medium">Sign in to write punishments and to draw them — your rating is changed automatically.</p>
+            <button className="btn bg-neon !px-3.5 !py-1.5 text-xs sm:text-sm" onClick={() => openAccount(null)}>Sign in / Register</button>
           </div>
         )}
 
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
           {/* write */}
           <form onSubmit={write} className="flex flex-col gap-3">
-            <h2 className="text-xl sm:text-2xl font-extrabold uppercase">1 · Write a punishment</h2>
+            <h2 className="text-lg sm:text-xl font-extrabold uppercase">1 · Write a punishment</h2>
             <div className={`relative bg-[#fbf8f1] border-[3px] border-ink rounded-md shadow-b6 p-4 -rotate-1 origin-center ${fold ? 'note-fold' : ''}`}>
               <div className="absolute inset-2 border-2 border-ink/30 rounded-sm pointer-events-none" />
               <textarea className="relative w-full bg-transparent font-extrabold uppercase text-sm sm:text-lg leading-snug resize-none focus:outline-none placeholder:text-ink/30 p-2 sm:p-3"
@@ -133,22 +134,25 @@ export default function PunishmentPage() {
                 onChange={(e) => { setText(e.target.value); setMsg(''); setOkMsg(''); }} />
               <div className="relative text-right font-mono text-[11px] text-mute px-3">{text.length} / {PUNISHMENT_MAX_LENGTH}</div>
             </div>
-            <p className="text-sm font-medium">Keep it funny and kind: something that can be done right here, in front of everybody. No humiliation, nothing dangerous.</p>
+            <p className="text-xs sm:text-sm font-medium">Keep it funny and kind: something that can be done right here, in front of everybody. No humiliation, nothing dangerous.</p>
             {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
             {okMsg && <p className="border-[3px] border-ink rounded-xl bg-neon px-4 py-3 font-bold shadow-b4">✓ {okMsg}</p>}
-            <button type="submit" disabled={busy || !profile || !text.trim() || today >= PUNISHMENT_DAILY_LIMIT} className="btn bg-neon self-start disabled:opacity-50">📝 Fold &amp; throw into the box (+{PUNISHMENT_REWARD})</button>
+            <button type="submit" disabled={busy || !profile || !text.trim() || today >= PUNISHMENT_DAILY_LIMIT} className="btn bg-neon !px-3.5 !py-1.5 text-xs sm:text-sm self-start disabled:opacity-50 inline-flex items-center gap-2">
+              <img src={CUSTOM_STICKERS.badgeEnvelope} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+              <span>Fold &amp; throw into the box (+{PUNISHMENT_REWARD})</span>
+            </button>
             {profile && <p className="font-mono text-xs font-bold">Written today: {Math.min(today, PUNISHMENT_DAILY_LIMIT)} of {PUNISHMENT_DAILY_LIMIT}{today >= PUNISHMENT_DAILY_LIMIT ? ' — the limit is reached, come back tomorrow' : ''} · in total: {mine}</p>}
           </form>
 
           {/* box */}
           <div className="flex flex-col gap-3 items-stretch">
-            <h2 className="text-xl sm:text-2xl font-extrabold uppercase">2 · Draw a punishment</h2>
+            <h2 className="text-lg sm:text-xl font-extrabold uppercase">2 · Draw a punishment</h2>
             <div key={thud} className={thud ? 'pb-thud' : ''}>
               <PunishmentBoxArt lid={lid} flight={flight} flightKey={flightKey} pulse={pulse} onClick={askDraw} disabled={busy} />
             </div>
             <div className="text-center font-mono text-sm font-bold">{inBox} {inBox === 1 ? 'paper' : 'papers'} in the box</div>
-            <button className="btn bg-hot text-white self-center disabled:opacity-50" disabled={busy || (!!profile && !inBox)} onClick={askDraw}>
-              <img src={ERASMUS_PROPS.dice} alt="" className="w-5 h-5 object-contain" draggable={false} />
+            <button className="btn bg-hot text-white !px-3.5 !py-1.5 text-xs sm:text-sm self-center disabled:opacity-50" disabled={busy || (!!profile && !inBox)} onClick={askDraw}>
+              <img src={ERASMUS_PROPS.dice} alt="" className="w-4 h-4 sm:w-5 sm:h-5 object-contain" draggable={false} />
               <span>Get a punishment (−{PUNISHMENT_COST} PTS)</span>
             </button>
             <p className="text-center text-xs text-mute font-mono">You can also press the box itself.</p>
@@ -160,9 +164,9 @@ export default function PunishmentPage() {
           <section ref={noteRef} className="flex flex-col gap-4 items-center">
             <div className="font-mono text-xs font-bold uppercase text-hot">Your punishment</div>
             <Note text={note.text} />
-            <div className="flex flex-wrap justify-center gap-3">
-              <button className="btn bg-white" disabled={busy} onClick={() => closeNote()}>Close the paper</button>
-              <button className="btn bg-hot text-white" disabled={busy} onClick={() => closeNote(() => setWarn(true))}>Take another (−{PUNISHMENT_COST} PTS)</button>
+            <div className="flex flex-wrap justify-center gap-2.5">
+              <button className="btn bg-white !px-3.5 !py-1.5 text-xs sm:text-sm" disabled={busy} onClick={() => closeNote()}>Close the paper</button>
+              <button className="btn bg-hot text-white !px-3.5 !py-1.5 text-xs sm:text-sm" disabled={busy} onClick={() => closeNote(() => setWarn(true))}>Take another (−{PUNISHMENT_COST} PTS)</button>
             </div>
           </section>
         )}
@@ -187,9 +191,9 @@ export default function PunishmentPage() {
             <p className="text-2xl sm:text-4xl font-extrabold uppercase mt-3">−{PUNISHMENT_COST} points</p>
             <p className="mt-3 text-sm sm:text-lg font-bold">Taking a punishment takes {PUNISHMENT_COST} points from your rating. You pay even if you do not like the paper. This cannot be undone.</p>
             <p className="mt-2 font-mono text-sm font-bold">Your rating: {score} → {score - PUNISHMENT_COST} PTS</p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button className="btn bg-white text-ink" onClick={() => setWarn(false)}>Cancel</button>
-              <button className="btn bg-ink text-white" onClick={confirmDraw}>I understand — take it (−{PUNISHMENT_COST})</button>
+            <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+              <button className="btn bg-white text-ink !px-3.5 !py-1.5 text-xs sm:text-sm" onClick={() => setWarn(false)}>Cancel</button>
+              <button className="btn bg-ink text-white !px-3.5 !py-1.5 text-xs sm:text-sm" onClick={confirmDraw}>I understand — take it (−{PUNISHMENT_COST})</button>
             </div>
           </div>
         </div>

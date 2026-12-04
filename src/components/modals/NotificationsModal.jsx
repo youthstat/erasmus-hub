@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ModalShell from './ModalShell.jsx';
 import { useApp } from '../../context/AppContext.jsx';
-import { ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
-import { HUB_STICKERS } from '../../assets/stickers/index.js';
+import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
+import { MOUSE_STICKERS } from '../../assets/mouse_stickers/index.js';
 import { WheelGearIcon } from '../ui/WheelIcons.jsx';
+import NotificationTemplateCard from '../notifications/NotificationTemplateCard.jsx';
 
 const fmtTime = (ts) => {
   const d = ts?.toDate?.();
@@ -13,11 +14,13 @@ const fmtTime = (ts) => {
 
 export default function NotificationsModal() {
   const {
+    profile,
     isAdmin,
     announcements,
     unreadAnnouncements,
     unreadSfMessages,
     myNotices,
+    dailyResults,
     dismissNotice,
     markAnnouncementsRead,
     openBroadcast,
@@ -27,11 +30,16 @@ export default function NotificationsModal() {
   } = useApp();
   const navigate = useNavigate();
 
+  const [tab, setTab] = useState('all'); // 'all' | 'secret' | 'organizers'
   const [notifPerm, setNotifPerm] = useState(() => (
     typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported'
   ));
 
   const unreadIds = new Set(unreadAnnouncements.map((a) => a.id));
+
+  const myWins = profile?.id
+    ? (dailyResults || []).filter((r) => Array.isArray(r.winnerUserIds) && r.winnerUserIds.includes(profile.id))
+    : [];
 
   useEffect(() => {
     if (unreadAnnouncements.length > 0) {
@@ -53,60 +61,145 @@ export default function NotificationsModal() {
     }
   };
 
+  const secretCount = unreadSfMessages.length + myNotices.length;
+  const orgCount = announcements.length;
+  const totalCount = secretCount + orgCount;
+
+  const showSecret = tab === 'all' || tab === 'secret';
+  const showOrg = tab === 'all' || tab === 'organizers';
+
   return (
-    <ModalShell title="Notifications & Messages" onClose={closeModal} maxW="max-w-xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink">
-        <div className="flex items-center gap-2">
-          <img src={HUB_STICKERS.iconAlarm} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-          <span className="font-mono text-xs font-extrabold uppercase text-ink">
-            All alerts ({announcements.length + unreadSfMessages.length + myNotices.length})
+    <ModalShell title="Notifications" onClose={closeModal} maxW="max-w-sm sm:max-w-md">
+      {/* Compact top actions */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b-2 border-ink">
+        <div className="flex items-center gap-1.5">
+          <img src={CUSTOM_STICKERS.notifStartingSoon} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+          <span className="font-mono text-[11px] font-extrabold uppercase text-ink">
+            Alerts ({totalCount})
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {notifPerm === 'default' && (
             <button
               type="button"
               onClick={requestPushPerm}
-              className="tag bg-white text-ink hover:bg-sun cursor-pointer"
+              className="tag bg-white text-ink hover:bg-sun !text-[10px] cursor-pointer"
             >
-              🔔 Enable device alerts
+              Push on
             </button>
           )}
           {unreadAnnouncements.length > 0 && (
             <button
               type="button"
               onClick={markAnnouncementsRead}
-              className="tag bg-neon text-ink cursor-pointer"
+              className="tag bg-neon text-ink !text-[10px] cursor-pointer"
             >
-              ✓ Mark read
+              Mark read
             </button>
           )}
           <button
             type="button"
             onClick={openWheelSettings}
-            className="tag bg-white text-ink hover:bg-sun cursor-pointer inline-flex items-center gap-1"
+            className="tag bg-white text-ink hover:bg-sun !text-[10px] cursor-pointer inline-flex items-center gap-1"
+            title="Wheel & alert settings"
           >
-            <WheelGearIcon className="w-3.5 h-3.5" />
-            <span>Settings</span>
+            <WheelGearIcon className="w-3 h-3" />
+            <span className="hidden sm:inline">Settings</span>
           </button>
           {isAdmin && (
             <button
               type="button"
               onClick={openBroadcast}
-              className="btn bg-sun text-ink !px-3 !py-1.5 text-xs"
+              className="btn bg-sun text-ink !px-2.5 !py-1 text-[10px] inline-flex items-center gap-1"
             >
-              📢 Send message to all
+              <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-3.5 h-3.5 object-contain" draggable={false} />
+              <span>Send</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Section 1: Secret Friend & Personal Rattie Notices */}
-      {(unreadSfMessages.length > 0 || myNotices.length > 0) && (
-        <div className="flex flex-col gap-2.5">
-          <h3 className="font-mono text-xs font-extrabold uppercase text-cobalt">
-            Personal messages &amp; surprises
-          </h3>
+      {/* Filter choices: Secret Friend vs Organizers */}
+      <div className="grid grid-cols-3 gap-1.5">
+        <button
+          type="button"
+          onClick={() => setTab('all')}
+          className={`border-2 border-ink rounded-lg px-2 py-1.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition text-center ${
+            tab === 'all' ? 'bg-ink text-sun shadow-b2' : 'bg-white text-ink hover:bg-paper'
+          }`}
+        >
+          All ({totalCount})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('secret')}
+          className={`border-2 border-ink rounded-lg px-2 py-1.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition flex items-center justify-center gap-1 ${
+            tab === 'secret' ? 'bg-neon text-ink shadow-b2' : 'bg-white text-ink hover:bg-paper'
+          }`}
+        >
+          <img src={MOUSE_STICKERS.mouseLoveNote} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+          <span className="truncate">Secret ({secretCount})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('organizers')}
+          className={`border-2 border-ink rounded-lg px-2 py-1.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition flex items-center justify-center gap-1 ${
+            tab === 'organizers' ? 'bg-sun text-ink shadow-b2' : 'bg-white text-ink hover:bg-paper'
+          }`}
+        >
+          <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+          <span className="truncate">Organizers ({orgCount})</span>
+        </button>
+      </div>
+
+      {/* Personalized Daily Voting Winner Celebration */}
+      {showOrg && myWins.length > 0 && (
+        <div className="border-2 border-ink rounded-xl bg-gradient-to-br from-[#FFE200] via-[#FFF8D2] to-[#C8FF4D] p-2.5 shadow-b2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <img src={CUSTOM_STICKERS.dailyWinner} alt="" className="w-9 h-9 object-contain shrink-0" draggable={false} />
+            <div className="min-w-0">
+              <div className="font-extrabold uppercase text-xs text-ink">
+                Daily Voting Winner!
+              </div>
+              <p className="text-[11px] font-medium text-ink/90 truncate">
+                {myWins.slice(0, 2).map((w) => {
+                  const wonCats = (w.categories || [])
+                    .filter((c) => (c.winners || []).some((u) => u.userId === profile.id))
+                    .map((c) => c.categoryTitle);
+                  return `${w.day}: ${wonCats.join(', ')}`;
+                }).join(' · ')}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => { closeModal(); navigate('/daily-voting'); }}
+            className="btn bg-ink text-sun !px-2.5 !py-1 text-[10px] shrink-0"
+          >
+            View →
+          </button>
+        </div>
+      )}
+
+      {/* Secret Friend & Personal Rattie Notices */}
+      {showSecret && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="font-mono text-[11px] font-extrabold uppercase text-cobalt flex items-center gap-1.5">
+              <img src={MOUSE_STICKERS.mouseLoveNote} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+              <span>Secret Friend &amp; Personal</span>
+            </h3>
+            {profile && (
+              <button
+                type="button"
+                onClick={() => { closeModal(); navigate('/secret-friend'); }}
+                className="font-mono text-[10px] font-bold text-cobalt underline cursor-pointer"
+              >
+                Open Secret Friend →
+              </button>
+            )}
+          </div>
+
           {unreadSfMessages.map((m) => (
             <button
               key={m.id}
@@ -115,103 +208,134 @@ export default function NotificationsModal() {
                 closeModal();
                 navigate(m.to);
               }}
-              className="w-full text-left border-[3px] border-ink rounded-xl p-3 bg-sun/25 hover:bg-sun/50 shadow-b2 flex items-start justify-between gap-3 cursor-pointer transition"
+              className="w-full text-left border-2 border-ink rounded-xl p-2.5 bg-sun/25 hover:bg-sun/50 shadow-b2 flex items-start justify-between gap-2 cursor-pointer transition"
             >
-              <div className="min-w-0 flex-1">
-                <div className="font-mono text-[11px] font-extrabold uppercase flex items-center gap-1.5">
-                  <span aria-hidden="true">{m.icon}</span>
-                  <span>{m.from}</span>
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <img src={MOUSE_STICKERS.mouseGift} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
+                <div className="min-w-0 flex-1">
+                  <div className="font-mono text-[10px] font-extrabold uppercase">{m.from}</div>
+                  <p className="text-xs font-medium mt-0.5 break-words">“{m.text}”</p>
                 </div>
-                <p className="text-sm font-medium mt-0.5 break-words">“{m.text}”</p>
               </div>
-              <span className="tag bg-white text-cobalt shrink-0">Open →</span>
+              <span className="tag bg-white text-cobalt !text-[9px] shrink-0">Chat →</span>
             </button>
           ))}
+
           {myNotices.map((n) => (
             <div
               key={n.id}
-              className={`border-[3px] border-ink rounded-xl p-3 shadow-b2 flex items-center justify-between gap-3 ${
+              className={`border-2 border-ink rounded-xl p-2.5 shadow-b2 flex items-center justify-between gap-2 ${
                 n.kind === 'gift' ? 'bg-neon/35 text-ink' : 'bg-hot/15 text-ink'
               }`}
             >
-              <div className="min-w-0 flex-1 text-sm">
-                <div className="font-extrabold uppercase">
-                  {n.kind === 'gift' ? `🎁 Secret gift +${n.amount} PTS` : `🕵️ Rattie heist −${n.amount} PTS`}
+              <div className="flex items-center gap-2 min-w-0 flex-1 text-xs">
+                <img
+                  src={n.kind === 'gift' ? MOUSE_STICKERS.mouseGift : MOUSE_STICKERS.mouseThief}
+                  alt=""
+                  className="w-6 h-6 object-contain shrink-0"
+                  draggable={false}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="font-extrabold uppercase">
+                    {n.kind === 'gift' ? `Secret gift +${n.amount} PTS` : `Rattie heist −${n.amount} PTS`}
+                  </div>
+                  {n.comment && <p className="text-[11px] mt-0.5 break-words">“{n.comment}”</p>}
                 </div>
-                {n.comment && <p className="text-xs mt-0.5 break-words">“{n.comment}”</p>}
               </div>
               <button
                 type="button"
                 onClick={() => dismissNotice(n.id)}
-                className="tag bg-white text-ink cursor-pointer shrink-0"
+                className="tag bg-white text-ink !text-[9px] cursor-pointer shrink-0"
               >
-                Dismiss
+                OK
               </button>
             </div>
           ))}
+
+          {secretCount === 0 && (
+            <div className="border-2 border-ink/40 rounded-xl bg-paper px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+              <span className="font-mono text-mute">No new Secret Friend messages.</span>
+              <button
+                type="button"
+                onClick={() => { closeModal(); navigate('/secret-friend'); }}
+                className="tag bg-neon text-ink !text-[10px] cursor-pointer shrink-0"
+              >
+                Go to chat →
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {/* Section 2: Admin Broadcasts to All Participants */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center gap-2">
-          <img src={ERASMUS_STICKERS.megaphone} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-          <h3 className="font-mono text-xs font-extrabold uppercase text-ink">
-            Messages from organizers
-          </h3>
-        </div>
+      {/* Organizer Announcements & Voting Results */}
+      {showOrg && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-1.5">
+            <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <h3 className="font-mono text-[11px] font-extrabold uppercase text-ink">
+              From organizers
+            </h3>
+          </div>
 
-        {announcements.length > 0 ? (
-          <div className="flex flex-col gap-2.5">
-            {announcements.map((a) => {
-              const isNew = unreadIds.has(a.id);
-              const hdrCls =
-                a.type === 'urgent'
-                  ? 'bg-hot text-white'
-                  : a.type === 'celebration'
-                    ? 'bg-neon text-ink'
-                    : 'bg-sun text-ink';
-              return (
-                <div key={a.id} className="border-[3px] border-ink rounded-xl overflow-hidden bg-white shadow-b4">
-                  <div className={`${hdrCls} border-b-2 border-ink px-3.5 py-2 flex items-center justify-between gap-2`}>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-xs font-extrabold uppercase truncate">{a.title}</span>
-                      {isNew && <span className="tag bg-white text-ink !text-[9px] shrink-0">NEW</span>}
+          {announcements.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              {announcements.map((a) => {
+                const isNew = unreadIds.has(a.id);
+                const hdrCls =
+                  a.type === 'urgent'
+                    ? 'bg-hot text-white'
+                    : a.type === 'celebration'
+                      ? 'bg-neon text-ink'
+                      : 'bg-sun text-ink';
+                return (
+                  <div key={a.id} className="border-2 border-ink rounded-xl overflow-hidden bg-white shadow-b2">
+                    <div className={`${hdrCls} border-b-2 border-ink px-2.5 py-1.5 flex items-center justify-between gap-1.5`}>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-[11px] font-extrabold uppercase truncate">{a.authorName || 'Organizers'}</span>
+                        {isNew && <span className="tag bg-white text-ink !text-[8px] !px-1 !py-0 shrink-0">NEW</span>}
+                        {a.targetType && a.targetType !== 'all' && (
+                          <span className="tag bg-white/90 text-ink !text-[8px] !px-1 !py-0 shrink-0">DIRECT</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-mono text-[9px] font-bold opacity-85">{fmtTime(a.createdAt)}</span>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => deleteAnnouncement(a.id)}
+                            aria-label="Delete message"
+                            className="tag bg-white text-ink !px-1 !py-0 !text-[9px] cursor-pointer"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono text-[10px] font-bold opacity-85">{fmtTime(a.createdAt)}</span>
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={() => deleteAnnouncement(a.id)}
-                          aria-label="Delete message"
-                          className="tag bg-white text-ink !px-1.5 !py-0 !text-[10px] cursor-pointer"
-                        >
-                          ✕
-                        </button>
-                      )}
+                    <div className="p-2.5 text-ink text-xs sm:text-sm">
+                      <NotificationTemplateCard
+                        item={a}
+                        compact
+                        onOpenResults={a.kind === 'daily_voting_results' ? () => {
+                          closeModal();
+                          navigate('/daily-voting');
+                        } : null}
+                      />
                     </div>
                   </div>
-                  <div className="p-3.5 text-sm leading-relaxed whitespace-pre-line break-words text-ink">
-                    {a.message}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="border-[3px] border-ink rounded-xl bg-paper p-5 text-center flex flex-col items-center gap-2">
-            <img src={ERASMUS_STICKERS.megaphone} alt="" className="w-10 h-10 object-contain opacity-80" draggable={false} />
-            <p className="font-bold text-sm">No organizer messages yet</p>
-            <p className="font-mono text-xs text-mute">
-              When an organizer posts an update for everyone, it will appear right here.
-            </p>
-          </div>
-        )}
-      </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="border-2 border-ink/40 rounded-xl bg-paper p-3 text-center flex flex-col items-center gap-1">
+              <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-8 h-8 object-contain opacity-85" draggable={false} />
+              <p className="font-bold text-xs">No organizer messages yet</p>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex justify-end pt-2 border-t-2 border-ink">
-        <button type="button" className="btn bg-white text-ink text-xs" onClick={closeModal}>
+        <button type="button" className="btn bg-white text-ink !py-1.5 !px-3 text-xs" onClick={closeModal}>
           Close
         </button>
       </div>

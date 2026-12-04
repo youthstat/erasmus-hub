@@ -10,6 +10,7 @@ import { SPRITES } from '../mascot/sprites.js';
 import { buildOrderedWheelCatalog } from '../../utils/wheelItems.js';
 import { todayKey } from '../../firebase/punishment.js';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
+import { computeDailyWindowState } from '../../utils/kyivTime.js';
 
 function normalizeExternalUrl(raw) {
   const s = String(raw || '').trim();
@@ -30,6 +31,8 @@ export default function BottomBar() {
     unreadSfMessages,
     reflectionConfig,
     reflectionLogs,
+    dailyVotingConfig,
+    myDailyVotes,
     wheelPrefs,
     openAccount,
     openMissions,
@@ -66,6 +69,26 @@ export default function BottomBar() {
     (!myTodayReflLog || reflectionLogStatus(myTodayReflLog) !== 'approved'),
   );
 
+  const dailyWin = useMemo(() => computeDailyWindowState(dailyVotingConfig), [dailyVotingConfig]);
+  const dailyVotingOpenVisible = Boolean(
+    dailyVotingConfig?.visibleToParticipants !== false &&
+    dailyWin.phase === 'open' &&
+    !homeHidden?.['daily-voting'],
+  );
+  const activeVotingCatCount = (dailyVotingConfig?.categories || []).filter((c) => c.active !== false).length;
+  const myTodayVotesCount = useMemo(() => {
+    if (!dailyVotingConfig?.campaignId) return 0;
+    return (myDailyVotes || []).filter(
+      (v) => v.campaignId === dailyVotingConfig.campaignId && v.day === dailyWin.kyiv.dateKey,
+    ).length;
+  }, [myDailyVotes, dailyVotingConfig?.campaignId, dailyWin.kyiv.dateKey]);
+  const dailyVotingNeedsAction = Boolean(
+    !isAdmin &&
+    dailyVotingOpenVisible &&
+    activeVotingCatCount > 0 &&
+    myTodayVotesCount < activeVotingCatCount,
+  );
+
   // Build user-filtered and task-prioritized items
   const items = useMemo(() => {
     const ordered = buildOrderedWheelCatalog({ isAdmin, homeReady, homeHidden, wheelPrefs });
@@ -73,6 +96,7 @@ export default function BottomBar() {
 
     const visible = ordered.filter((item) => {
       if (item.id === 'alerts') return wheelPrefs?.showAlertsButton !== false && !hiddenSet.has('alerts');
+      if (item.id === 'daily-voting' && dailyVotingNeedsAction) return true;
       return !hiddenSet.has(item.id);
     });
 
@@ -89,6 +113,8 @@ export default function BottomBar() {
         hasTask = totalNotificationCount > 0;
       } else if (item.id === 'reflection') {
         hasTask = reflectionNeedsAction;
+      } else if (item.id === 'daily-voting') {
+        hasTask = dailyVotingNeedsAction;
       } else if (item.id === 'secret-friend') {
         badge = unreadSfMessages.length;
         hasTask = unreadSfMessages.length > 0;
@@ -107,6 +133,7 @@ export default function BottomBar() {
     openMissionCount,
     totalNotificationCount,
     reflectionNeedsAction,
+    dailyVotingNeedsAction,
     unreadSfMessages.length,
   ]);
 

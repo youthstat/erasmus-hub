@@ -173,7 +173,7 @@ export default function ResetPasswordPage() {
               )}
 
               <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-                New password (min 6 characters) *
+                New password (min 6 characters)
                 <div className="relative">
                   <input
                     className="input pr-20"
@@ -196,7 +196,7 @@ export default function ResetPasswordPage() {
               </label>
 
               <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-                Confirm new password *
+                Confirm new password
                 <input
                   className="input"
                   type={showPw ? 'text' : 'password'}
@@ -260,7 +260,7 @@ export default function ResetPasswordPage() {
           {stage === 'request' && (
             <form onSubmit={handleRequestLink} className="flex flex-col gap-4 max-w-md mx-auto w-full">
               <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-                Your email or name *
+                Your email or name
                 <input
                   className="input"
                   required

@@ -173,7 +173,7 @@ export default function ActivityCenterPanel() {
   return (
     <div className="flex flex-col gap-5">
       {/* Tab switcher */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2.5">
         {TABS.map(([id, label]) => {
           const active = tab === id;
           let badge = null;
@@ -188,10 +188,14 @@ export default function ActivityCenterPanel() {
               type="button"
               key={id}
               onClick={() => setTab(id)}
-              className={`btn !px-3 !py-1.5 text-xs ${active ? 'bg-sun text-ink' : 'bg-white text-ink'}`}
+              className={`relative btn !px-3 !py-1.5 text-xs ${active ? 'bg-sun text-ink' : 'bg-white text-ink'}`}
             >
               <span>{label}</span>
-              {badge !== null && <span className="tag bg-hot text-white !text-[10px] !px-1.5 !py-0">{badge}</span>}
+              {badge !== null && (
+                <span className="absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[9px] font-extrabold inline-flex items-center justify-center leading-none shadow-[1px_1px_0_#111] pointer-events-none">
+                  {badge > 99 ? '99+' : badge}
+                </span>
+              )}
             </button>
           );
         })}

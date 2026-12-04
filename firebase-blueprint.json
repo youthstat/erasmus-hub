@@ -1,0 +1,114 @@
+{
+  "entities": {
+    "DailyVotingConfig": {
+      "title": "DailyVotingConfig",
+      "description": "Configuration and lifecycle state for Daily Voting (Europe/Kyiv)",
+      "type": "object",
+      "properties": {
+        "campaignId": { "type": "string" },
+        "title": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "active", "paused", "ended"] },
+        "visibleToParticipants": { "type": "boolean" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "daysCount": { "type": "integer" },
+        "inactiveWeekdays": { "type": "array" },
+        "inactiveDates": { "type": "array" },
+        "openTime": { "type": "string" },
+        "closeTime": { "type": "string" },
+        "resultsTime": { "type": "string" },
+        "rewardPoints": { "type": "integer" },
+        "timezone": { "type": "string" },
+        "categories": { "type": "array" }
+      }
+    },
+    "DailyVote": {
+      "title": "DailyVote",
+      "description": "Deterministic single ballot per (campaign, day, category, voter)",
+      "type": "object",
+      "properties": {
+        "campaignId": { "type": "string" },
+        "day": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "categoryTitle": { "type": "string" },
+        "voterId": { "type": "string" },
+        "voterName": { "type": "string" },
+        "candidateId": { "type": "string" },
+        "candidateName": { "type": "string" }
+      }
+    },
+    "DailyVotingResult": {
+      "title": "DailyVotingResult",
+      "description": "Immutable daily voting summary and winner list",
+      "type": "object",
+      "properties": {
+        "campaignId": { "type": "string" },
+        "day": { "type": "string" },
+        "status": { "type": "string" },
+        "rewardPoints": { "type": "integer" },
+        "categories": { "type": "array" },
+        "winnerUserIds": { "type": "array" }
+      }
+    },
+    "DailyVotingPayout": {
+      "title": "DailyVotingPayout",
+      "description": "Idempotent reward lock per winner per category per day",
+      "type": "object",
+      "properties": {
+        "campaignId": { "type": "string" },
+        "day": { "type": "string" },
+        "categoryId": { "type": "string" },
+        "winnerId": { "type": "string" },
+        "points": { "type": "integer" },
+        "source": { "type": "string" }
+      }
+    },
+    "DailyCategorySuggestion": {
+      "title": "DailyCategorySuggestion",
+      "description": "Participant-submitted category ideas",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "text": { "type": "string" },
+        "day": { "type": "string" },
+        "status": { "type": "string" }
+      }
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Templated, targeted, immediate or scheduled participant notification",
+      "type": "object",
+      "properties": {
+        "templateType": { "type": "string" },
+        "stickerKey": { "type": "string" },
+        "title": { "type": "string" },
+        "fields": { "type": "object" },
+        "message": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetUserIds": { "type": "array" },
+        "status": { "type": "string" }
+      }
+    },
+    "NotificationTemplate": {
+      "title": "NotificationTemplate",
+      "description": "Saved reusable organizer notification preset",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "templateType": { "type": "string" },
+        "title": { "type": "string" },
+        "fields": { "type": "object" }
+      }
+    }
+  },
+  "firestore": {
+    "/dailyVotingConfig/{docId}": { "schema": "DailyVotingConfig", "description": "Active voting campaign configuration" },
+    "/dailyVotes/{voteId}": { "schema": "DailyVote", "description": "Individual daily category votes" },
+    "/dailyVotingResults/{resultId}": { "schema": "DailyVotingResult", "description": "Published daily voting results" },
+    "/dailyVotingPayouts/{payoutId}": { "schema": "DailyVotingPayout", "description": "Point reward idempotency ledger" },
+    "/dailyCategorySuggestions/{suggId}": { "schema": "DailyCategorySuggestion", "description": "Participant category suggestions" },
+    "/announcements/{annId}": { "schema": "Announcement", "description": "Organizer notifications and results alerts" },
+    "/notificationTemplates/{tplId}": { "schema": "NotificationTemplate", "description": "Saved reusable notification presets" }
+  }
+}

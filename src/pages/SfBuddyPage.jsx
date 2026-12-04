@@ -36,12 +36,12 @@ export default function SfBuddyPage() {
             <div className="lg:col-span-7 flex flex-col gap-6">
               <Win title={`DOSSIER // ${name}.TXT`} right={<span className="tag bg-hot text-white">FOR YOUR EYES ONLY</span>}>
                 <div className="p-4 sm:p-6 bg-paper flex flex-col gap-6">
-                  <div className="border-[3px] border-ink rounded-xl shadow-b6 bg-sun p-4 sm:p-6 flex flex-wrap items-center gap-5">
+                  <div className="border-[3px] border-ink rounded-xl shadow-b6 bg-sun p-4 sm:p-5 flex flex-wrap items-center gap-4">
                     <Avatar user={wardUser} photo={wp.photo} photoSprite={wp.photoSprite || wardUser?.photoSprite} name={name} />
                     <div className="min-w-0">
                       <span className="tag bg-ink text-white">YOU ARE THEIR SECRET FRIEND</span>
-                      <h1 className="text-3xl sm:text-5xl font-extrabold uppercase leading-none break-words mt-2">{name}</h1>
-                      {countryOfId(me.targetId) && <div className="font-mono text-sm font-bold mt-2">from {countryOfId(me.targetId)}</div>}
+                      <h1 className="text-xl sm:text-3xl font-extrabold uppercase leading-none break-words mt-2">{name}</h1>
+                      {countryOfId(me.targetId) && <div className="font-mono text-xs sm:text-sm font-bold mt-1.5">from {countryOfId(me.targetId)}</div>}
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-2 font-mono text-xs font-bold uppercase">

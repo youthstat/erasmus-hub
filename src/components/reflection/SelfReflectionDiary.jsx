@@ -437,6 +437,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
   const [justPlacedUid, setJustPlacedUid] = useState(null);
   const [pressedBtn, setPressedBtn] = useState(null);
   const [showGrounding, setShowGrounding] = useState(false);
+  const [ruleIdx, setRuleIdx] = useState(0);
   const [savingImg, setSavingImg] = useState(false);
   const [statusNotice, setStatusNotice] = useState('');
 
@@ -727,16 +728,45 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
 
   const activePackItems = PACK_TABS.find((p) => p.id === stickerPack)?.items || DIARY_MOUSE_STICKERS;
 
+  const practiceCards = useMemo(() => [
+    {
+      icon: DIARY_DECO_STICKERS[30].src,
+      title: 'Only You Can See It',
+      body: (
+        <>
+          Never checked, graded, or read aloud. At group meetings we only ask: <i>“What did you notice in the process?”</i>
+        </>
+      ),
+    },
+    {
+      icon: DIARY_DECO_STICKERS[19].src,
+      title: 'Permission for Imperfection',
+      body: 'Skipping a day is normal. Write a few words, move the mood slider, or decorate with stickers whenever you want.',
+    },
+    {
+      icon: DIARY_DECO_STICKERS[22].src,
+      title: '5–10 Min Evening Time',
+      body: 'Try a steady 5–10 minute evening pause before sleep. Repeating these 5 prompts helps you notice your patterns.',
+    },
+    {
+      icon: DIARY_DECO_STICKERS[7].src,
+      title: 'The “STOP” Rule',
+      body: 'If a question brings heavy distress, skip it right away and switch to the 5-4-3-2-1 grounding check-in.',
+    },
+  ], []);
+
+  const currentRule = practiceCards[ruleIdx % practiceCards.length];
+
   return (
     <div className="flex flex-col gap-5">
       {/* Privacy & Safe Practice Header */}
       <section className="border-[3px] border-ink rounded-2xl shadow-b6 overflow-hidden bg-white">
-        <div className="bg-[#FF94B8] border-b-[3px] border-ink px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#1D1A17] text-[#F4EDE1] border-b-[3px] border-ink px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <img src={DIARY_MOUSE_STICKERS[0].src} alt="Journal mouse" className="w-11 h-11 object-contain shrink-0" draggable={false} />
+            <img src={DIARY_MOUSE_STICKERS[0].src} alt="Journal mouse" className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0" draggable={false} />
             <div className="min-w-0">
-              <h2 className="text-lg sm:text-xl font-extrabold leading-tight">Personal Self-Reflection Journal</h2>
-              <div className="text-xs text-ink/80 font-medium flex flex-wrap items-center gap-1.5 mt-0.5">
+              <h2 className="text-base sm:text-xl font-extrabold leading-tight text-[#F4EDE1]">Personal Self-Reflection</h2>
+              <div className="text-[11px] sm:text-xs text-[#F4EDE1]/80 font-medium flex flex-wrap items-center gap-1.5 mt-0.5">
                 <span>Private &amp; Anonymous</span>
                 <span aria-hidden="true">·</span>
                 <span>Saved only on this device</span>
@@ -764,44 +794,58 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
           </div>
         </div>
 
-        {/* Clean Practice Notes with hand-drawn stickers (no emoji icons) */}
-        <div className="p-4 sm:p-5 bg-[#FAF6EE] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
-          <div className="border-2 border-ink/80 rounded-xl bg-white p-3 flex items-start gap-2.5">
-            <img src={DIARY_DECO_STICKERS[30].src} alt="" className="w-8 h-8 object-contain shrink-0 mt-0.5" draggable={false} />
-            <div>
-              <div className="font-bold text-ink mb-0.5">Only You Can See It</div>
-              <p className="text-ink/80 leading-snug">
-                Never checked, graded, or read aloud. At group meetings we only ask: <i>“What did you notice in the process?”</i>
-              </p>
+        {/* Practice Notes: Mobile = 1 card per row with pure arrow buttons; Desktop/Tablet = 2 cards per row */}
+        <div className="sm:hidden p-3 bg-[#FAF6EE] flex flex-col gap-2">
+          <div className="flex items-stretch gap-2">
+            <button
+              type="button"
+              onClick={() => setRuleIdx((i) => (i - 1 + practiceCards.length) % practiceCards.length)}
+              aria-label="Previous tip"
+              className="w-8 shrink-0 border-2 border-ink rounded-xl bg-white hover:bg-sun font-extrabold text-base flex items-center justify-center cursor-pointer active:scale-95"
+            >
+              ‹
+            </button>
+            <div className="flex-1 min-w-0 border-2 border-ink/80 rounded-xl bg-white p-2.5 flex items-start gap-2 text-xs">
+              <img src={currentRule.icon} alt="" className="w-7 h-7 object-contain shrink-0 mt-0.5" draggable={false} />
+              <div className="min-w-0">
+                <div className="font-bold text-ink mb-0.5 leading-tight">{currentRule.title}</div>
+                <p className="text-ink/80 leading-snug text-[11px]">{currentRule.body}</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setRuleIdx((i) => (i + 1) % practiceCards.length)}
+              aria-label="Next tip"
+              className="w-8 shrink-0 border-2 border-ink rounded-xl bg-white hover:bg-sun font-extrabold text-base flex items-center justify-center cursor-pointer active:scale-95"
+            >
+              ›
+            </button>
           </div>
-          <div className="border-2 border-ink/80 rounded-xl bg-white p-3 flex items-start gap-2.5">
-            <img src={DIARY_DECO_STICKERS[19].src} alt="" className="w-8 h-8 object-contain shrink-0 mt-0.5" draggable={false} />
-            <div>
-              <div className="font-bold text-ink mb-0.5">Permission for Imperfection</div>
-              <p className="text-ink/80 leading-snug">
-                Skipping a day is normal. Write a few words, move the mood slider, or decorate with stickers whenever you want.
-              </p>
+          <div className="flex items-center justify-center gap-1.5">
+            {practiceCards.map((c, idx) => (
+              <button
+                key={c.title}
+                type="button"
+                aria-label={c.title}
+                onClick={() => setRuleIdx(idx)}
+                className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                  idx === ruleIdx % practiceCards.length ? 'w-4 bg-[#1D1A17]' : 'w-1.5 bg-ink/25'
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="hidden sm:grid sm:grid-cols-2 gap-3 p-4 sm:p-5 bg-[#FAF6EE] text-xs sm:text-sm">
+          {practiceCards.map((c) => (
+            <div key={c.title} className="border-2 border-ink/80 rounded-xl bg-white p-3 flex items-start gap-2.5">
+              <img src={c.icon} alt="" className="w-8 h-8 object-contain shrink-0 mt-0.5" draggable={false} />
+              <div>
+                <div className="font-bold text-ink mb-0.5">{c.title}</div>
+                <p className="text-ink/80 leading-snug">{c.body}</p>
+              </div>
             </div>
-          </div>
-          <div className="border-2 border-ink/80 rounded-xl bg-white p-3 flex items-start gap-2.5">
-            <img src={DIARY_DECO_STICKERS[22].src} alt="" className="w-8 h-8 object-contain shrink-0 mt-0.5" draggable={false} />
-            <div>
-              <div className="font-bold text-ink mb-0.5">5–10 Min Evening Time</div>
-              <p className="text-ink/80 leading-snug">
-                Try a steady 5–10 minute evening pause before sleep. Repeating these 5 prompts helps you notice your patterns.
-              </p>
-            </div>
-          </div>
-          <div className="border-2 border-ink/80 rounded-xl bg-white p-3 flex items-start gap-2.5">
-            <img src={DIARY_DECO_STICKERS[7].src} alt="" className="w-8 h-8 object-contain shrink-0 mt-0.5" draggable={false} />
-            <div>
-              <div className="font-bold text-ink mb-0.5">The “STOP” Rule</div>
-              <p className="text-ink/80 leading-snug">
-                If a question brings heavy distress, skip it right away and switch to the 5-4-3-2-1 grounding check-in.
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
 
         {showGrounding && (
@@ -825,46 +869,48 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
       </section>
 
       {/* Toolbar: Day Pages + Paper Color Selector */}
-      <div className="border-[3px] border-ink rounded-2xl bg-[#1D1A17] text-white px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-b4">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="border-[3px] border-ink rounded-2xl bg-[#1D1A17] text-white px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 shadow-b4">
+        <div className="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
           <button
             type="button"
             disabled={activeIdx <= 0}
             onClick={() => goToDay(activeIdx - 1)}
-            className="border-2 border-white/80 rounded-lg bg-white text-ink px-3 py-1.5 font-mono text-xs font-extrabold whitespace-nowrap disabled:opacity-40 cursor-pointer"
+            aria-label="Previous day"
+            title="Previous day"
+            className="bg-transparent border-0 text-white hover:text-sun px-1 py-1 font-extrabold text-base leading-none shrink-0 disabled:opacity-30 cursor-pointer"
           >
-            ← Prev
+            ←
           </button>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {state.days.map((d, idx) => (
-              <button
-                key={d.dayNumber}
-                type="button"
-                onClick={() => goToDay(idx)}
-                className={`border-2 rounded-lg px-2.5 py-1.5 font-mono text-xs font-extrabold whitespace-nowrap cursor-pointer transition ${
-                  idx === activeIdx
-                    ? 'bg-[#C85A32] border-[#C85A32] text-white'
-                    : 'bg-transparent border-white/40 text-white hover:border-white'
-                }`}
-              >
-                Day {d.dayNumber}
-              </button>
-            ))}
+          {state.days.map((d, idx) => (
             <button
+              key={d.dayNumber}
               type="button"
-              onClick={addDay}
-              className="border-2 border-dashed border-sun rounded-lg px-2.5 py-1.5 font-mono text-xs font-extrabold text-sun hover:bg-sun hover:text-ink whitespace-nowrap cursor-pointer"
+              onClick={() => goToDay(idx)}
+              className={`border-2 rounded-lg px-2 py-1 font-mono text-[11px] sm:text-xs font-extrabold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                idx === activeIdx
+                  ? 'bg-[#C85A32] border-[#C85A32] text-white'
+                  : 'bg-transparent border-white/40 text-white hover:border-white'
+              }`}
             >
-              + Add Day
+              Day {d.dayNumber}
             </button>
-          </div>
+          ))}
+          <button
+            type="button"
+            onClick={addDay}
+            className="border-2 border-dashed border-sun rounded-lg px-2 py-1 font-mono text-[11px] sm:text-xs font-extrabold text-sun hover:bg-sun hover:text-ink whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            + Add Day
+          </button>
           <button
             type="button"
             disabled={activeIdx >= state.days.length - 1}
             onClick={() => goToDay(activeIdx + 1)}
-            className="border-2 border-white/80 rounded-lg bg-white text-ink px-3 py-1.5 font-mono text-xs font-extrabold whitespace-nowrap disabled:opacity-40 cursor-pointer"
+            aria-label="Next day"
+            title="Next day"
+            className="bg-transparent border-0 text-white hover:text-sun px-1 py-1 font-extrabold text-base leading-none shrink-0 disabled:opacity-30 cursor-pointer"
           >
-            Next →
+            →
           </button>
         </div>
 
@@ -1342,12 +1388,12 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
         )}
       </div>
 
-      {/* Glowing Floating Side "+" Button to Open/Toggle Stickers Anytime */}
+      {/* Glowing Floating Side "+" Button positioned safely above the bottom navigation wheel */}
       <button
         type="button"
         onClick={() => setDrawerOpen((v) => !v)}
         aria-label={drawerOpen ? 'Hide sticker panel' : 'Add stickers'}
-        className={`fixed right-3 sm:right-5 bottom-5 z-50 border-[3px] border-ink rounded-2xl px-3.5 py-2.5 font-mono font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all active:scale-95 ${
+        className={`fixed right-3 sm:right-5 bottom-24 sm:bottom-28 z-50 border-[3px] border-ink rounded-2xl px-3.5 py-2 font-mono font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all active:scale-95 ${
           drawerOpen
             ? 'bg-white text-ink shadow-b4 xl:hidden'
             : 'bg-sun text-ink shadow-[0_0_0_5px_rgba(255,230,0,0.55),4px_4px_0_#111] hover:brightness-105 animate-pulse'

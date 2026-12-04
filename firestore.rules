@@ -1,11 +1,142 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // MVP: будь-який авторизований (анонімно) клієнт може читати й писати.
-    // Пароль адміна 1234 перевіряється лише в браузері, тому це НЕ захищає від зловмисника.
-    // Для реального захисту див. README (розділ "Безпека").
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    function isSignedIn() {
+      return request.auth != null;
     }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidDailyVotingConfig(d) {
+      return d.campaignId is string && d.campaignId.size() >= 1 && d.campaignId.size() <= 80 &&
+        d.title is string && d.title.size() >= 1 && d.title.size() <= 80 &&
+        d.status in ['draft', 'active', 'paused', 'ended'] &&
+        d.visibleToParticipants is bool &&
+        d.startDate is string && d.startDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        d.endDate is string && d.endDate.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        d.openTime is string && d.openTime.matches('^\\d{2}:\\d{2}$') &&
+        d.closeTime is string && d.closeTime.matches('^\\d{2}:\\d{2}$') &&
+        d.resultsTime is string && d.resultsTime.matches('^\\d{2}:\\d{2}$') &&
+        d.rewardPoints is int && d.rewardPoints >= 1 && d.rewardPoints <= 500 &&
+        d.categories is list && d.categories.size() >= 1 && d.categories.size() <= 30;
+    }
+
+    function isValidDailyVote(d, voteId) {
+      return isValidId(voteId) &&
+        d.campaignId is string && d.campaignId.size() >= 1 && d.campaignId.size() <= 80 &&
+        d.day is string && d.day.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        d.categoryId is string && d.categoryId.size() >= 1 && d.categoryId.size() <= 80 &&
+        d.voterId is string && d.voterId.size() >= 1 && d.voterId.size() <= 80 &&
+        d.candidateId is string && d.candidateId.size() >= 1 && d.candidateId.size() <= 80 &&
+        d.voterId != d.candidateId &&
+        voteId == (d.campaignId + '__' + d.day + '__' + d.categoryId + '__' + d.voterId);
+    }
+
+    // Default deny fallback
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Daily Voting Collections ---
+    match /dailyVotingConfig/{docId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(docId) && (
+        isValidDailyVotingConfig(incoming()) ||
+        (resource != null && incoming().diff(resource.data).affectedKeys().hasOnly(['status', 'pausedAt', 'endedAt', 'visibleToParticipants', 'pendingNextDayPatch', 'updatedAt']))
+      );
+    }
+
+    match /dailyVotes/{voteId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidDailyVote(incoming(), voteId);
+      allow delete: if isSignedIn() && isValidId(voteId);
+    }
+
+    match /dailyVotingResults/{resultId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(resultId) &&
+        incoming().campaignId is string &&
+        incoming().day is string &&
+        incoming().status == 'tallied' &&
+        incoming().categories is list;
+      allow update, delete: if false;
+    }
+
+    match /dailyVotingPayouts/{payoutId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(payoutId) &&
+        incoming().source == 'daily_voting' &&
+        incoming().points is int && incoming().points > 0 && incoming().points <= 500;
+      allow update, delete: if false;
+    }
+
+    match /dailyCategorySuggestions/{suggId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+        incoming().text is string &&
+        incoming().text.size() >= 2 &&
+        incoming().text.size() <= 120;
+      allow update, delete: if isSignedIn();
+    }
+
+    // --- Templated Notifications ---
+    match /announcements/{annId} {
+      allow read, update, delete: if isSignedIn();
+      allow create: if isSignedIn() &&
+        incoming().title is string && incoming().title.size() <= 120;
+    }
+
+    match /notificationTemplates/{tplId} {
+      allow read, delete: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+        incoming().name is string &&
+        incoming().name.size() >= 1 &&
+        incoming().name.size() <= 60;
+    }
+
+    // --- Existing Hub Collections (preserved for compatibility with anonymous auth MVP) ---
+    match /users/{id} { allow read, write: if isSignedIn(); }
+    match /credentials/{id} { allow read, write: if isSignedIn(); }
+    match /missions/{id} { allow read, write: if isSignedIn(); }
+    match /submissions/{id} { allow read, write: if isSignedIn(); }
+    match /pointsLog/{id} { allow read, write: if isSignedIn(); }
+    match /gossips/{id} { allow read, write: if isSignedIn(); }
+    match /settings/{id} { allow read, write: if isSignedIn(); }
+    match /counters/{id} { allow read, write: if isSignedIn(); }
+    match /helpTickets/{id} { allow read, write: if isSignedIn(); }
+    match /passwordResets/{id} { allow read, write: if isSignedIn(); }
+    match /passwordResetTokens/{id} { allow read, write: if isSignedIn(); }
+    match /reflectionLogs/{id} { allow read, write: if isSignedIn(); }
+    match /reflectionUserDays/{id} { allow read, write: if isSignedIn(); }
+    match /punishments/{id} { allow read, write: if isSignedIn(); }
+    match /punishmentDaily/{id} { allow read, write: if isSignedIn(); }
+    match /heistTasks/{id} { allow read, write: if isSignedIn(); }
+    match /stealRequests/{id} { allow read, write: if isSignedIn(); }
+    match /pointNotices/{id} { allow read, write: if isSignedIn(); }
+    match /gameConfig/{id} { allow read, write: if isSignedIn(); }
+    match /game2048Config/{id} { allow read, write: if isSignedIn(); }
+    match /game2048Scores/{id} { allow read, write: if isSignedIn(); }
+    match /mouseRunDaily/{id} { allow read, write: if isSignedIn(); }
+    match /erasmusProgress/{id} { allow read, write: if isSignedIn(); }
+    match /crocodilePhrases/{id} { allow read, write: if isSignedIn(); }
+    match /teams/{id} { allow read, write: if isSignedIn(); }
+    match /teamLocks/{id} { allow read, write: if isSignedIn(); }
+    match /oscarConfig/{id} { allow read, write: if isSignedIn(); }
+    match /oscarVotes/{id} { allow read, write: if isSignedIn(); }
+    match /sfPlayers/{id} { allow read, write: if isSignedIn(); }
+    match /sfClaims/{id} { allow read, write: if isSignedIn(); }
+    match /sfDaily/{id} { allow read, write: if isSignedIn(); }
+    match /sfQuestions/{id} { allow read, write: if isSignedIn(); }
+    match /sfWardDaily/{id} { allow read, write: if isSignedIn(); }
+    match /sfWardMessages/{id} { allow read, write: if isSignedIn(); }
+    match /kgPlayers/{id} { allow read, write: if isSignedIn(); }
+    match /kgClaims/{id} { allow read, write: if isSignedIn(); }
+    match /kgItemClaims/{id} { allow read, write: if isSignedIn(); }
   }
 }

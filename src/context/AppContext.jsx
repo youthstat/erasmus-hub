@@ -10,6 +10,7 @@ import * as reflection from '../firebase/reflection.js';
 import * as punishment from '../firebase/punishment.js';
 import * as mouseAvatar from '../firebase/mouseAvatar.js';
 import * as announcementsApi from '../firebase/announcements.js';
+import * as dailyVotingApi from '../firebase/dailyVoting.js';
 import { subscribeTickets } from '../firebase/help.js';
 import { ADMIN_PASSWORD, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../config/settings.js';
 import { DEFAULT_WHEEL_PREFS, loadWheelPrefs, saveWheelPrefs } from '../utils/wheelItems.js';
@@ -72,17 +73,25 @@ export function AppProvider({ children }) {
   const [homeHidden, setHomeHiddenState] = useState({});   // sections the admin switched off for participants
   const [homeReady, setHomeReady] = useState(false);
   const [hubSettings, setHubSettings] = useState(api.DEFAULT_HUB_SETTINGS);
-  const [announcements, setAnnouncements] = useState([]);
+  const [allAnnouncements, setAllAnnouncements] = useState([]);
+  const [notificationTemplates, setNotificationTemplates] = useState([]);
   const [annReadMs, setAnnReadMs] = useState(() => annReadStore.get(store.get()));
   const [readAnnIds, setReadAnnIds] = useState(() => new Set());
   const [liveAnnouncementAlert, setLiveAnnouncementAlert] = useState(null);
-  const seenAnnIdsRef = useRef(null);
+  const seenVisibleAnnIdsRef = useRef(null);
+  const [dailyVotingConfig, setDailyVotingConfig] = useState(null);
+  const [dailyVotes, setDailyVotes] = useState([]);
+  const [myDailyVotes, setMyDailyVotes] = useState([]);
+  const [dailyResults, setDailyResults] = useState([]);
+  const [dailySuggestions, setDailySuggestions] = useState([]);
   const [wheelPrefs, setWheelPrefs] = useState(() => loadWheelPrefs(store.get()));
   const [error, setError] = useState('');
 
   useEffect(() => {
     setAnnReadMs(annReadStore.get(accountId));
     setReadAnnIds(new Set());
+    seenVisibleAnnIdsRef.current = null;
+    setLiveAnnouncementAlert(null);
     setWheelPrefs(loadWheelPrefs(accountId));
   }, [accountId]);
 
@@ -134,24 +143,10 @@ export function AppProvider({ children }) {
         rows.forEach((r) => prevSeen.add(r.id));
         if (newest) setReflectionAlert(newest);
       }, onErr),
-      announcementsApi.subscribeAnnouncements((rows) => {
-        setAnnouncements(rows);
-        const prevSeen = seenAnnIdsRef.current;
-        if (!prevSeen) {
-          seenAnnIdsRef.current = new Set(rows.map((r) => r.id));
-          return;
-        }
-        const newest = rows.find((r) => !prevSeen.has(r.id));
-        rows.forEach((r) => prevSeen.add(r.id));
-        if (newest) {
-          setLiveAnnouncementAlert(newest);
-          if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
-            try {
-              new window.Notification(newest.title || 'HUB FOR YOUTH', { body: newest.message });
-            } catch { /* ignore */ }
-          }
-        }
-      }, onErr),
+      announcementsApi.subscribeAnnouncements(setAllAnnouncements, onErr),
+      announcementsApi.subscribeNotificationTemplates(setNotificationTemplates, onErr),
+      dailyVotingApi.subscribeDailyVotingConfig(setDailyVotingConfig, onErr),
+      dailyVotingApi.subscribeDailyResults(setDailyResults, onErr),
     ];
     if (isAdmin) {
       offs.push(
@@ -215,6 +210,8 @@ export function AppProvider({ children }) {
           }
         }, onErr),
       );
+      offs.push(dailyVotingApi.subscribeDailyVotes(setDailyVotes, onErr));
+      offs.push(dailyVotingApi.subscribeCategorySuggestions(setDailySuggestions, onErr));
     } else if (accountId) {
       offs.push(api.subscribeMySubmissions(accountId, setSubmissions, onErr));
     } else {
@@ -224,6 +221,7 @@ export function AppProvider({ children }) {
       offs.push(rattie.subscribeMyNotices(accountId, setMyNotices, onErr));
       offs.push(games.subscribePlayer('sf', accountId, setMySfPlayer, onErr));
       offs.push(chat.subscribeReceived(accountId, setSfReceived, onErr));
+      offs.push(dailyVotingApi.subscribeMyDailyVotes(accountId, setMyDailyVotes, onErr));
       offs.push(
         onSnapshot(
           doc(db, 'game2048Scores', accountId),
@@ -235,6 +233,7 @@ export function AppProvider({ children }) {
       setMyNotices([]);
       setMySfPlayer(null);
       setSfReceived([]);
+      setMyDailyVotes([]);
       setMy2048Best(0);
     }
     if (!isAdmin) {
@@ -243,6 +242,8 @@ export function AppProvider({ children }) {
       setPunishments([]);
       setHelpTickets([]);
       setPasswordResets([]);
+      setDailyVotes([]);
+      setDailySuggestions([]);
       setHelpTicketAlert(null);
       seenHelpIdsRef.current = null;
       setMissionAlert(null);
@@ -254,6 +255,56 @@ export function AppProvider({ children }) {
     }
     return () => offs.forEach((o) => o());
   }, [uid, isAdmin, accountId]);
+
+  const announcements = useMemo(
+    () => allAnnouncements.filter((a) => announcementsApi.isAnnouncementVisibleToUser(a, accountId)),
+    [allAnnouncements, accountId],
+  );
+
+  useEffect(() => {
+    const prevSeen = seenVisibleAnnIdsRef.current;
+    if (!prevSeen) {
+      seenVisibleAnnIdsRef.current = new Set(announcements.map((r) => r.id));
+      return;
+    }
+    const newest = announcements.find((r) => !prevSeen.has(r.id));
+    announcements.forEach((r) => prevSeen.add(r.id));
+    if (newest) {
+      setLiveAnnouncementAlert(newest);
+      if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+        try {
+          new window.Notification(newest.title || 'HUB FOR YOUTH', { body: newest.message });
+        } catch { /* ignore */ }
+      }
+    }
+  }, [announcements]);
+
+  const schedulerStateRef = useRef({ allAnnouncements, dailyVotingConfig, dailyResults, users, dailyVotes, isAdmin });
+  schedulerStateRef.current = { allAnnouncements, dailyVotingConfig, dailyResults, users, dailyVotes, isAdmin };
+
+  useEffect(() => {
+    if (!uid) return undefined;
+    const tick = async () => {
+      const s = schedulerStateRef.current;
+      try {
+        await announcementsApi.flushScheduledAnnouncements(s.allAnnouncements);
+      } catch { /* ignore */ }
+      try {
+        await dailyVotingApi.applyPendingNextDayPatchIfDue(s.dailyVotingConfig);
+      } catch { /* ignore */ }
+      try {
+        await dailyVotingApi.ensureDailyVotingTallied(
+          s.dailyVotingConfig,
+          s.dailyResults,
+          s.users,
+          s.isAdmin ? s.dailyVotes : null,
+        );
+      } catch { /* ignore */ }
+    };
+    tick();
+    const timer = setInterval(tick, 30000);
+    return () => clearInterval(timer);
+  }, [uid, dailyVotingConfig?.campaignId, dailyVotingConfig?.status, dailyVotingConfig?.resultsTime]);
 
   // Listen for messages sent by our Secret Friend ward (if we have drawn a target)
   const sfTargetId = mySfPlayer?.targetId || null;
@@ -465,15 +516,31 @@ export function AppProvider({ children }) {
     buyMouseBg: (opts) => mouseAvatar.buyMouseBg({ userId: accountId, ...opts }),
     saveHubSettings: (patch) => api.saveHubSettings(patch),
     sendAnnouncement: (payload) => announcementsApi.sendAnnouncement(payload),
+    sendTemplatedAnnouncement: (payload) => announcementsApi.sendTemplatedAnnouncement(payload),
+    publishScheduledNow: (id) => announcementsApi.publishScheduledNow(id),
+    saveNotificationTemplate: (payload) => announcementsApi.saveNotificationTemplate(payload),
+    deleteNotificationTemplate: (id) => run(() => announcementsApi.deleteNotificationTemplate(id)),
     deleteAnnouncement: (id) => run(() => announcementsApi.deleteAnnouncement(id)),
+    saveDailyVotingConfig: (cfg, opts) => dailyVotingApi.saveDailyVotingConfig(cfg, opts),
+    launchDailyVoting: (cfg) => dailyVotingApi.launchDailyVoting(cfg),
+    pauseDailyVoting: () => dailyVotingApi.pauseDailyVoting(),
+    resumeDailyVoting: () => dailyVotingApi.resumeDailyVoting(),
+    endDailyVotingEarly: () => dailyVotingApi.endDailyVotingEarly(),
+    setDailyVotingVisibility: (visible) => dailyVotingApi.setDailyVotingVisibility(visible),
+    submitDailyBallot: (payload) => dailyVotingApi.submitDailyBallot(payload),
+    clearMyVoteForCategory: (payload) => dailyVotingApi.clearMyVoteForCategory(payload),
+    submitCategorySuggestion: (payload) => dailyVotingApi.submitCategorySuggestion(payload),
+    updateSuggestionStatus: (id, status) => dailyVotingApi.updateSuggestionStatus(id, status),
+    tallySingleVotingDay: (cfg, day, allV) => dailyVotingApi.tallySingleVotingDay(cfg, day, users, allV),
   };
 
   return (
     <AppContext.Provider value={{
       uid, accountId, gossips, isAdmin, homeHidden, homeReady, hubSettings, modal, users, profile, rank, wallet2048, lastChange, myHistory, pointsLog, submissions, pendingCount,
-      mySfPlayer, unreadSfMessages, announcements, unreadAnnouncements, totalNotificationCount,
+      mySfPlayer, unreadSfMessages, allAnnouncements, announcements, notificationTemplates, unreadAnnouncements, totalNotificationCount,
       liveAnnouncementAlert, dismissLiveAnnouncementAlert: () => setLiveAnnouncementAlert(null),
       markAnnouncementsRead, markOneAnnouncementRead,
+      dailyVotingConfig, dailyVotes, myDailyVotes, dailyResults, dailySuggestions,
       punishments, helpTickets, openHelpCount, passwordResets, pendingPasswordResetCount, pendingReflectionCount,
       helpTicketAlert, dismissHelpAlert: () => setHelpTicketAlert(null),
       missionAlert, dismissMissionAlert: () => setMissionAlert(null),

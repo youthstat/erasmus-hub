@@ -51,54 +51,49 @@ export default function HelpPage() {
   return (
     <>
       <Marquee className="bg-hot text-white" items={['ASK THE TEAM', 'ORGANIZERS & FACILITATORS ARE ON CALL', `EMERGENCY: ${contacts.emergencyNumber || '112'}`]} />
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-5 sm:gap-8">
         <Header back />
         <Banner title="Ask the Team" cls="bg-cobalt text-white">
           A question, a problem or a notice for the organizers and facilitators — send it anonymously or with your name. If someone is in danger, call {contacts.emergencyNumber || '112'} first.
         </Banner>
 
-        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <section className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
           <div className="lg:col-span-2 box shadow-b8 overflow-hidden">
-            <div className="bg-ink text-white px-4 py-3 font-mono font-bold uppercase">Message to the organizers</div>
+            <div className="bg-ink text-white px-4 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-bold uppercase">Message to the organizers</div>
             {sent ? (
-              <div className="p-6 bg-neon flex flex-col gap-3 items-start">
+              <div className="p-5 sm:p-6 bg-neon flex flex-col gap-3 items-start">
                 <div className="text-4xl">✅</div>
-                <h2 className="text-2xl font-extrabold uppercase">Sent! Case #{sent}</h2>
-                <p className="font-medium">The on-duty team has received your message and will react as soon as possible.</p>
-                <button className="btn bg-white" onClick={() => setSent(null)}>Send another message</button>
+                <h2 className="text-xl sm:text-2xl font-extrabold uppercase">Sent! Case #{sent}</h2>
+                <p className="text-sm font-medium">The on-duty team has received your message and will react as soon as possible.</p>
+                <button className="btn bg-white text-xs" onClick={() => setSent(null)}>Send another message</button>
               </div>
             ) : (
-              <form onSubmit={submit} className="p-4 sm:p-6 bg-paper flex flex-col gap-5">
+              <form onSubmit={submit} className="p-3.5 sm:p-6 bg-paper flex flex-col gap-4 sm:gap-5">
                 <div className="flex flex-col gap-1.5">
                   <span className="font-mono text-xs font-bold uppercase">Category *</span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-4 sm:grid-cols-4 gap-2 sm:gap-2.5">
                     {HELP_CATEGORIES.map((c) => {
                       const active = catId === c.id;
                       return (
                         <button
                           type="button"
                           key={c.id}
+                          title={c.title}
+                          aria-label={c.title}
                           onClick={() => { setCatId(c.id); setMsg(''); }}
-                          className={`text-left border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-sm font-bold flex items-center gap-3 transition-all cursor-pointer ${
-                            active ? 'bg-sun shadow-b4 -translate-y-0.5' : 'bg-white hover:bg-paper'
+                          className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl p-1 sm:p-1.5 flex items-center justify-center transition-all cursor-pointer aspect-square ${
+                            active ? 'bg-sun shadow-b4 -translate-y-0.5 ring-2 ring-ink ring-offset-1' : 'bg-white hover:bg-paper'
                           }`}
                         >
                           {c.sticker ? (
-                            <img src={c.sticker} alt="" className="w-11 h-11 object-contain shrink-0" draggable={false} />
+                            <img src={c.sticker} alt={c.title} className="w-full h-full object-contain" draggable={false} />
                           ) : (
-                            <span className="text-lg shrink-0">{c.icon}</span>
+                            <span className="text-lg">{c.icon}</span>
                           )}
-                          <span className="leading-snug">{c.title}</span>
                         </button>
                       );
                     })}
                   </div>
-                </div>
-                <div className="flex items-center gap-2.5 border-l-4 border-ink pl-3 py-0.5">
-                  {cat.glyph && (
-                    <img src={cat.glyph} alt="" className="w-7 h-7 object-contain shrink-0" draggable={false} />
-                  )}
-                  <p className="text-sm font-medium">{cat.hint}</p>
                 </div>
 
                 {/* name / anonymous */}
@@ -133,7 +128,7 @@ export default function HelpPage() {
                 )}
 
                 {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
-                <button type="submit" disabled={busy} className="btn bg-hot text-white self-start disabled:opacity-50">{busy ? '…' : '🆘 Send to the organizers →'}</button>
+                <button type="submit" disabled={busy} className="btn bg-hot text-white self-start !px-3.5 !py-2 text-xs sm:text-sm disabled:opacity-50">{busy ? '…' : 'Send to the organizers →'}</button>
               </form>
             )}
           </div>
