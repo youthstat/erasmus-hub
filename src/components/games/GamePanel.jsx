@@ -90,9 +90,9 @@ export default function GamePanel({ game }) {
 
   return (
     <section className="box shadow-b8 overflow-hidden" id="play">
-      <div className="bg-ink text-white px-3 sm:px-4 py-2 sm:py-3 font-mono text-[11px] sm:text-sm font-bold uppercase flex items-center justify-between gap-2">
-        <span className="min-w-0 break-words leading-tight">{c.title} — {profile ? `playing as ${profile.name}` : 'sign in to play'}</span>
-        <span className="text-sun shrink-0 whitespace-nowrap">{joinedCount}/{playing.length} joined</span>
+      <div className="bg-ink text-white px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+        <span className="min-w-0 break-words text-sm sm:text-lg font-extrabold uppercase leading-tight">{c.title} — {profile ? `playing as ${profile.name}` : 'sign in to play'}</span>
+        <span className="font-mono text-[11px] sm:text-xs font-bold uppercase text-sun shrink-0 whitespace-nowrap">{joinedCount}/{playing.length} joined</span>
       </div>
 
       <div className="p-3 sm:p-6 bg-paper">

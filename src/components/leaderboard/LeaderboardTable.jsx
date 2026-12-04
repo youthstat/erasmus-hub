@@ -18,12 +18,12 @@ export default function LeaderboardTable() {
 
   return (
     <div className="box shadow-b8 overflow-hidden">
-      <div className="bg-ink text-white px-4 sm:px-6 py-2.5 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-        <span className="flex items-center gap-2">
-          <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
+      <div className="bg-ink text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2.5">
+          <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" draggable={false} />
           <span>Leaderboard</span>
-        </span>
-        <span className="flex items-center gap-2 sm:gap-3">
+        </h2>
+        <span className="font-mono text-xs sm:text-sm font-bold uppercase flex items-center gap-2 sm:gap-3">
           <span>{users.length} participants</span>
           {isAdmin && <button className="tag bg-sun text-ink !text-[10px]" onClick={() => openUserEditor(null)}>+ ADD</button>}
         </span>

@@ -34,9 +34,9 @@ export default function ErasmusEssentials({ onStartJourney }) {
 
       {/* Key Actions KA1 / KA2 / KA3 */}
       <section className="box shadow-b6 overflow-hidden">
-        <div className="bg-sun border-b-[3px] border-ink px-3.5 sm:px-6 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-extrabold uppercase flex items-center justify-between gap-2 whitespace-nowrap">
-          <span className="truncate">Key Actions Structure (KA1 · KA2 · KA3)</span>
-          <span className="text-[11px] sm:text-xs shrink-0">2021–2027</span>
+        <div className="bg-sun border-b-[3px] border-ink px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2 whitespace-nowrap">
+          <h3 className="text-sm sm:text-lg font-extrabold uppercase truncate">Key Actions Structure (KA1 · KA2 · KA3)</h3>
+          <span className="font-mono text-[11px] sm:text-xs font-extrabold uppercase shrink-0">2021–2027</span>
         </div>
         <div className="p-3 sm:p-6 bg-paper grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
           {ERASMUS_ESSENTIALS.keyActions.map((ka, idx) => (
@@ -59,9 +59,9 @@ export default function ErasmusEssentials({ onStartJourney }) {
 
       {/* 4 Horizontal Priorities */}
       <section className="box shadow-b6 overflow-hidden">
-        <div className="bg-ink text-white px-3.5 sm:px-6 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-extrabold uppercase flex items-center justify-between gap-2">
-          <span>4 Horizontal Priorities</span>
-          <span className="text-sun text-[10px] sm:text-xs text-right">Applied across every project</span>
+        <div className="bg-ink text-white px-3.5 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <h3 className="text-sm sm:text-lg font-extrabold uppercase">4 Horizontal Priorities</h3>
+          <span className="font-mono text-sun text-[10px] sm:text-xs font-bold uppercase text-right">Applied across every project</span>
         </div>
         <div className="p-3 sm:p-6 bg-white grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
           {ERASMUS_ESSENTIALS.priorities.map((p) => (
@@ -76,8 +76,8 @@ export default function ErasmusEssentials({ onStartJourney }) {
       {/* Youth Exchange Basics & Grant Rules */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
         <section className="lg:col-span-6 box shadow-b6 overflow-hidden flex flex-col">
-          <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 sm:px-6 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-extrabold uppercase">
-            Youth Exchanges · Key Rules
+          <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 sm:px-6 py-2.5 sm:py-3">
+            <h3 className="text-sm sm:text-lg font-extrabold uppercase">Youth Exchanges · Key Rules</h3>
           </div>
           <div className="divide-y-[2px] divide-ink/15 bg-white flex-1">
             {ERASMUS_ESSENTIALS.youthExchangeBasics.map((row) => (
@@ -90,8 +90,8 @@ export default function ErasmusEssentials({ onStartJourney }) {
         </section>
 
         <section className="lg:col-span-6 box shadow-b6 overflow-hidden flex flex-col">
-          <div className="bg-[#B89CFF] text-ink border-b-[3px] border-ink px-4 sm:px-6 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-extrabold uppercase flex items-center justify-between">
-            <span>Unit-Cost Grant Logic</span>
+          <div className="bg-[#B89CFF] text-ink border-b-[3px] border-ink px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+            <h3 className="text-sm sm:text-lg font-extrabold uppercase">Unit-Cost Grant Logic</h3>
             <img src={ERASMUS_PROPS.coins} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain" />
           </div>
           <div className="p-3 sm:p-5 bg-paper grid grid-cols-2 gap-2.5 sm:gap-3 flex-1">
@@ -107,8 +107,8 @@ export default function ErasmusEssentials({ onStartJourney }) {
 
       {/* Youthpass 8 Key Competences */}
       <section className="box shadow-b6 overflow-hidden">
-        <div className="bg-sun border-b-[3px] border-ink px-4 sm:px-6 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-extrabold uppercase flex items-center justify-between gap-2">
-          <span>Youthpass · 8 Key Competences</span>
+        <div className="bg-sun border-b-[3px] border-ink px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <h3 className="text-sm sm:text-lg font-extrabold uppercase">Youthpass · 8 Key Competences</h3>
           <img src={ERASMUS_PROPS.scroll} alt="" className="w-7 h-5 sm:w-8 sm:h-6 object-contain" />
         </div>
         <div className="p-3 sm:p-6 bg-paper grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
@@ -123,9 +123,9 @@ export default function ErasmusEssentials({ onStartJourney }) {
 
       {/* Learn More · Official Useful Links */}
       <section className="box shadow-b6 overflow-hidden">
-        <div className="bg-neon border-b-[3px] border-ink px-4 sm:px-6 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-extrabold uppercase flex items-center justify-between gap-2">
-          <span>Learn More · Official Erasmus+ Resources</span>
-          <span className="text-[10px] sm:text-xs shrink-0">EU &amp; SALTO links</span>
+        <div className="bg-neon border-b-[3px] border-ink px-4 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <h3 className="text-sm sm:text-lg font-extrabold uppercase">Learn More · Official Erasmus+ Resources</h3>
+          <span className="font-mono text-[10px] sm:text-xs font-bold uppercase shrink-0">EU &amp; SALTO links</span>
         </div>
         <div className="p-3 sm:p-6 bg-white grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           {OFFICIAL_LINKS.map((l) => (

@@ -69,9 +69,9 @@ export default function HelpPage() {
               </div>
             ) : (
               <form onSubmit={submit} className="p-3.5 sm:p-6 bg-paper flex flex-col gap-4 sm:gap-5">
-                <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-2">
                   <span className="font-mono text-xs font-bold uppercase">Category *</span>
-                  <div className="grid grid-cols-4 sm:grid-cols-4 gap-2 sm:gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
                     {HELP_CATEGORIES.map((c) => {
                       const active = catId === c.id;
                       return (
@@ -81,19 +81,33 @@ export default function HelpPage() {
                           title={c.title}
                           aria-label={c.title}
                           onClick={() => { setCatId(c.id); setMsg(''); }}
-                          className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl p-1 sm:p-1.5 flex items-center justify-center transition-all cursor-pointer aspect-square ${
+                          className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl px-2.5 py-2 sm:px-3 sm:py-2.5 flex flex-col items-center justify-center text-center gap-1.5 transition-all cursor-pointer ${
                             active ? 'bg-sun shadow-b4 -translate-y-0.5 ring-2 ring-ink ring-offset-1' : 'bg-white hover:bg-paper'
                           }`}
                         >
                           {c.sticker ? (
-                            <img src={c.sticker} alt={c.title} className="w-full h-full object-contain" draggable={false} />
+                            <img src={c.sticker} alt="" className="w-9 h-9 sm:w-11 sm:h-11 object-contain shrink-0" draggable={false} />
                           ) : (
-                            <span className="text-lg">{c.icon}</span>
+                            <span className="text-xl leading-none">{c.icon}</span>
                           )}
+                          <span className="font-mono text-[10.5px] sm:text-[11px] font-extrabold uppercase leading-tight text-ink">
+                            {c.title}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
+                  {cat?.hint && (
+                    <div className="border-2 border-ink rounded-xl bg-white px-3 py-2 text-xs font-medium text-ink flex items-center gap-2">
+                      {cat.sticker && (
+                        <img src={cat.sticker} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
+                      )}
+                      <span>
+                        <b className="font-extrabold uppercase text-[11px] mr-1.5">{cat.title}:</b>
+                        {cat.hint}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* name / anonymous */}

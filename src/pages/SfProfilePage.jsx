@@ -9,7 +9,6 @@ import { useGame } from '../hooks/useGame.js';
 import { isJoined, saveSfProfile } from '../firebase/games.js';
 import { SF_PROFILE_FIELDS, SF_PROFILE_BONUS, SF_PROFILE_MAX } from '../config/settings.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
-import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 
 // My own page for my secret friend: saving a filled-in profile automatically gives +50 points once.
 export default function SfProfilePage() {
@@ -72,21 +71,12 @@ export default function SfProfilePage() {
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           <Link
                             to="/mouse-avatar"
-                            title="Change mouse look"
-                            aria-label="Change mouse look"
+                            title="Customize my mouse"
+                            aria-label="Customize my mouse"
                             className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-2.5 !py-1.5 text-[11px] sm:text-xs inline-flex items-center gap-1.5"
                           >
                             <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" draggable={false} />
-                            <span>Customize mouse →</span>
-                          </Link>
-                          <Link
-                            to="/reflection?tab=diary"
-                            title="Personal Self-Reflection"
-                            aria-label="Personal Self-Reflection"
-                            className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-2.5 !py-1.5 text-[11px] sm:text-xs inline-flex items-center gap-1.5"
-                          >
-                            <img src={CUSTOM_STICKERS.secScroll} alt="" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" draggable={false} />
-                            <span>Personal Self-Reflection →</span>
+                            <span>Customize mouse</span>
                           </Link>
                         </div>
                       </div>

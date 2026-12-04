@@ -38,7 +38,7 @@ function ReplyBox({ placeholder, btnLabel, btnCls, onSend }) {
   return (
     <form onSubmit={send} className="flex flex-col gap-2 items-end w-full">
       <textarea className="input !shadow-none w-full" rows={2} maxLength={SF_ANSWER_MAX} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} />
-      <button className={`btn ${btnCls} !px-4 !py-2 text-sm disabled:opacity-50`} disabled={busy || !text.trim()}>{btnLabel}</button>
+      <button className={`btn ${btnCls} disabled:opacity-50`} disabled={busy || !text.trim()}>{btnLabel}</button>
     </form>
   );
 }
@@ -105,7 +105,7 @@ export function ChatToWard({ me, wardName }) {
         {msg && <p className="font-mono text-xs font-bold text-hot">{msg}</p>}
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] text-mute">{text.length} / {SF_QUESTION_MAX}</span>
-          <button className="btn bg-neon !px-4 !py-2 text-sm disabled:opacity-50" disabled={busy || !left || text.trim().length < 3}>Send question</button>
+          <button className="btn bg-neon disabled:opacity-50" disabled={busy || !left || text.trim().length < 3}>Send question</button>
         </div>
       </form>
     </ChatShell>
@@ -182,7 +182,7 @@ export function ChatFromFriend() {
         {msg && <p className="font-mono text-xs font-bold text-hot">{msg}</p>}
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[11px] text-mute">{text.length} / {SF_QUESTION_MAX} · max {SF_WARD_DAILY_MESSAGES}/day</span>
-          <button className="btn bg-sun !px-4 !py-2 text-sm disabled:opacity-50" disabled={busy || !left || text.trim().length < 3}>Send message</button>
+          <button className="btn bg-sun disabled:opacity-50" disabled={busy || !left || text.trim().length < 3}>Send message</button>
         </div>
       </form>
     </ChatShell>

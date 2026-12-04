@@ -18,17 +18,17 @@ import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import kawaiiDragon from '../assets/costumes/kawaii_dragon.png';
 
 const NAV = [
-  { id: 'schedule', sticker: ERASMUS_STICKERS.scrollDoc, frames: ['watch1', 'watch2', 'watch3', 'watch4'], anim: 'mascot-breathe', speed: 700, to: '/schedule', title: 'Schedule', titleDesktop: 'Schedule & timeline', text: 'Daily mission timeline, pop-up session alerts, and assigned checkpoints.', cta: 'Open', ctaDesktop: 'View full schedule', cls: 'bg-sun', btn: 'bg-ink text-sun' },
-  { id: 'secret-friend', sticker: MOUSE_STICKERS.mouseGift, frames: ['gift1', 'gift3', 'gift2', 'gift4'], anim: 'mascot-breathe', speed: 700, to: '/secret-friend', title: 'Secret friend', titleDesktop: 'Secret friend', text: 'Receive your match, deliver gifts, and uncover who has your wishlist.', cta: 'Open', ctaDesktop: 'Go to secret friend', cls: 'bg-neon', btn: 'bg-ink text-neon' },
-  { id: 'killer-game', sticker: MOUSE_STICKERS.mouseSkull, frames: ['mafia1', 'mafia2', 'mafia3', 'mafia4'], anim: 'mascot-breathe', speed: 750, to: '/killer-game', title: 'Killer', titleDesktop: 'Killer game', text: 'Your secret target is assigned. Tag rivals with verbal traps before you get tagged.', cta: 'Open', ctaDesktop: 'Go to killer game', cls: 'bg-hot text-white', btn: 'bg-white text-hot' },
-  { id: 'oscar', sticker: MOUSE_STICKERS.mouseOscar, frames: ['oscar1', 'oscar2', 'oscar3', 'oscar4'], anim: 'mascot-breathe', speed: 700, to: '/oscar', title: 'Oscar Night', titleDesktop: 'Oscar Night', text: 'Create your film crew, send your nominees to the voting and cast your Oscar ballot.', cta: 'Open', ctaDesktop: 'Go to Oscar Night', cls: 'bg-ink text-white', btn: 'bg-sun text-ink' },
-  { id: 'punishment', sticker: ERASMUS_STICKERS.folderLock, frames: ['guilty1', 'guilty2', 'guilty3'], anim: 'mascot-breathe', speed: 750, to: '/punishment', title: 'Punish box', titleDesktop: 'Punishment box', text: 'Write a punishment (+2 points) or dare to pull one out of the box (−4 points).', cta: 'Open', ctaDesktop: 'Open the box', cls: 'bg-[#FF94B8]', btn: 'bg-ink text-white' },
-  { id: 'mouse-run', sticker: ERASMUS_STICKERS.cheese, frames: ['play2048_1', 'play2048_2', 'play2048_3', 'play2048_4'], anim: 'mascot-breathe', speed: 700, to: '/mouse-run', title: 'Rattie 2048', titleDesktop: 'Rattie 2048', text: 'Slide & merge tiles to reach 2048! Your best score is saved — Top 3 win +500, +200 & +100 PTS.', cta: 'Play', ctaDesktop: 'Play 2048', cls: 'bg-[#B89CFF]', btn: 'bg-ink text-white' },
-  { id: 'gossips', sticker: MOUSE_STICKERS.mouseMegaphone, customFrames: [MOUSE_STICKERS.mouseMegaphone], anim: 'mascot-breathe', speed: 700, to: '/gossips', title: 'Gossips', titleDesktop: 'Gossip board', text: 'Write a gossip anonymously (+2 points each). Reading the board opens only with the password from the organizers.', cta: 'Open', ctaDesktop: 'Open gossip board', cls: 'bg-[#FF6E2D] text-ink', btn: 'bg-ink text-[#FF6E2D]' },
-  { id: 'reflection', sticker: ERASMUS_STICKERS.campfire, frames: ['reflect1', 'reflect2', 'reflect3', 'reflect4'], anim: 'mascot-breathe', speed: 800, to: '/reflection', title: 'Reflection', titleDesktop: 'Daily reflection', text: "Gather with your evening team, answer today's questions & earn +50 PTS together.", cta: 'Open', ctaDesktop: 'Go to reflection', cls: 'bg-cobalt text-white', btn: 'bg-white text-cobalt' },
-  { id: 'crocodile', sticker: HUB_STICKERS.crocodileBanner, customFrames: [kawaiiDragon, HUB_STICKERS.crocodileMascot], anim: 'mascot-breathe', speed: 750, to: '/crocodile', title: 'Crocodile', titleDesktop: 'Crocodile', text: 'Team charades across 5 categories! One-time +8 PTS & +800 Coins per participant; turn passes when guessed.', cta: 'Play', ctaDesktop: 'Play Crocodile', cls: 'bg-[#00E676] text-ink', btn: 'bg-ink text-[#00E676]' },
-  { id: 'erasmus-plus', sticker: HUB_STICKERS.erasmusBadge, customFrames: [ERASMUS_SPRITES.trioWalk, ERASMUS_SPRITES.trioCurious, ERASMUS_SPRITES.trioCheer], anim: 'mascot-breathe', speed: 750, to: '/erasmus-plus', title: 'Erasmus+', titleDesktop: 'Erasmus+', text: 'Essentials, official links & 9 interactive Pretty Patty competence games (0–100 PTS).', cta: 'Open', ctaDesktop: 'Open Erasmus+', cls: 'bg-[#FFE200] text-ink', btn: 'bg-ink text-[#FFE200]' },
-  { id: 'daily-voting', sticker: CUSTOM_STICKERS.dailyVoting, customFrames: [CUSTOM_STICKERS.dailyVoting, CUSTOM_STICKERS.dailyWinner], anim: 'mascot-breathe', speed: 750, to: '/daily-voting', title: 'Voting', titleDesktop: 'Daily voting', text: 'Vote anonymously each day in 6+ categories. Every category winner gets +50 PTS.', cta: 'Vote', ctaDesktop: 'Open daily voting', cls: 'bg-[#CBE6FF] text-ink', btn: 'bg-ink text-[#CBE6FF]' },
+  { id: 'schedule', sticker: ERASMUS_STICKERS.scrollDoc, frames: ['watch1', 'watch2', 'watch3', 'watch4'], anim: 'mascot-breathe', speed: 700, to: '/schedule', title: 'Schedule', titleDesktop: 'Schedule & timeline', text: 'Daily mission timeline, pop-up session alerts, and assigned checkpoints. Check when workshops, breaks, and evening events begin each day so you never miss a beat.', cta: 'Open', ctaDesktop: 'View full schedule', cls: 'bg-sun', btn: 'bg-ink text-sun' },
+  { id: 'secret-friend', sticker: MOUSE_STICKERS.mouseGift, frames: ['gift1', 'gift3', 'gift2', 'gift4'], anim: 'mascot-breathe', speed: 700, to: '/secret-friend', title: 'Secret friend', titleDesktop: 'Secret friend', text: 'Receive your secret match, deliver gifts, and uncover who has your wishlist. Fill in your profile for +50 PTS and swap anonymous hints before the big gala reveal.', cta: 'Open', ctaDesktop: 'Go to secret friend', cls: 'bg-neon', btn: 'bg-ink text-neon' },
+  { id: 'killer-game', sticker: MOUSE_STICKERS.mouseSkull, frames: ['mafia1', 'mafia2', 'mafia3', 'mafia4'], anim: 'mascot-breathe', speed: 750, to: '/killer-game', title: 'Killer', titleDesktop: 'Killer game', text: 'Your secret target and mystery item are assigned. Tag rivals quietly before you get caught and stay alive until the end for +500 PTS.', cta: 'Open', ctaDesktop: 'Go to killer game', cls: 'bg-hot text-white', btn: 'bg-white text-hot' },
+  { id: 'oscar', sticker: MOUSE_STICKERS.mouseOscar, frames: ['oscar1', 'oscar2', 'oscar3', 'oscar4'], anim: 'mascot-breathe', speed: 700, to: '/oscar', title: 'Oscar Night', titleDesktop: 'Oscar Night', text: 'Create your film crew, send your nominees to the voting, and cast your Oscar ballot. Draw your secret filming constraints and compete for Best Movie.', cta: 'Open', ctaDesktop: 'Go to Oscar Night', cls: 'bg-ink text-white', btn: 'bg-sun text-ink' },
+  { id: 'punishment', sticker: ERASMUS_STICKERS.folderLock, frames: ['guilty1', 'guilty2', 'guilty3'], anim: 'mascot-breathe', speed: 750, to: '/punishment', title: 'Punish box', titleDesktop: 'Punishment box', text: 'Write a fun, kind dare (+2 PTS, up to 5 a day) or pull one out of the box (−4 PTS). Open it whenever the group wants a spontaneous challenge.', cta: 'Open', ctaDesktop: 'Open the box', cls: 'bg-[#FF94B8]', btn: 'bg-ink text-white' },
+  { id: 'mouse-run', sticker: ERASMUS_STICKERS.cheese, frames: ['play2048_1', 'play2048_2', 'play2048_3', 'play2048_4'], anim: 'mascot-breathe', speed: 700, to: '/mouse-run', title: 'Rattie 2048', titleDesktop: 'Rattie 2048', text: 'Slide & merge tiles to reach 2048 whenever you have a spare minute. Your best score saves automatically, and the Top 3 win +500, +200 & +100 PTS.', cta: 'Play', ctaDesktop: 'Play 2048', cls: 'bg-[#B89CFF]', btn: 'bg-ink text-white' },
+  { id: 'gossips', sticker: MOUSE_STICKERS.mouseMegaphone, customFrames: [MOUSE_STICKERS.mouseMegaphone], anim: 'mascot-breathe', speed: 700, to: '/gossips', title: 'Gossips', titleDesktop: 'Gossip board', text: 'Share funny moments anonymously (+2 PTS for every 4+ word note). Names stay hidden, and reading the board unlocks with the organizers’ password.', cta: 'Open', ctaDesktop: 'Open gossip board', cls: 'bg-[#FF6E2D] text-ink', btn: 'bg-ink text-[#FF6E2D]' },
+  { id: 'reflection', sticker: ERASMUS_STICKERS.campfire, frames: ['reflect1', 'reflect2', 'reflect3', 'reflect4'], anim: 'mascot-breathe', speed: 800, to: '/reflection', title: 'Reflection', titleDesktop: 'Daily reflection', text: "Gather with your evening team, answer today's questions & earn +50 PTS together. Also includes your private Personal Self-Reflection space.", cta: 'Open', ctaDesktop: 'Go to reflection', cls: 'bg-cobalt text-white', btn: 'bg-white text-cobalt' },
+  { id: 'crocodile', sticker: HUB_STICKERS.crocodileBanner, customFrames: [kawaiiDragon, HUB_STICKERS.crocodileMascot], anim: 'mascot-breathe', speed: 750, to: '/crocodile', title: 'Crocodile', titleDesktop: 'Crocodile', text: 'Team charades across 5 themed categories—act words out without speaking while your squad guesses. Earn a one-time +8 PTS & +800 Coins per player.', cta: 'Play', ctaDesktop: 'Play Crocodile', cls: 'bg-[#00E676] text-ink', btn: 'bg-ink text-[#00E676]' },
+  { id: 'erasmus-plus', sticker: HUB_STICKERS.erasmusBadge, customFrames: [ERASMUS_SPRITES.trioWalk, ERASMUS_SPRITES.trioCurious, ERASMUS_SPRITES.trioCheer], anim: 'mascot-breathe', speed: 750, to: '/erasmus-plus', title: 'Erasmus+', titleDesktop: 'Erasmus+', text: 'Quick essentials, Youthpass competences, and official Erasmus+ links in one place. Play 9 interactive Pretty Patty mini-games to earn up to 100 PTS.', cta: 'Open', ctaDesktop: 'Open Erasmus+', cls: 'bg-[#FFE200] text-ink', btn: 'bg-ink text-[#FFE200]' },
+  { id: 'daily-voting', sticker: CUSTOM_STICKERS.dailyVoting, customFrames: [CUSTOM_STICKERS.dailyVoting, CUSTOM_STICKERS.dailyWinner], anim: 'mascot-breathe', speed: 750, to: '/daily-voting', title: 'Voting', titleDesktop: 'Daily voting', text: 'Vote anonymously each day in 6+ community categories to celebrate great energy and teamwork. Every category winner gets +50 PTS when results go live.', cta: 'Vote', ctaDesktop: 'Open daily voting', cls: 'bg-[#CBE6FF] text-ink', btn: 'bg-ink text-[#CBE6FF]' },
 ];
 
 // Static image by default; animates only when hovered
@@ -48,7 +48,7 @@ function CardMouse({ frames, customFrames, anim, speed = 700, hovered }) {
     ? customFrames[idx % customFrames.length]
     : (SPRITES[frames[idx % frames.length]] || SPRITES.idle).src;
   return (
-    <div className="w-14 h-14 sm:w-20 sm:h-20 xl:w-[88px] xl:h-[88px] shrink-0 flex items-end justify-center transition-transform duration-200 ease-out group-hover:scale-110 group-hover:-rotate-3">
+    <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-[74px] md:h-[74px] shrink-0 flex items-end justify-center transition-transform duration-200 ease-out group-hover:scale-110 group-hover:-rotate-3">
       <img
         src={src}
         alt=""
@@ -68,37 +68,66 @@ function NavCard({ n, hiddenTag, dim }) {
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      className={`group border-[2.5px] sm:border-[3px] border-ink p-3 sm:p-4 rounded-xl sm:rounded-2xl shadow-b4 sm:shadow-b6 hover:-translate-y-0.5 hover:shadow-b8 transition-all flex flex-row items-stretch justify-between gap-2 sm:gap-3 min-w-0 ${n.cls} ${dim(n.id)}`}
+      className={`group relative overflow-hidden border-[2.5px] sm:border-[3px] border-ink p-3 sm:p-4 rounded-xl sm:rounded-2xl shadow-b4 sm:shadow-b6 hover:-translate-y-0.5 hover:shadow-b8 transition-all flex flex-col justify-between min-h-[96px] sm:min-h-0 min-w-0 ${n.cls} ${dim(n.id)}`}
     >
-      <div className="min-w-0 flex-1 flex flex-col justify-between items-start gap-2.5 sm:gap-3 text-left">
-        <div className="min-w-0 w-full">
+      {/* Mobile (< sm): compact 1-line title + button in front of medium bottom-right mouse, no description */}
+      <div className="sm:hidden flex flex-col justify-between gap-2.5 flex-1">
+        <div className="relative z-10 w-full min-w-0 text-left">
+          {hiddenTag(n.id)}
+          <h3 className="font-extrabold uppercase leading-none tracking-tight whitespace-nowrap text-[14.5px]">
+            {n.title}
+          </h3>
+        </div>
+        <div className="relative z-10 mt-auto flex items-end justify-start">
+          {n.href ? (
+            <a href={n.href} target="_blank" rel="noopener noreferrer" className={`btn !px-2.5 !py-1 text-[11px] font-extrabold leading-tight self-start ${n.btn}`}>
+              <span>{n.cta}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          ) : (
+            <Link to={n.to} className={`btn !px-2.5 !py-1 text-[11px] font-extrabold leading-tight self-start ${n.btn}`}>
+              <span>{n.cta}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          )}
+        </div>
+        <div className="pointer-events-none absolute right-1.5 bottom-1 z-0 flex items-end justify-end">
+          <CardMouse frames={n.frames} customFrames={n.customFrames} anim={n.anim} speed={n.speed} hovered={hovered} />
+        </div>
+      </div>
+
+      {/* Expanded (tablet / desktop): full sticker, title, mouse, centered description & full CTA */}
+      <div className="hidden sm:flex flex-col justify-between gap-3 h-full">
+        <div>
           {hiddenTag(n.id)}
           <div className="flex items-center gap-1.5 min-w-0">
             {n.sticker && (
-              <img src={n.sticker} alt="" draggable={false} className="hidden sm:block w-6 h-6 object-contain shrink-0 drop-shadow-[0_1px_0_rgba(17,17,17,0.2)]" />
+              <img src={n.sticker} alt="" draggable={false} className="w-7 h-7 xl:w-7 xl:h-7 sm:w-8 sm:h-8 object-contain shrink-0 drop-shadow-[0_1px_0_rgba(17,17,17,0.2)]" />
             )}
-            <h3 className="text-[15px] sm:text-xl xl:text-[22px] font-extrabold uppercase leading-[1.08] tracking-tight break-words">
-              <span className="sm:hidden">{n.title}</span>
-              <span className="hidden sm:inline">{n.titleDesktop || n.title}</span>
+            <h3 className="text-2xl sm:text-[26px] xl:text-[24px] font-extrabold uppercase leading-[1.06] tracking-tight">
+              {n.titleDesktop || n.title}
             </h3>
           </div>
         </div>
+        <div className="flex items-center justify-between gap-2.5 my-auto">
+          {n.text && (
+            <p className="font-sans text-xs sm:text-sm font-bold leading-snug flex-1 min-w-0">
+              {n.text}
+            </p>
+          )}
+          <CardMouse frames={n.frames} customFrames={n.customFrames} anim={n.anim} speed={n.speed} hovered={hovered} />
+        </div>
         {n.href ? (
-          <a href={n.href} target="_blank" rel="noopener noreferrer" className={`btn !px-2.5 !py-1 sm:!px-3.5 sm:!py-1.5 text-[11px] sm:text-xs font-extrabold leading-tight self-start ${n.btn}`}>
-            <span className="sm:hidden">{n.cta}</span>
-            <span className="hidden sm:inline">{n.ctaDesktop}</span>
+          <a href={n.href} target="_blank" rel="noopener noreferrer" className={`btn !px-3.5 !py-1.5 text-xs font-extrabold leading-tight self-start ${n.btn}`}>
+            <span>{n.ctaDesktop}</span>
             <span aria-hidden="true">→</span>
           </a>
         ) : (
-          <Link to={n.to} className={`btn !px-2.5 !py-1 sm:!px-3.5 sm:!py-1.5 text-[11px] sm:text-xs font-extrabold leading-tight self-start ${n.btn}`}>
-            <span className="sm:hidden">{n.cta}</span>
-            <span className="hidden sm:inline">{n.ctaDesktop}</span>
+          <Link to={n.to} className={`btn !px-3.5 !py-1.5 text-xs font-extrabold leading-tight self-start ${n.btn}`}>
+            <span>{n.ctaDesktop}</span>
             <span aria-hidden="true">→</span>
           </Link>
         )}
-      </div>
-      <div className="shrink-0 flex items-center sm:items-end justify-end self-stretch">
-        <CardMouse frames={n.frames} customFrames={n.customFrames} anim={n.anim} speed={n.speed} hovered={hovered} />
       </div>
     </div>
   );
@@ -177,12 +206,12 @@ export default function HomePage() {
           {vis('ranking') && (
             <div className={`lg:col-span-5 lg:relative lg:min-h-[18rem] ${dim('ranking')}`}>
               <div className="box overflow-hidden flex flex-col lg:absolute lg:inset-0">
-                <div className="bg-sun border-b-[3px] border-ink px-3.5 py-2 font-mono font-extrabold uppercase flex items-center justify-between gap-2 shrink-0 text-xs sm:text-sm">
-                  <span className="flex items-center gap-2">
-                    <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
+                <div className="bg-sun border-b-[3px] border-ink px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                  <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2.5">
+                    <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" draggable={false} />
                     <span>Leaderboard</span>
-                  </span>
-                  <span className="font-mono text-[11px] lg:hidden">Top 5</span>
+                  </h2>
+                  <span className="font-mono text-[11px] font-bold uppercase lg:hidden">Top 5</span>
                 </div>
                 <div className="divide-y-[2.5px] divide-ink flex-1 overflow-y-auto">
                   {users.map((p, i) => (
@@ -237,7 +266,7 @@ export default function HomePage() {
             </div>
           )}
 
-          <div className={`${vis('ranking') ? 'lg:col-span-7 lg:grid-cols-2 xl:grid-cols-3' : 'lg:col-span-12 lg:grid-cols-3'} grid grid-cols-2 gap-2.5 sm:gap-3.5`}>
+          <div className={`${vis('ranking') ? 'lg:col-span-7 lg:grid-cols-2' : 'lg:col-span-12 lg:grid-cols-3'} grid grid-cols-2 gap-2.5 sm:gap-3.5`}>
             {cards.map((n) => (
               <NavCard
                 key={n.to}

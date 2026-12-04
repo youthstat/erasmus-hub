@@ -19,9 +19,9 @@ export default function KillerBoard() {
 
   return (
     <section className="box shadow-b8 overflow-hidden" id="board">
-      <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs sm:text-sm font-bold uppercase flex flex-wrap justify-between gap-2">
-        <span>Who is still alive</span>
-        <span><span className="text-neon">{aliveCount} alive</span> · <span className="text-hot">{deadCount} killed</span></span>
+      <div className="bg-ink text-white px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm sm:text-lg font-extrabold uppercase">Who is still alive</span>
+        <span className="font-mono text-xs sm:text-sm font-bold uppercase"><span className="text-neon">{aliveCount} alive</span> · <span className="text-hot">{deadCount} killed</span></span>
       </div>
       {aliveCount === 1 && deadCount > 0 && (
         <div className="bg-sun border-b-[3px] border-ink px-4 py-3 font-extrabold uppercase flex items-center gap-2">
