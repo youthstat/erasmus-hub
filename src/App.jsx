@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
 import HomePage from './pages/HomePage.jsx';
 import LeaderboardPage from './pages/LeaderboardPage.jsx';
@@ -38,6 +39,65 @@ export default function App() {
     passwordResetAlert, dismissPasswordResetAlert,
     reflectionAlert, dismissReflectionAlert,
   } = useApp();
+
+  // Prevent mobile browsers (especially iOS Safari) from auto-zooming when tapping small inputs,
+  // while leaving manual pinch-to-zoom available whenever the user wants to zoom the page.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="viewport"]');
+    if (!meta) return undefined;
+    const BASE_VP = 'width=device-width, initial-scale=1.0';
+    const LOCKED_VP = 'width=device-width, initial-scale=1.0, maximum-scale=1.0';
+    let restoreTimer = null;
+
+    const isZoomableField = (el) => {
+      if (!el || typeof el.tagName !== 'string') return false;
+      const tag = el.tagName.toLowerCase();
+      if (tag === 'textarea' || tag === 'select') return true;
+      if (tag !== 'input') return false;
+      const type = (el.getAttribute('type') || 'text').toLowerCase();
+      return !['checkbox', 'radio', 'range', 'file', 'button', 'submit', 'reset', 'hidden'].includes(type);
+    };
+
+    const lock = () => {
+      if (restoreTimer) {
+        clearTimeout(restoreTimer);
+        restoreTimer = null;
+      }
+      if (meta.getAttribute('content') !== LOCKED_VP) {
+        meta.setAttribute('content', LOCKED_VP);
+      }
+    };
+
+    const unlockSoon = () => {
+      if (restoreTimer) clearTimeout(restoreTimer);
+      restoreTimer = setTimeout(() => {
+        if (!isZoomableField(document.activeElement)) {
+          meta.setAttribute('content', BASE_VP);
+        }
+      }, 150);
+    };
+
+    const onTouchStart = (e) => {
+      if (isZoomableField(e.target)) lock();
+    };
+    const onFocusIn = (e) => {
+      if (isZoomableField(e.target)) lock();
+    };
+    const onFocusOut = () => {
+      unlockSoon();
+    };
+
+    document.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
+    document.addEventListener('focusin', onFocusIn, true);
+    document.addEventListener('focusout', onFocusOut, true);
+    return () => {
+      if (restoreTimer) clearTimeout(restoreTimer);
+      document.removeEventListener('touchstart', onTouchStart, { capture: true });
+      document.removeEventListener('focusin', onFocusIn, true);
+      document.removeEventListener('focusout', onFocusOut, true);
+      meta.setAttribute('content', BASE_VP);
+    };
+  }, []);
 
   if (!firebaseConfigured) {
     return (

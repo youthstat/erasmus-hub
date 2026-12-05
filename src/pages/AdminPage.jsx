@@ -22,7 +22,6 @@ import ScheduleAdminPanel from '../components/admin/ScheduleAdminPanel.jsx';
 import LeaderboardTable from '../components/leaderboard/LeaderboardTable.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
-import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
 import kawaiiDragon from '../assets/costumes/kawaii_dragon.png';
@@ -176,46 +175,16 @@ export default function AdminPage() {
 
       {/* Dedicated Full-Page Window View */}
       {current ? (
-        <div className="flex flex-col gap-4">
-          {/* Window Switcher Bar */}
-          <div className="box p-2.5 sm:p-3 bg-white flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-3">
+          {/* Back to Windows Bar */}
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => openWindow(null)}
-              className="btn bg-ink text-white !px-3 !py-1.5 text-xs shrink-0"
+              className="btn bg-ink text-white !px-3.5 !py-1.5 text-xs shrink-0"
             >
               ← All windows
             </button>
-            <div className="flex flex-wrap gap-2 min-w-0">
-              {allItems.map((item) => {
-                const isActive = item.id === current.id;
-                const isUrgent = ['activity', 'help', 'heists', 'reflection'].includes(item.id);
-                const badgeCls = isUrgent && !item.cls.includes('bg-hot') && !item.cls.includes('bg-[#FF4B72]')
-                  ? 'bg-hot text-white'
-                  : isUrgent
-                    ? 'bg-sun text-ink'
-                    : 'bg-white text-ink';
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => openWindow(item.id)}
-                    className={`relative border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase flex items-center gap-1.5 transition cursor-pointer ${
-                      isActive ? `${item.cls} shadow-b2 ring-2 ring-ink ring-offset-1` : 'bg-paper text-ink hover:bg-sun/35'
-                    }`}
-                  >
-                    <img src={item.icon || ERASMUS_STICKERS.coin} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
-                    <span className="hidden sm:inline">{item.labelDesktop || item.label}</span>
-                    <span className="sm:hidden">{item.label}</span>
-                    {typeof item.badge === 'number' && item.badge > 0 && (
-                      <span className={`absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full border-2 border-ink font-mono text-[9px] font-extrabold inline-flex items-center justify-center leading-none shadow-[1px_1px_0_#111] pointer-events-none ${badgeCls}`}>
-                        {item.badge > 99 ? '99+' : item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
           </div>
 
           {/* Open Window Container */}

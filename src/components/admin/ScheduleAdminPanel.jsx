@@ -233,7 +233,7 @@ export default function ScheduleAdminPanel() {
           <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Schedule Header Title
             <input
-              className="input !py-1 !px-2.5 text-[11px]"
+              className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
               maxLength={100}
               value={programTitle}
               onChange={(e) => setProgramTitle(e.target.value)}
@@ -242,7 +242,7 @@ export default function ScheduleAdminPanel() {
           <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Subtitle
             <input
-              className="input !py-1 !px-2.5 text-[11px]"
+              className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
               maxLength={140}
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
@@ -349,7 +349,7 @@ export default function ScheduleAdminPanel() {
               <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Day label
                 <input
-                  className="input !py-1 !px-2 text-[11px]"
+                  className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                   value={activeDay.dayLabel || ''}
                   onChange={(e) => updateDay(activeDay.id, { dayLabel: e.target.value })}
                 />
@@ -357,7 +357,7 @@ export default function ScheduleAdminPanel() {
               <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Date
                 <input
-                  className="input !py-1 !px-2 text-[11px]"
+                  className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                   value={activeDay.dateLabel || ''}
                   onChange={(e) => updateDay(activeDay.id, { dateLabel: e.target.value })}
                 />
@@ -365,7 +365,7 @@ export default function ScheduleAdminPanel() {
               <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Day title
                 <input
-                  className="input !py-1 !px-2 text-[11px]"
+                  className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                   value={activeDay.title || ''}
                   onChange={(e) => updateDay(activeDay.id, { title: e.target.value })}
                 />
@@ -373,7 +373,7 @@ export default function ScheduleAdminPanel() {
               <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Day sticker
                 <select
-                  className="input !py-1 !px-2 text-[11px] font-mono"
+                  className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                   value={activeDay.stickerKey || 'mouseCalendar'}
                   onChange={(e) => updateDay(activeDay.id, { stickerKey: e.target.value })}
                 >
@@ -385,7 +385,7 @@ export default function ScheduleAdminPanel() {
               <label className="sm:col-span-8 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Subtitle
                 <input
-                  className="input !py-1 !px-2 text-[11px]"
+                  className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                   value={activeDay.subtitle || ''}
                   onChange={(e) => updateDay(activeDay.id, { subtitle: e.target.value })}
                 />
@@ -484,7 +484,7 @@ export default function ScheduleAdminPanel() {
                       <label className="sm:col-span-3 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Time
                         <input
-                          className="input !py-1 !px-2 text-[11px]"
+                          className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                           value={s.time || ''}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { time: e.target.value })}
                           placeholder="e.g. 10:30–12:00"
@@ -493,7 +493,7 @@ export default function ScheduleAdminPanel() {
                       <label className="sm:col-span-5 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Activity title
                         <input
-                          className="input !py-1 !px-2 text-[11px]"
+                          className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                           value={s.title || ''}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { title: e.target.value })}
                         />
@@ -501,7 +501,7 @@ export default function ScheduleAdminPanel() {
                       <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Category
                         <select
-                          className="input !py-1 !px-2 text-[11px] font-mono"
+                          className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                           value={s.category || 'session'}
                           onChange={(e) => {
                             const nextCat = e.target.value;
@@ -519,7 +519,7 @@ export default function ScheduleAdminPanel() {
                       <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Sticker
                         <select
-                          className="input !py-1 !px-2 text-[11px] font-mono"
+                          className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                           value={s.stickerKey || 'mouseCalendar'}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { stickerKey: e.target.value })}
                         >
@@ -534,7 +534,7 @@ export default function ScheduleAdminPanel() {
                       <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Place / Room (optional)
                         <input
-                          className="input !py-1 !px-2 text-[11px]"
+                          className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                           placeholder="e.g. Main Hall"
                           value={s.location || ''}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { location: e.target.value })}
@@ -543,7 +543,7 @@ export default function ScheduleAdminPanel() {
                       <label className="sm:col-span-8 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Organizer note / description (participants tap card to read)
                         <input
-                          className="input !py-1 !px-2 text-[11px]"
+                          className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                           placeholder="Instructions, what to bring, reminders…"
                           value={s.notes || ''}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { notes: e.target.value })}
