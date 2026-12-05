@@ -76,17 +76,17 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
 
   return (
     <div
-      className="mt-2.5 border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2.5"
+      className="mt-1.5 border-2 border-ink rounded-lg bg-white p-2.5 flex flex-col gap-2"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <img src={CUSTOM_STICKERS.notifCultureNight} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
+        <div className="flex items-center gap-1.5 min-w-0">
+          <img src={CUSTOM_STICKERS.notifCultureNight} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
           <div className="min-w-0">
-            <div className="font-mono text-[11px] font-extrabold uppercase text-ink">
+            <div className="font-mono text-[10px] font-extrabold uppercase text-ink">
               Cultural Night Teams · Participants Choose Together
             </div>
-            <div className="text-[11px] text-mute">
+            <div className="text-[10px] text-mute">
               Join a presenting pair or form your own crew for this evening.
             </div>
           </div>
@@ -95,7 +95,7 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
           <button
             type="button"
             onClick={() => openAccount(null)}
-            className="btn bg-sun text-ink !px-2.5 !py-1 text-[11px] shrink-0"
+            className="btn bg-sun text-ink !px-2 !py-0.5 text-[10px] shrink-0"
           >
             Sign in to join
           </button>
@@ -103,7 +103,7 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
       </div>
 
       {groups.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
           {groups.map((g) => {
             const members = Array.isArray(g.members) ? g.members : [];
             const isMember = Boolean(profile && members.some((m) => m.userId === profile.id));
@@ -111,16 +111,16 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
             return (
               <div
                 key={g.id}
-                className={`border-2 border-ink rounded-xl p-2.5 flex flex-col justify-between gap-2 ${
+                className={`border-2 border-ink rounded-lg p-2 flex flex-col justify-between gap-1.5 ${
                   isMember ? 'bg-neon/35' : 'bg-paper'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-1.5">
                   <div className="min-w-0">
-                    <div className="font-extrabold text-xs sm:text-sm uppercase leading-tight break-words">
+                    <div className="font-extrabold text-[11px] sm:text-xs uppercase leading-tight break-words">
                       {g.name}
                     </div>
-                    <div className="font-mono text-[10px] text-mute mt-0.5">
+                    <div className="font-mono text-[9px] text-mute mt-0.5">
                       {members.length} {members.length === 1 ? 'participant' : 'participants'}
                     </div>
                   </div>
@@ -131,7 +131,7 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleLeave(g.id)}
-                          className="tag bg-white text-ink hover:bg-hot hover:text-white cursor-pointer !text-[10px] disabled:opacity-50"
+                          className="tag bg-white text-ink hover:bg-hot hover:text-white cursor-pointer !text-[9px] !py-0 !px-1.5 disabled:opacity-50"
                         >
                           {isBusy ? '…' : 'Leave'}
                         </button>
@@ -140,7 +140,7 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleJoin(g.id)}
-                          className="tag bg-sun text-ink hover:bg-neon cursor-pointer !text-[10px] disabled:opacity-50"
+                          className="tag bg-sun text-ink hover:bg-neon cursor-pointer !text-[9px] !py-0 !px-1.5 disabled:opacity-50"
                         >
                           {isBusy ? '…' : '+ Join'}
                         </button>
@@ -153,7 +153,7 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
                         onClick={() => handleAdminRemove(g.id)}
                         title="Remove group"
                         aria-label={`Remove ${g.name}`}
-                        className="tag bg-white text-hot hover:bg-hot hover:text-white cursor-pointer !text-[10px] !px-1.5"
+                        className="tag bg-white text-hot hover:bg-hot hover:text-white cursor-pointer !text-[9px] !py-0 !px-1.5"
                       >
                         ✕
                       </button>
@@ -161,7 +161,7 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
                   </div>
                 </div>
                 {members.length > 0 && (
-                  <div className="text-[11px] font-medium text-ink/90 leading-snug">
+                  <div className="text-[10px] font-medium text-ink/90 leading-snug">
                     {members.map((m) => (m.country ? `${m.userName} (${m.country})` : m.userName)).join(' · ')}
                   </div>
                 )}
@@ -170,25 +170,25 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
           })}
         </div>
       ) : (
-        <div className="border-2 border-dashed border-ink/35 rounded-xl px-3 py-2 text-xs text-mute font-mono">
+        <div className="border-2 border-dashed border-ink/35 rounded-lg px-2.5 py-1.5 text-[11px] text-mute font-mono">
           No teams registered yet for this evening — be the first to form a pair or group below!
         </div>
       )}
 
       {profile && (
-        <form onSubmit={handleCreate} className="flex flex-wrap sm:flex-nowrap items-center gap-2 pt-1">
+        <form onSubmit={handleCreate} className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 pt-0.5">
           <input
             type="text"
             maxLength={60}
             value={groupName}
             onChange={(e) => setGroupName(e.target.value)}
             placeholder="New team or country pair (e.g. Ukraine & Spain)…"
-            className="input !shadow-none flex-1 !py-1.5 !px-3 text-xs bg-[#fbf8f1] min-w-0"
+            className="input !shadow-none flex-1 !py-1 !px-2.5 text-[11px] bg-[#fbf8f1] min-w-0"
           />
           <button
             type="submit"
             disabled={creating || groupName.trim().length < 2}
-            className="btn bg-sun text-ink !px-3 !py-1.5 text-xs shrink-0 disabled:opacity-50"
+            className="btn bg-sun text-ink !px-2.5 !py-1 text-[11px] shrink-0 disabled:opacity-50"
           >
             {creating ? 'Creating…' : '+ Create group'}
           </button>
@@ -216,18 +216,18 @@ function SlotCard({ dayId, slot, expanded, onToggle, profile, isAdmin, openAccou
           onToggle();
         }
       } : undefined}
-      className={`border-[2.5px] border-ink rounded-2xl p-3 sm:p-3.5 transition-all ${cat.bg} ${
+      className={`border-2 border-ink rounded-xl p-2 sm:p-2.5 transition-all ${cat.bg} ${
         isInteractive ? 'cursor-pointer hover:-translate-y-0.5 shadow-b2 hover:shadow-b4' : 'shadow-b2'
       }`}
     >
-      <div className="flex items-start gap-2.5 sm:gap-3">
-        <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border-2 border-ink bg-white flex items-center justify-center shrink-0">
-          <img src={stickerSrc} alt="" className="w-8 h-8 object-contain" draggable={false} />
+      <div className="flex items-start gap-2 sm:gap-2.5">
+        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg border-2 border-ink bg-white flex items-center justify-center shrink-0">
+          <img src={stickerSrc} alt="" className="w-6 h-6 object-contain" draggable={false} />
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono font-extrabold text-ink/80">
-            <span className="bg-white border border-ink rounded-md px-1.5 py-0.5 text-ink tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] font-mono font-extrabold text-ink/80">
+            <span className="bg-white border border-ink rounded px-1.5 py-0 text-ink tabular-nums">
               {slot.time || 'TBA'}
             </span>
             <span>{cat.label}</span>
@@ -245,30 +245,32 @@ function SlotCard({ dayId, slot, expanded, onToggle, profile, isAdmin, openAccou
             )}
           </div>
 
-          <h3 className="font-extrabold text-sm sm:text-base leading-snug text-ink mt-1 break-words">
+          <h3 className="font-extrabold text-xs sm:text-sm leading-snug text-ink mt-0.5 break-words">
             {slot.title}
           </h3>
 
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            {slot.culturalNight && (
-              <span className="font-mono text-[10px] font-bold text-ink/80">
-                {groups.length > 0
-                  ? `${groups.length} team${groups.length === 1 ? '' : 's'} signed up — tap to join or form yours`
-                  : 'Open signup — tap to form a cultural evening team'}
-              </span>
-            )}
-            {hasNotes && !expanded && (
-              <span className="font-mono text-[10px] font-bold text-cobalt">
-                Organizer note available · tap to read
-              </span>
-            )}
-          </div>
+          {(slot.culturalNight || (hasNotes && !expanded)) && (
+            <div className="flex flex-wrap items-center gap-2 mt-0.5">
+              {slot.culturalNight && (
+                <span className="font-mono text-[9.5px] font-bold text-ink/80">
+                  {groups.length > 0
+                    ? `${groups.length} team${groups.length === 1 ? '' : 's'} signed up — tap to join or form yours`
+                    : 'Open signup — tap to form a cultural evening team'}
+                </span>
+              )}
+              {hasNotes && !expanded && (
+                <span className="font-mono text-[9.5px] font-bold text-cobalt">
+                  Organizer note available · tap to read
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {isInteractive && (
           <span
             aria-hidden="true"
-            className="w-7 h-7 rounded-lg border-2 border-ink bg-white flex items-center justify-center font-mono text-xs font-black shrink-0"
+            className="w-6 h-6 rounded-md border-2 border-ink bg-white flex items-center justify-center font-mono text-[11px] font-black shrink-0"
           >
             {expanded ? '−' : '+'}
           </span>
@@ -276,10 +278,10 @@ function SlotCard({ dayId, slot, expanded, onToggle, profile, isAdmin, openAccou
       </div>
 
       {expanded && (
-        <div className="mt-2.5 pt-2.5 border-t-2 border-ink/20 flex flex-col gap-2">
+        <div className="mt-2 pt-2 border-t-2 border-ink/20 flex flex-col gap-1.5">
           {hasNotes && (
-            <div className="bg-white/90 border-2 border-ink rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-ink whitespace-pre-line">
-              <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt mb-0.5">
+            <div className="bg-white/90 border-2 border-ink rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-medium text-ink whitespace-pre-line">
+              <div className="font-mono text-[9px] font-extrabold uppercase text-cobalt mb-0.5">
                 Organizer Note
               </div>
               {slot.notes}
@@ -410,24 +412,24 @@ export default function SchedulePage() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 flex flex-col gap-5">
+    <div className="max-w-5xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 flex flex-col gap-3.5">
       <Header back />
 
       {/* Top Banner */}
-      <section className="box shadow-b8 overflow-hidden bg-white">
-        <div className="bg-sun border-b-[3px] border-ink px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      <section className="box shadow-b6 overflow-hidden bg-white">
+        <div className="bg-sun border-b-[3px] border-ink px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={V2_STICKERS.mouseCalendar}
               alt=""
-              className="w-12 h-12 sm:w-14 sm:h-14 object-contain shrink-0"
+              className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0"
               draggable={false}
             />
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-3xl font-extrabold uppercase leading-none text-ink">
+              <h1 className="text-lg sm:text-2xl font-extrabold uppercase leading-none text-ink">
                 {schedule?.programTitle || 'Schedule & Timeline'}
               </h1>
-              <p className="font-mono text-xs text-ink/80 mt-1">
+              <p className="font-mono text-[11px] text-ink/80 mt-1">
                 {schedule?.subtitle || 'Interactive multi-day program'} · {days.length} {days.length === 1 ? 'day' : 'days'}
               </p>
             </div>
@@ -438,7 +440,7 @@ export default function SchedulePage() {
               <button
                 type="button"
                 onClick={() => setViewMode('window')}
-                className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-extrabold uppercase cursor-pointer transition ${
+                className={`px-2 py-0.5 rounded-lg font-mono text-[10px] font-extrabold uppercase cursor-pointer transition ${
                   viewMode === 'window' ? 'bg-ink text-sun' : 'text-ink hover:bg-paper'
                 }`}
               >
@@ -447,7 +449,7 @@ export default function SchedulePage() {
               <button
                 type="button"
                 onClick={() => setViewMode('deck')}
-                className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-extrabold uppercase cursor-pointer transition ${
+                className={`px-2 py-0.5 rounded-lg font-mono text-[10px] font-extrabold uppercase cursor-pointer transition ${
                   viewMode === 'deck' ? 'bg-ink text-sun' : 'text-ink hover:bg-paper'
                 }`}
               >
@@ -458,7 +460,7 @@ export default function SchedulePage() {
             {isAdmin && (
               <Link
                 to="/admin?w=schedule"
-                className="btn bg-ink text-sun !px-3 !py-1.5 text-xs whitespace-nowrap"
+                className="btn bg-ink text-sun !px-2.5 !py-1 text-[11px] whitespace-nowrap"
               >
                 Edit schedule →
               </Link>
@@ -467,11 +469,11 @@ export default function SchedulePage() {
         </div>
 
         {/* Category Filter Legend */}
-        <div className="px-4 sm:px-6 py-3 bg-paper flex flex-wrap items-center gap-1.5">
+        <div className="px-3.5 sm:px-5 py-2.5 bg-paper flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => setCategoryFilter('all')}
-            className={`border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase cursor-pointer transition ${
+            className={`border-2 border-ink rounded-lg px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition ${
               categoryFilter === 'all' ? 'bg-ink text-white shadow-b2' : 'bg-white text-ink hover:bg-sun/35'
             }`}
           >
@@ -484,14 +486,14 @@ export default function SchedulePage() {
                 key={cat.id}
                 type="button"
                 onClick={() => setCategoryFilter(active ? 'all' : cat.id)}
-                className={`border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase cursor-pointer transition inline-flex items-center gap-1.5 ${
+                className={`border-2 border-ink rounded-lg px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition inline-flex items-center gap-1 ${
                   active ? `${cat.chip} shadow-b2 ring-2 ring-ink` : `${cat.bg} text-ink opacity-90 hover:opacity-100`
                 }`}
               >
                 <img
                   src={resolveScheduleSticker(cat.stickerKey, cat.id)}
                   alt=""
-                  className="w-4 h-4 object-contain shrink-0"
+                  className="w-3.5 h-3.5 object-contain shrink-0"
                   draggable={false}
                 />
                 <span className="whitespace-nowrap">{cat.label}</span>
@@ -503,20 +505,20 @@ export default function SchedulePage() {
 
       {/* Horizontal Sliding Day Selector Strip */}
       {days.length > 0 && viewMode === 'window' && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => selectDayAt(activeIdx - 1)}
             disabled={!prevDay}
             aria-label="Previous day"
-            className="btn bg-white text-ink !px-2.5 !py-2.5 text-sm shrink-0 disabled:opacity-35"
+            className="btn bg-white text-ink !px-2 !py-1.5 text-xs shrink-0 disabled:opacity-35"
           >
             ◀
           </button>
 
           <div
             ref={railRef}
-            className="flex-1 flex items-stretch gap-2.5 overflow-x-auto no-scrollbar py-1 px-0.5"
+            className="flex-1 flex items-stretch gap-2 overflow-x-auto no-scrollbar py-0.5 px-0.5"
           >
             {days.map((d, idx) => {
               const isSelected = d.id === activeDay?.id;
@@ -526,24 +528,24 @@ export default function SchedulePage() {
                   key={d.id}
                   type="button"
                   onClick={() => selectDayAt(idx)}
-                  className={`min-w-[132px] sm:min-w-[156px] border-[2.5px] border-ink rounded-2xl px-3 py-2 text-left transition-all cursor-pointer shrink-0 flex items-center gap-2 ${
+                  className={`min-w-[112px] sm:min-w-[132px] border-2 border-ink rounded-xl px-2.5 py-1.5 text-left transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                     isSelected
                       ? 'bg-[#FFE200] shadow-b4 -translate-y-0.5 ring-2 ring-ink'
                       : 'bg-white hover:bg-sun/35 shadow-b2'
                   }`}
                 >
-                  <img src={dSticker} alt="" className="w-8 h-8 object-contain shrink-0" draggable={false} />
+                  <img src={dSticker} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1 font-mono text-[10px] font-extrabold uppercase text-ink/75">
+                    <div className="flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase text-ink/75">
                       <span>{d.dayLabel}</span>
                       <span>·</span>
                       <span className="tabular-nums">{d.dateLabel}</span>
                     </div>
-                    <div className="font-extrabold text-xs uppercase truncate text-ink">
+                    <div className="font-extrabold text-[11px] uppercase truncate text-ink">
                       {d.title}
                     </div>
                     {d.isFeatured && (
-                      <div className="font-mono text-[9px] font-extrabold uppercase text-cobalt">
+                      <div className="font-mono text-[8.5px] font-extrabold uppercase text-cobalt">
                         Active now
                       </div>
                     )}
@@ -558,7 +560,7 @@ export default function SchedulePage() {
             onClick={() => selectDayAt(activeIdx + 1)}
             disabled={!nextDay}
             aria-label="Next day"
-            className="btn bg-white text-ink !px-2.5 !py-2.5 text-sm shrink-0 disabled:opacity-35"
+            className="btn bg-white text-ink !px-2 !py-1.5 text-xs shrink-0 disabled:opacity-35"
           >
             ▶
           </button>
@@ -571,49 +573,49 @@ export default function SchedulePage() {
           key={activeDay.id}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className={`box shadow-b8 overflow-hidden bg-white ${
+          className={`box shadow-b6 overflow-hidden bg-white ${
             slideDir === 'right' ? 'schedule-slide-right' : 'schedule-slide-left'
           }`}
         >
           {/* Day Window Title Bar */}
-          <div className="bg-[#FFE200] border-b-[3px] border-ink px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-12 h-12 rounded-xl border-[2.5px] border-ink bg-white flex items-center justify-center shrink-0 shadow-b2">
+          <div className="bg-[#FFE200] border-b-[3px] border-ink px-3.5 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-lg border-2 border-ink bg-white flex items-center justify-center shrink-0 shadow-b2">
                 <img
                   src={resolveScheduleSticker(activeDay.stickerKey, 'session')}
                   alt=""
-                  className="w-9 h-9 object-contain"
+                  className="w-7 h-7 object-contain"
                   draggable={false}
                 />
               </div>
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold uppercase text-ink/80">
+                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-extrabold uppercase text-ink/80">
                   <span>{activeDay.dayLabel}</span>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">{activeDay.dateLabel}</span>
                   {activeDay.isFeatured && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="bg-neon border border-ink rounded px-1.5 py-0 text-ink text-[10px]">TODAY</span>
+                      <span className="bg-neon border border-ink rounded px-1.5 py-0 text-ink text-[9px]">TODAY</span>
                     </>
                   )}
                 </div>
-                <h2 className="text-lg sm:text-2xl font-extrabold uppercase leading-tight text-ink">
+                <h2 className="text-base sm:text-xl font-extrabold uppercase leading-tight text-ink">
                   {activeDay.title}
                 </h2>
                 {activeDay.subtitle && (
-                  <p className="text-xs font-medium text-ink/80 mt-0.5">{activeDay.subtitle}</p>
+                  <p className="text-[11px] font-medium text-ink/80 mt-0.5">{activeDay.subtitle}</p>
                 )}
               </div>
             </div>
 
             {/* Day Window Mover Buttons */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 disabled={!prevDay}
                 onClick={() => selectDayAt(activeIdx - 1)}
-                className="btn bg-white text-ink !px-3 !py-1.5 text-xs disabled:opacity-40 whitespace-nowrap"
+                className="btn bg-white text-ink !px-2.5 !py-1 text-[11px] disabled:opacity-40 whitespace-nowrap"
               >
                 ◀ {prevDay ? prevDay.dateLabel : 'Start'}
               </button>
@@ -621,7 +623,7 @@ export default function SchedulePage() {
                 type="button"
                 disabled={!nextDay}
                 onClick={() => selectDayAt(activeIdx + 1)}
-                className="btn bg-ink text-sun !px-3 !py-1.5 text-xs disabled:opacity-40 whitespace-nowrap"
+                className="btn bg-ink text-sun !px-2.5 !py-1 text-[11px] disabled:opacity-40 whitespace-nowrap"
               >
                 {nextDay ? nextDay.dateLabel : 'End'} ▶
               </button>
@@ -629,7 +631,7 @@ export default function SchedulePage() {
           </div>
 
           {/* Hourly Activity Feed */}
-          <div className="p-3.5 sm:p-5 bg-[#fbf8f1] flex flex-col gap-2.5">
+          <div className="p-2.5 sm:p-4 bg-[#fbf8f1] flex flex-col gap-2">
             {filteredSlots(activeDay).length > 0 ? (
               filteredSlots(activeDay).map((slot) => {
                 const slotKey = `${activeDay.id}:${slot.id}`;
@@ -652,14 +654,14 @@ export default function SchedulePage() {
                 );
               })
             ) : (
-              <div className="border-2 border-dashed border-ink/30 rounded-2xl bg-white p-6 text-center font-mono text-xs text-mute">
+              <div className="border-2 border-dashed border-ink/30 rounded-xl bg-white p-4 text-center font-mono text-[11px] text-mute">
                 No activities match this filter on {activeDay.dayLabel} ({activeDay.dateLabel}).
               </div>
             )}
           </div>
 
           {/* Window Footer */}
-          <div className="border-t-[3px] border-ink bg-white px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-mute">
+          <div className="border-t-[3px] border-ink bg-white px-3.5 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-mute">
             <span>
               Tip: tap any card for notes or Cultural Night signup · swipe or use ◀ ▶ to move between days
             </span>
@@ -672,27 +674,27 @@ export default function SchedulePage() {
 
       {/* VIEW MODE 2: All Days Sliding Deck */}
       {viewMode === 'deck' && days.length > 0 && (
-        <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-3">
+        <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-3">
           {days.map((d, idx) => {
             const slots = filteredSlots(d);
             return (
               <section
                 key={d.id}
-                className="snap-start shrink-0 w-[88vw] sm:w-[360px] box shadow-b6 overflow-hidden bg-white flex flex-col"
+                className="snap-start shrink-0 w-[80vw] sm:w-[300px] box shadow-b6 overflow-hidden bg-white flex flex-col"
               >
-                <div className="bg-[#FFE200] border-b-[3px] border-ink px-4 py-3 flex items-center justify-between gap-2">
+                <div className="bg-[#FFE200] border-b-[3px] border-ink px-3 py-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     <img
                       src={resolveScheduleSticker(d.stickerKey, 'session')}
                       alt=""
-                      className="w-8 h-8 object-contain shrink-0"
+                      className="w-6 h-6 object-contain shrink-0"
                       draggable={false}
                     />
                     <div className="min-w-0">
-                      <div className="font-mono text-[10px] font-extrabold uppercase text-ink/75 tabular-nums">
+                      <div className="font-mono text-[9px] font-extrabold uppercase text-ink/75 tabular-nums">
                         {d.dayLabel} · {d.dateLabel}
                       </div>
-                      <h2 className="font-extrabold text-sm uppercase truncate text-ink">
+                      <h2 className="font-extrabold text-xs uppercase truncate text-ink">
                         {d.title}
                       </h2>
                     </div>
@@ -703,20 +705,20 @@ export default function SchedulePage() {
                       selectDayAt(idx);
                       setViewMode('window');
                     }}
-                    className="tag bg-ink text-sun cursor-pointer shrink-0"
+                    className="tag bg-ink text-sun cursor-pointer shrink-0 !text-[9px] !py-0.5 !px-1.5"
                   >
                     Open →
                   </button>
                 </div>
 
-                <div className="p-3 bg-[#fbf8f1] flex-1 flex flex-col gap-2 max-h-[62vh] overflow-y-auto">
+                <div className="p-2 bg-[#fbf8f1] flex-1 flex flex-col gap-1.5 max-h-[60vh] overflow-y-auto">
                   {slots.length > 0 ? slots.map((s) => {
                     const cat = SCHEDULE_CATEGORIES[s.category] || SCHEDULE_CATEGORIES.session;
                     const groups = Array.isArray(s.culturalGroups) ? s.culturalGroups : [];
                     return (
-                      <div key={s.id} className={`border-2 border-ink rounded-xl p-2.5 ${cat.bg}`}>
-                        <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold text-ink/80">
-                          <span className="bg-white border border-ink rounded px-1.5 py-0.5 tabular-nums text-ink">
+                      <div key={s.id} className={`border-2 border-ink rounded-lg p-2 ${cat.bg}`}>
+                        <div className="flex items-center justify-between gap-1.5 font-mono text-[9px] font-extrabold text-ink/80">
+                          <span className="bg-white border border-ink rounded px-1 py-0 tabular-nums text-ink">
                             {s.time}
                           </span>
                           {s.culturalNight && (
@@ -725,18 +727,18 @@ export default function SchedulePage() {
                             </span>
                           )}
                         </div>
-                        <div className="font-extrabold text-xs mt-1 leading-snug text-ink">
+                        <div className="font-extrabold text-[11px] mt-1 leading-snug text-ink">
                           {s.title}
                         </div>
                         {s.notes && (
-                          <div className="text-[11px] text-ink/80 mt-1 line-clamp-2">
+                          <div className="text-[10px] text-ink/80 mt-0.5 line-clamp-2">
                             {s.notes}
                           </div>
                         )}
                       </div>
                     );
                   }) : (
-                    <div className="p-4 text-center font-mono text-xs text-mute">
+                    <div className="p-3 text-center font-mono text-[11px] text-mute">
                       No matching slots.
                     </div>
                   )}

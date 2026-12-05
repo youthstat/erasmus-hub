@@ -176,26 +176,26 @@ export default function ScheduleAdminPanel() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5">
       {/* Program Title & Save Bar */}
-      <section className="box p-4 bg-white flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-2.5">
+      <section className="box p-3 bg-white flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-2">
           <div>
-            <h3 className="font-extrabold uppercase text-sm sm:text-base">
+            <h3 className="font-extrabold uppercase text-xs sm:text-sm">
               Schedule Builder &amp; Day Editor
             </h3>
-            <p className="font-mono text-[11px] text-mute">
+            <p className="font-mono text-[10px] text-mute">
               Edit day dates, reorder blocks, add organizer notes, toggle Cultural Night signup &amp; save live.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {confirmReset ? (
               <div className="inline-flex items-center gap-1.5">
                 <button
                   type="button"
                   disabled={busy}
                   onClick={handleResetTemplate}
-                  className="tag bg-hot text-white cursor-pointer"
+                  className="tag bg-hot text-white cursor-pointer !text-[10px]"
                 >
                   Confirm reset template
                 </button>
@@ -203,7 +203,7 @@ export default function ScheduleAdminPanel() {
                   type="button"
                   disabled={busy}
                   onClick={() => setConfirmReset(false)}
-                  className="tag bg-white text-ink cursor-pointer"
+                  className="tag bg-white text-ink cursor-pointer !text-[10px]"
                 >
                   Cancel
                 </button>
@@ -213,7 +213,7 @@ export default function ScheduleAdminPanel() {
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirmReset(true)}
-                className="btn bg-white text-ink !px-3 !py-1.5 text-xs"
+                className="btn bg-white text-ink !px-2.5 !py-1 text-[11px]"
               >
                 Reset to PDF template
               </button>
@@ -222,27 +222,27 @@ export default function ScheduleAdminPanel() {
               type="button"
               disabled={busy}
               onClick={handleSaveAll}
-              className="btn bg-neon text-ink !px-4 !py-1.5 text-xs disabled:opacity-50"
+              className="btn bg-neon text-ink !px-3 !py-1 text-[11px] disabled:opacity-50"
             >
               {busy ? 'Saving…' : 'Save all changes →'}
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1 font-mono text-[11px] font-bold uppercase">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Schedule Header Title
             <input
-              className="input !py-1.5 !px-3 text-xs"
+              className="input !py-1 !px-2.5 text-[11px]"
               maxLength={100}
               value={programTitle}
               onChange={(e) => setProgramTitle(e.target.value)}
             />
           </label>
-          <label className="flex flex-col gap-1 font-mono text-[11px] font-bold uppercase">
+          <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Subtitle
             <input
-              className="input !py-1.5 !px-3 text-xs"
+              className="input !py-1 !px-2.5 text-[11px]"
               maxLength={140}
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
@@ -250,30 +250,30 @@ export default function ScheduleAdminPanel() {
           </label>
         </div>
 
-        {err && <p className="font-mono text-xs font-bold text-hot">{err}</p>}
+        {err && <p className="font-mono text-[11px] font-bold text-hot">{err}</p>}
         {flash && (
-          <div className="border-2 border-ink rounded-xl bg-neon px-3 py-1.5 font-mono text-xs font-bold text-ink">
+          <div className="border-2 border-ink rounded-lg bg-neon px-2.5 py-1 font-mono text-[11px] font-bold text-ink">
             ✓ {flash}
           </div>
         )}
       </section>
 
       {/* Day Switcher */}
-      <section className="box p-3.5 bg-paper flex flex-col gap-2.5">
+      <section className="box p-3 bg-paper flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-xs font-extrabold uppercase text-ink">
+          <span className="font-mono text-[11px] font-extrabold uppercase text-ink">
             Days ({days.length})
           </span>
           <button
             type="button"
             onClick={addDay}
-            className="btn bg-sun text-ink !px-3 !py-1 text-xs"
+            className="btn bg-sun text-ink !px-2.5 !py-0.5 text-[11px]"
           >
             + Add day
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           {days.map((d, idx) => {
             const active = d.id === activeDay?.id;
             return (
@@ -281,14 +281,14 @@ export default function ScheduleAdminPanel() {
                 key={d.id}
                 type="button"
                 onClick={() => setSelectedDayId(d.id)}
-                className={`border-2 border-ink rounded-xl px-2.5 py-1.5 font-mono text-xs font-extrabold uppercase flex items-center gap-1.5 cursor-pointer transition ${
+                className={`border-2 border-ink rounded-lg px-2 py-1 font-mono text-[11px] font-extrabold uppercase flex items-center gap-1.5 cursor-pointer transition ${
                   active ? 'bg-[#FFE200] text-ink shadow-b2 ring-2 ring-ink' : 'bg-white text-ink hover:bg-sun/35'
                 }`}
               >
-                <img src={resolveScheduleSticker(d.stickerKey)} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+                <img src={resolveScheduleSticker(d.stickerKey)} alt="" className="w-3.5 h-3.5 object-contain shrink-0" draggable={false} />
                 <span>{d.dayLabel} ({d.dateLabel})</span>
-                {d.isFeatured && <span className="tag bg-neon !text-[9px] !py-0 !px-1">TODAY</span>}
-                <span className="text-[10px] text-mute">#{idx + 1}</span>
+                {d.isFeatured && <span className="tag bg-neon !text-[8.5px] !py-0 !px-1">TODAY</span>}
+                <span className="text-[9px] text-mute">#{idx + 1}</span>
               </button>
             );
           })}
@@ -298,17 +298,17 @@ export default function ScheduleAdminPanel() {
       {/* Active Day Editor */}
       {activeDay && (
         <section className="box overflow-hidden bg-white">
-          <div className="bg-[#FFE200] border-b-[3px] border-ink px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-mono text-xs sm:text-sm font-extrabold uppercase">
-              <img src={resolveScheduleSticker(activeDay.stickerKey)} alt="" className="w-6 h-6 object-contain" draggable={false} />
+          <div className="bg-[#FFE200] border-b-[3px] border-ink px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase">
+              <img src={resolveScheduleSticker(activeDay.stickerKey)} alt="" className="w-5 h-5 object-contain" draggable={false} />
               <span>Editing {activeDay.dayLabel} · {activeDay.dateLabel}</span>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 disabled={activeIdx === 0}
                 onClick={() => moveDay(activeIdx, -1)}
-                className="tag bg-white text-ink disabled:opacity-40 cursor-pointer"
+                className="tag bg-white text-ink disabled:opacity-40 cursor-pointer !text-[10px]"
               >
                 ◀ Move earlier
               </button>
@@ -316,17 +316,17 @@ export default function ScheduleAdminPanel() {
                 type="button"
                 disabled={activeIdx >= days.length - 1}
                 onClick={() => moveDay(activeIdx, 1)}
-                className="tag bg-white text-ink disabled:opacity-40 cursor-pointer"
+                className="tag bg-white text-ink disabled:opacity-40 cursor-pointer !text-[10px]"
               >
                 Move later ▶
               </button>
               {days.length > 1 && (
                 confirmDeleteDayId === activeDay.id ? (
                   <div className="inline-flex items-center gap-1">
-                    <button type="button" onClick={() => deleteDay(activeDay.id)} className="tag bg-hot text-white cursor-pointer">
+                    <button type="button" onClick={() => deleteDay(activeDay.id)} className="tag bg-hot text-white cursor-pointer !text-[10px]">
                       Confirm delete day
                     </button>
-                    <button type="button" onClick={() => setConfirmDeleteDayId(null)} className="tag bg-white text-ink cursor-pointer">
+                    <button type="button" onClick={() => setConfirmDeleteDayId(null)} className="tag bg-white text-ink cursor-pointer !text-[10px]">
                       Cancel
                     </button>
                   </div>
@@ -334,7 +334,7 @@ export default function ScheduleAdminPanel() {
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteDayId(activeDay.id)}
-                    className="tag bg-white text-hot hover:bg-hot hover:text-white cursor-pointer"
+                    className="tag bg-white text-hot hover:bg-hot hover:text-white cursor-pointer !text-[10px]"
                   >
                     Delete day
                   </button>
@@ -343,37 +343,37 @@ export default function ScheduleAdminPanel() {
             </div>
           </div>
 
-          <div className="p-4 flex flex-col gap-4">
+          <div className="p-3 flex flex-col gap-3">
             {/* Day Metadata Fields */}
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-paper border-2 border-ink rounded-xl p-3">
-              <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-paper border-2 border-ink rounded-xl p-2.5">
+              <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Day label
                 <input
-                  className="input !py-1 !px-2 text-xs"
+                  className="input !py-1 !px-2 text-[11px]"
                   value={activeDay.dayLabel || ''}
                   onChange={(e) => updateDay(activeDay.id, { dayLabel: e.target.value })}
                 />
               </label>
-              <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+              <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Date
                 <input
-                  className="input !py-1 !px-2 text-xs"
+                  className="input !py-1 !px-2 text-[11px]"
                   value={activeDay.dateLabel || ''}
                   onChange={(e) => updateDay(activeDay.id, { dateLabel: e.target.value })}
                 />
               </label>
-              <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+              <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Day title
                 <input
-                  className="input !py-1 !px-2 text-xs"
+                  className="input !py-1 !px-2 text-[11px]"
                   value={activeDay.title || ''}
                   onChange={(e) => updateDay(activeDay.id, { title: e.target.value })}
                 />
               </label>
-              <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+              <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Day sticker
                 <select
-                  className="input !py-1 !px-2 text-xs font-mono"
+                  className="input !py-1 !px-2 text-[11px] font-mono"
                   value={activeDay.stickerKey || 'mouseCalendar'}
                   onChange={(e) => updateDay(activeDay.id, { stickerKey: e.target.value })}
                 >
@@ -382,22 +382,22 @@ export default function ScheduleAdminPanel() {
                   ))}
                 </select>
               </label>
-              <label className="sm:col-span-8 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+              <label className="sm:col-span-8 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                 Subtitle
                 <input
-                  className="input !py-1 !px-2 text-xs"
+                  className="input !py-1 !px-2 text-[11px]"
                   value={activeDay.subtitle || ''}
                   onChange={(e) => updateDay(activeDay.id, { subtitle: e.target.value })}
                 />
               </label>
-              <label className="sm:col-span-4 flex items-center gap-2 border-2 border-ink rounded-lg bg-white px-2.5 py-1.5 cursor-pointer self-end">
+              <label className="sm:col-span-4 flex items-center gap-2 border-2 border-ink rounded-lg bg-white px-2 py-1 cursor-pointer self-end">
                 <input
                   type="checkbox"
-                  className="w-4 h-4 accent-ink"
+                  className="w-3.5 h-3.5 accent-ink"
                   checked={Boolean(activeDay.isFeatured)}
                   onChange={(e) => updateDay(activeDay.id, { isFeatured: e.target.checked })}
                 />
-                <span className="font-mono text-[10px] font-extrabold uppercase">
+                <span className="font-mono text-[9.5px] font-extrabold uppercase">
                   Highlight as TODAY
                 </span>
               </label>
@@ -405,43 +405,43 @@ export default function ScheduleAdminPanel() {
 
             {/* Activities List */}
             <div className="flex items-center justify-between gap-2">
-              <h4 className="font-mono text-xs font-extrabold uppercase">
+              <h4 className="font-mono text-[11px] font-extrabold uppercase">
                 Time Blocks ({(activeDay.slots || []).length})
               </h4>
               <button
                 type="button"
                 onClick={() => addSlot(activeDay.id)}
-                className="btn bg-neon text-ink !px-3 !py-1 text-xs"
+                className="btn bg-neon text-ink !px-2.5 !py-0.5 text-[11px]"
               >
                 + Add activity
               </button>
             </div>
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               {(activeDay.slots || []).map((s, sIdx) => {
                 const cat = SCHEDULE_CATEGORIES[s.category] || SCHEDULE_CATEGORIES.session;
                 const groups = Array.isArray(s.culturalGroups) ? s.culturalGroups : [];
                 return (
-                  <div key={s.id} className={`border-[2.5px] border-ink rounded-2xl p-3 flex flex-col gap-2.5 ${cat.bg}`}>
+                  <div key={s.id} className={`border-2 border-ink rounded-xl p-2.5 flex flex-col gap-2 ${cat.bg}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <img
                           src={resolveScheduleSticker(s.stickerKey, s.category)}
                           alt=""
-                          className="w-6 h-6 object-contain bg-white border border-ink rounded-md p-0.5"
+                          className="w-5 h-5 object-contain bg-white border border-ink rounded p-0.5"
                           draggable={false}
                         />
-                        <span className="font-mono text-[11px] font-extrabold uppercase">
+                        <span className="font-mono text-[10px] font-extrabold uppercase">
                           Block #{sIdx + 1}
                         </span>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1">
                         <button
                           type="button"
                           disabled={sIdx === 0}
                           onClick={() => moveSlot(activeDay.id, sIdx, -1)}
-                          className="tag bg-white text-ink disabled:opacity-40 cursor-pointer !text-[10px]"
+                          className="tag bg-white text-ink disabled:opacity-40 cursor-pointer !text-[9.5px] !py-0 !px-1.5"
                         >
                           ▲ Up
                         </button>
@@ -449,7 +449,7 @@ export default function ScheduleAdminPanel() {
                           type="button"
                           disabled={sIdx >= (activeDay.slots || []).length - 1}
                           onClick={() => moveSlot(activeDay.id, sIdx, 1)}
-                          className="tag bg-white text-ink disabled:opacity-40 cursor-pointer !text-[10px]"
+                          className="tag bg-white text-ink disabled:opacity-40 cursor-pointer !text-[9.5px] !py-0 !px-1.5"
                         >
                           ▼ Down
                         </button>
@@ -458,7 +458,7 @@ export default function ScheduleAdminPanel() {
                             aria-label="Move activity to another day"
                             value=""
                             onChange={(e) => moveSlotToDay(activeDay.id, s.id, e.target.value)}
-                            className="border-2 border-ink rounded-md bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold cursor-pointer"
+                            className="border-2 border-ink rounded-md bg-white px-1.5 py-0 font-mono text-[9.5px] font-bold cursor-pointer"
                           >
                             <option value="">Move to day…</option>
                             {days
@@ -473,35 +473,35 @@ export default function ScheduleAdminPanel() {
                         <button
                           type="button"
                           onClick={() => deleteSlot(activeDay.id, s.id)}
-                          className="tag bg-white text-hot hover:bg-hot hover:text-white cursor-pointer !text-[10px]"
+                          className="tag bg-white text-hot hover:bg-hot hover:text-white cursor-pointer !text-[9.5px] !py-0 !px-1.5"
                         >
                           Delete
                         </button>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                      <label className="sm:col-span-3 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                      <label className="sm:col-span-3 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Time
                         <input
-                          className="input !py-1 !px-2 text-xs"
+                          className="input !py-1 !px-2 text-[11px]"
                           value={s.time || ''}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { time: e.target.value })}
                           placeholder="e.g. 10:30–12:00"
                         />
                       </label>
-                      <label className="sm:col-span-5 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+                      <label className="sm:col-span-5 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Activity title
                         <input
-                          className="input !py-1 !px-2 text-xs"
+                          className="input !py-1 !px-2 text-[11px]"
                           value={s.title || ''}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { title: e.target.value })}
                         />
                       </label>
-                      <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+                      <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Category
                         <select
-                          className="input !py-1 !px-2 text-xs font-mono"
+                          className="input !py-1 !px-2 text-[11px] font-mono"
                           value={s.category || 'session'}
                           onChange={(e) => {
                             const nextCat = e.target.value;
@@ -516,10 +516,10 @@ export default function ScheduleAdminPanel() {
                           ))}
                         </select>
                       </label>
-                      <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+                      <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Sticker
                         <select
-                          className="input !py-1 !px-2 text-xs font-mono"
+                          className="input !py-1 !px-2 text-[11px] font-mono"
                           value={s.stickerKey || 'mouseCalendar'}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { stickerKey: e.target.value })}
                         >
@@ -530,20 +530,20 @@ export default function ScheduleAdminPanel() {
                       </label>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                      <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                      <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Place / Room (optional)
                         <input
-                          className="input !py-1 !px-2 text-xs"
+                          className="input !py-1 !px-2 text-[11px]"
                           placeholder="e.g. Main Hall"
                           value={s.location || ''}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { location: e.target.value })}
                         />
                       </label>
-                      <label className="sm:col-span-8 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+                      <label className="sm:col-span-8 flex flex-col gap-0.5 font-mono text-[9.5px] font-bold uppercase">
                         Organizer note / description (participants tap card to read)
                         <input
-                          className="input !py-1 !px-2 text-xs"
+                          className="input !py-1 !px-2 text-[11px]"
                           placeholder="Instructions, what to bring, reminders…"
                           value={s.notes || ''}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { notes: e.target.value })}
@@ -551,20 +551,20 @@ export default function ScheduleAdminPanel() {
                       </label>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono font-bold">
-                      <label className="inline-flex items-center gap-1.5 bg-white border-2 border-ink rounded-lg px-2.5 py-1 cursor-pointer">
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono font-bold">
+                      <label className="inline-flex items-center gap-1.5 bg-white border-2 border-ink rounded-lg px-2 py-0.5 cursor-pointer">
                         <input
                           type="checkbox"
-                          className="w-3.5 h-3.5 accent-ink"
+                          className="w-3 h-3 accent-ink"
                           checked={Boolean(s.optional)}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { optional: e.target.checked })}
                         />
                         <span>Mark *not mandatory</span>
                       </label>
-                      <label className="inline-flex items-center gap-1.5 bg-white border-2 border-ink rounded-lg px-2.5 py-1 cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 bg-white border-2 border-ink rounded-lg px-2 py-0.5 cursor-pointer">
                         <input
                           type="checkbox"
-                          className="w-3.5 h-3.5 accent-ink"
+                          className="w-3 h-3 accent-ink"
                           checked={Boolean(s.culturalNight)}
                           onChange={(e) => updateSlot(activeDay.id, s.id, { culturalNight: e.target.checked })}
                         />
@@ -573,13 +573,13 @@ export default function ScheduleAdminPanel() {
                     </div>
 
                     {s.culturalNight && groups.length > 0 && (
-                      <div className="bg-white/90 border-2 border-ink rounded-xl p-2.5 flex flex-col gap-1.5">
-                        <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
+                      <div className="bg-white/90 border-2 border-ink rounded-lg p-2 flex flex-col gap-1">
+                        <div className="font-mono text-[9.5px] font-extrabold uppercase text-cobalt">
                           Registered Cultural Night Groups ({groups.length})
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {groups.map((g) => (
-                            <span key={g.id} className="tag bg-paper text-ink inline-flex items-center gap-1.5 !text-[10px]">
+                            <span key={g.id} className="tag bg-paper text-ink inline-flex items-center gap-1.5 !text-[9.5px]">
                               <span>
                                 <b>{g.name}</b> ({(g.members || []).map((m) => m.userName).join(', ')})
                               </span>
@@ -601,7 +601,7 @@ export default function ScheduleAdminPanel() {
               })}
 
               {(activeDay.slots || []).length === 0 && (
-                <div className="border-2 border-dashed border-ink/30 rounded-xl p-6 text-center font-mono text-xs text-mute">
+                <div className="border-2 border-dashed border-ink/30 rounded-xl p-4 text-center font-mono text-[11px] text-mute">
                   No activities in this day yet. Click “+ Add activity” above to build this day’s timetable.
                 </div>
               )}
@@ -612,7 +612,7 @@ export default function ScheduleAdminPanel() {
                 type="button"
                 disabled={busy}
                 onClick={handleSaveAll}
-                className="btn bg-neon text-ink !px-4 !py-2 text-xs disabled:opacity-50"
+                className="btn bg-neon text-ink !px-3.5 !py-1.5 text-[11px] disabled:opacity-50"
               >
                 {busy ? 'Saving…' : 'Save all changes →'}
               </button>
