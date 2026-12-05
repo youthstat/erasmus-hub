@@ -2,7 +2,7 @@ import { Routes, Route, Link } from 'react-router-dom';
 import HomePage from './pages/HomePage.jsx';
 import LeaderboardPage from './pages/LeaderboardPage.jsx';
 import AdminPage from './pages/AdminPage.jsx';
-import PlaceholderPage from './pages/PlaceholderPage.jsx';
+import SchedulePage from './pages/SchedulePage.jsx';
 import SecretFriendPage from './pages/SecretFriendPage.jsx';
 import KillerGamePage from './pages/KillerGamePage.jsx';
 import ReflectionPage from './pages/ReflectionPage.jsx';
@@ -221,7 +221,7 @@ export default function App() {
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/copyright" element={<CopyrightPage />} />
-          <Route path="/schedule" element={<Gate id="schedule"><PlaceholderPage title="Schedule & timeline" /></Gate>} />
+          <Route path="/schedule" element={<Gate id="schedule"><SchedulePage /></Gate>} />
           <Route path="/secret-friend" element={<Gate id="secret-friend"><SecretFriendPage /></Gate>} />
           <Route path="/secret-friend/buddy" element={<Gate id="secret-friend"><SfBuddyPage /></Gate>} />
           <Route path="/secret-friend/my-profile" element={<Gate id="secret-friend"><SfProfilePage /></Gate>} />

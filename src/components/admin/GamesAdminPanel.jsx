@@ -3,8 +3,10 @@ import { KILL_MOODS } from '../../config/settings.js';
 import { useApp } from '../../context/AppContext.jsx';
 import * as games from '../../firebase/games.js';
 import { isJoined } from '../../firebase/games.js';
+import { clearAllSecretFriendChats } from '../../firebase/chat.js';
 import { DEMO_IDS } from '../../firebase/services.js';
 import { useGame, countryOf } from '../../hooks/useGame.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 
 const DEMO_ID_LIST = Object.values(DEMO_IDS);
 
@@ -98,6 +100,8 @@ function SecretFriendLinks() {
   const g = useGame('sf');
   const { players, playing, byId, nameOf } = g;
   const [busy, setBusy] = useState(false);
+  const [confirmClearChats, setConfirmClearChats] = useState(false);
+  const [chatClearedMsg, setChatClearedMsg] = useState('');
 
   const realPlaying = playing.filter((u) => !u.isDemo);
   const realIds = realPlaying.map((u) => u.id);
@@ -132,6 +136,20 @@ function SecretFriendLinks() {
     try { await games.resetGame('sf'); } catch (e) { setError(e.message); }
   };
 
+  const clearChats = async () => {
+    setBusy(true);
+    try {
+      const removed = await clearAllSecretFriendChats();
+      setConfirmClearChats(false);
+      setChatClearedMsg(`Cleared ${removed} Secret Friend chat message(s).`);
+      setTimeout(() => setChatClearedMsg(''), 3500);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const rows = realPlaying.map((u) => ({
     user: u,
     player: byId.get(u.id) || null,
@@ -139,14 +157,34 @@ function SecretFriendLinks() {
 
   return (
     <div className="flex flex-col gap-4">
+      {chatClearedMsg && (
+        <div className="border-[3px] border-ink rounded-xl bg-neon px-4 py-2 font-mono text-xs font-bold text-ink shadow-b2">
+          ✓ {chatClearedMsg}
+        </div>
+      )}
       <section className="box overflow-hidden">
         <div className="bg-neon border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span>Secret friend pairings · {realPlayers.filter(isJoined).length} joined · {realPlayers.filter((p) => p.targetId).length} assigned</span>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || realIds.length < 2} className="tag bg-ink text-sun disabled:opacity-50" onClick={shuffleAll}>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={busy || realIds.length < 2} className="tag bg-ink text-sun disabled:opacity-50 cursor-pointer" onClick={shuffleAll}>
               🎲 Generate / Shuffle all
             </button>
-            <button type="button" className="tag bg-white text-ink" onClick={reset}>RESET GAME</button>
+            {confirmClearChats ? (
+              <div className="inline-flex items-center gap-1">
+                <button type="button" disabled={busy} className="tag bg-hot text-white cursor-pointer disabled:opacity-50" onClick={clearChats}>
+                  Confirm clear all chats
+                </button>
+                <button type="button" disabled={busy} className="tag bg-white text-ink cursor-pointer" onClick={() => setConfirmClearChats(false)}>
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button type="button" disabled={busy} className="tag bg-white text-ink hover:bg-hot hover:text-white cursor-pointer inline-flex items-center gap-1" onClick={() => setConfirmClearChats(true)}>
+                <img src={V2_STICKERS.uiTrashOpen} alt="" className="w-3.5 h-3.5 object-contain shrink-0" draggable={false} />
+                <span>Clear all chats</span>
+              </button>
+            )}
+            <button type="button" className="tag bg-white text-ink cursor-pointer" onClick={reset}>RESET GAME</button>
           </div>
         </div>
         <div className="overflow-x-auto">

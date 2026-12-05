@@ -1,0 +1,501 @@
+import {
+  doc, setDoc, onSnapshot, runTransaction, serverTimestamp, getDoc,
+} from 'firebase/firestore';
+import { db } from './config.js';
+import { V2_STICKERS } from '../assets/v2_stickers/index.js';
+import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
+
+const SCHEDULE_DOC_REF = () => doc(db, 'settings', 'schedule');
+const noop = () => {};
+
+export const SCHEDULE_CATEGORIES = {
+  energizer: {
+    id: 'energizer',
+    label: 'Energizers & Interactive',
+    bg: 'bg-[#DDD6FE]',
+    chip: 'bg-[#C4B5FD] text-ink',
+    stickerKey: 'uiSparkle',
+  },
+  session: {
+    id: 'session',
+    label: 'Topic Sessions',
+    bg: 'bg-[#D8F3DC]',
+    chip: 'bg-[#95D5B2] text-ink',
+    stickerKey: 'mouseLaptop',
+  },
+  free: {
+    id: 'free',
+    label: 'Free Time & Trips',
+    bg: 'bg-[#FEF3C7]',
+    chip: 'bg-[#FDE68A] text-ink',
+    stickerKey: 'propMap',
+  },
+  reflection: {
+    id: 'reflection',
+    label: 'Daily Reflection',
+    bg: 'bg-[#FCE7F3]',
+    chip: 'bg-[#F9A8D4] text-ink',
+    stickerKey: 'mouseHeart',
+  },
+  party: {
+    id: 'party',
+    label: 'Evening & Cultural',
+    bg: 'bg-[#F5D0FE]',
+    chip: 'bg-[#F0ABFC] text-ink',
+    stickerKey: 'notifCultureNight',
+  },
+  meal: {
+    id: 'meal',
+    label: 'Meals & Coffee Breaks',
+    bg: 'bg-[#FDE6C4]',
+    chip: 'bg-[#FDBA74] text-ink',
+    stickerKey: 'mouseCoffee',
+  },
+};
+
+export const SCHEDULE_STICKER_OPTIONS = [
+  { key: 'mouseCalendar', label: 'Calendar' },
+  { key: 'mouseCoffee', label: 'Meal / Coffee' },
+  { key: 'mouseLaptop', label: 'Topic Session' },
+  { key: 'uiSparkle', label: 'Energizer' },
+  { key: 'mouseHeart', label: 'Reflection' },
+  { key: 'notifCultureNight', label: 'Cultural Night' },
+  { key: 'propMap', label: 'Trip / Map' },
+  { key: 'partyPopper', label: 'Party / Gala' },
+  { key: 'mouseClapper', label: 'Oscar / Video' },
+  { key: 'mouseCool', label: 'Icebreaker' },
+  { key: 'mouseTarget', label: 'Workshop' },
+  { key: 'mouseChat', label: 'Dialogue' },
+  { key: 'mouseFlag', label: 'Country / Globe' },
+  { key: 'secCampfire', label: 'Campfire' },
+  { key: 'secErasmus', label: 'Erasmus+' },
+  { key: 'propLantern', label: 'Evening Glow' },
+  { key: 'uiSun', label: 'Day / Picnic' },
+  { key: 'uiMusic', label: 'Music' },
+  { key: 'uiPin', label: 'Location' },
+];
+
+export function resolveScheduleSticker(key, category = 'session') {
+  const catFallback = SCHEDULE_CATEGORIES[category]?.stickerKey || 'mouseCalendar';
+  const k = key || catFallback;
+  return V2_STICKERS[k] || CUSTOM_STICKERS[k] || V2_STICKERS[catFallback] || CUSTOM_STICKERS[catFallback] || V2_STICKERS.mouseCalendar;
+}
+
+const slot = (id, time, title, category, overrides = {}) => ({
+  id,
+  time,
+  title,
+  category,
+  stickerKey: overrides.stickerKey || SCHEDULE_CATEGORIES[category]?.stickerKey || 'mouseCalendar',
+  optional: Boolean(overrides.optional),
+  culturalNight: Boolean(overrides.culturalNight),
+  location: overrides.location || '',
+  notes: overrides.notes || '',
+  culturalGroups: Array.isArray(overrides.culturalGroups) ? overrides.culturalGroups : [],
+});
+
+export function buildDefaultSchedule() {
+  return {
+    programTitle: 'AI and Young People',
+    subtitle: 'Erasmus+ Youth Exchange · Daily Timetable',
+    days: [
+      {
+        id: 'day_1',
+        dayLabel: 'Day 1',
+        dateLabel: '25.08',
+        title: 'Arrival & Welcome',
+        subtitle: 'Check-in, settling in & welcoming evening',
+        stickerKey: 'propMap',
+        isFeatured: false,
+        slots: [
+          slot('d1_1', '09:00–18:30', 'Arrival Day', 'free', {
+            stickerKey: 'propMap',
+            notes: 'Room check-in, welcome desk badges & exploring the venue.',
+          }),
+          slot('d1_2', '18:30–19:30', 'Dinner', 'meal'),
+          slot('d1_3', '20:00', 'Welcome Evening', 'party', {
+            stickerKey: 'partyPopper',
+            optional: true,
+            notes: 'Relaxed welcome hangout & quick getting-to-know-each-other games.',
+          }),
+        ],
+      },
+      {
+        id: 'day_2',
+        dayLabel: 'Day 2',
+        dateLabel: '26.08',
+        title: 'Group Building & Rules',
+        subtitle: 'Icebreakers, agreements & speed friending',
+        stickerKey: 'mouseCool',
+        isFeatured: false,
+        slots: [
+          slot('d2_1', '09:00–10:00', 'Breakfast', 'meal'),
+          slot('d2_2', '10:00–10:30', 'Energizers', 'energizer', {
+            notes: 'Morning wake-up energizer (Adama & group warm-up).',
+          }),
+          slot('d2_3', '10:30–12:00', 'Name & ice-breaking games', 'session', {
+            stickerKey: 'mouseCool',
+            notes: 'Name gesture circle, Make a step forward, non-verbal line-up & Clock dating.',
+          }),
+          slot('d2_4', '12:00–12:30', 'Coffee Break', 'meal'),
+          slot('d2_5', '12:30–14:00', 'Code of Conduct and Rules (Official Intro to the Project)', 'session', {
+            stickerKey: 'secErasmus',
+            notes: 'Project overview, Bora-Bora English rule, quiet hours (23:00–07:00), intercultural night rules & journalist teams.',
+          }),
+          slot('d2_6', '14:00–15:00', 'Lunch', 'meal'),
+          slot('d2_7', '15:00–16:30', 'Expectations & Fears Wall; Learning Agreement', 'session', {
+            stickerKey: 'mouseTarget',
+            notes: 'Expectations Elephant, Fears Snake & Contributions Fish + Draw My Portrait & Secret Friend hat draw.',
+          }),
+          slot('d2_8', '16:30–17:00', 'Coffee Break', 'meal'),
+          slot('d2_9', '17:00–18:00', 'Team & trust building: Mission Impossible – AI edition', 'session', {
+            stickerKey: 'uiSparkle',
+            notes: 'Collaborative outdoor/group trust challenges.',
+          }),
+          slot('d2_10', '18:00–18:30', 'Daily Reflection in Learning Families', 'reflection'),
+          slot('d2_11', '18:30–19:30', 'Dinner', 'meal'),
+          slot('d2_12', '20:00', 'Speed Dating (Speed Friending)', 'party', {
+            stickerKey: 'mouseChat',
+            notes: 'Quick 1-on-1 question rounds to spark conversations with everyone in the group.',
+          }),
+        ],
+      },
+      {
+        id: 'day_3',
+        dayLabel: 'Day 3',
+        dateLabel: '27.08',
+        title: 'AI in Everyday Life',
+        subtitle: 'AI Detective, World Café & Intercultural Evening #1',
+        stickerKey: 'mouseLaptop',
+        isFeatured: false,
+        slots: [
+          slot('d3_1', '09:00–10:00', 'Breakfast', 'meal'),
+          slot('d3_2', '10:00–10:30', 'Energizers', 'energizer'),
+          slot('d3_3', '10:30–12:00', 'AI in My Pocket: AI Detective (investigate your buddy)', 'session'),
+          slot('d3_4', '12:00–12:30', 'Coffee Break', 'meal'),
+          slot('d3_5', '12:30–14:00', 'AI Corners', 'session', { stickerKey: 'mouseTarget' }),
+          slot('d3_6', '14:00–15:00', 'Lunch', 'meal'),
+          slot('d3_7', '15:00–16:30', 'World Café: AI Boundaries (create laws by countries)', 'session', { stickerKey: 'mouseFlag' }),
+          slot('d3_8', '16:30–17:00', 'Coffee Break', 'meal'),
+          slot('d3_9', '17:00–18:00', 'AI Community', 'session', { stickerKey: 'mouseChat' }),
+          slot('d3_10', '18:00–18:30', 'Daily Reflection in Learning Families', 'reflection'),
+          slot('d3_11', '18:30–19:30', 'Dinner', 'meal'),
+          slot('d3_12', '20:00', 'Intercultural Evening #1', 'party', {
+            stickerKey: 'notifCultureNight',
+            culturalNight: true,
+            notes: 'Participants decide who partners with whom! Form a cultural presentation pair/team or join an existing group below.',
+          }),
+        ],
+      },
+      {
+        id: 'day_4',
+        dayLabel: 'Day 4',
+        dateLabel: '28.08',
+        title: 'Truth, Ethics & Borders',
+        subtitle: 'Fake News Lab, Algorithmic Court & Intercultural Evening #2',
+        stickerKey: 'mouseFlag',
+        isFeatured: false,
+        slots: [
+          slot('d4_1', '09:00–10:00', 'Breakfast', 'meal'),
+          slot('d4_2', '10:00–10:30', 'Energizers', 'energizer'),
+          slot('d4_3', '10:30–12:00', 'Digital Detective Lab: Fake News Investigation', 'session'),
+          slot('d4_4', '12:00–12:30', 'Coffee Break', 'meal'),
+          slot('d4_5', '12:30–14:00', 'Digital Borders: AI in Your Country', 'session', { stickerKey: 'mouseFlag' }),
+          slot('d4_6', '14:00–15:00', 'Lunch', 'meal'),
+          slot('d4_7', '15:00–16:30', 'The Algorithmic Court: Role-Play', 'session', { stickerKey: 'mouseTarget' }),
+          slot('d4_8', '16:30–17:00', 'Coffee Break', 'meal'),
+          slot('d4_9', '17:00–18:00', 'The Algorithmic Court: Verdict & Ethical Debrief', 'session'),
+          slot('d4_10', '18:00–18:30', 'Daily Reflection in Learning Families', 'reflection'),
+          slot('d4_11', '18:30–19:30', 'Dinner', 'meal'),
+          slot('d4_12', '20:00', 'Intercultural Evening #2', 'party', {
+            stickerKey: 'notifCultureNight',
+            culturalNight: true,
+            notes: 'Open Cultural Night! Participants choose their teams & hosting order together.',
+          }),
+        ],
+      },
+      {
+        id: 'day_5',
+        dayLabel: 'Day 5',
+        dateLabel: '29.08',
+        title: 'City Quest & School Visit',
+        subtitle: 'Study visit outdoors & Intercultural Evening #3',
+        stickerKey: 'uiPin',
+        isFeatured: false,
+        slots: [
+          slot('d5_1', '09:00–10:00', 'Breakfast', 'meal'),
+          slot('d5_2', '10:00–18:00', 'Study Visit: Tech in My Town (city quest) → Lunch in the city → Visit to Local School → Sharing Discoveries', 'free', {
+            stickerKey: 'propMap',
+            notes: 'Full-day outdoor study visit: city quest, lunch in town, local school visit & sharing discoveries.',
+          }),
+          slot('d5_3', '18:00–18:30', 'Daily Reflection in Learning Families', 'reflection'),
+          slot('d5_4', '18:30–19:30', 'Dinner', 'meal'),
+          slot('d5_5', '20:00', 'Intercultural Evening #3', 'party', {
+            stickerKey: 'notifCultureNight',
+            culturalNight: true,
+            notes: 'Open Cultural Night! Join or create a Cultural Evening team below.',
+          }),
+        ],
+      },
+      {
+        id: 'day_6',
+        dayLabel: 'Day 6',
+        dateLabel: '30.08',
+        title: 'Toolkit Lab & Oscar Night',
+        subtitle: 'Content creation challenge & red carpet screening',
+        stickerKey: 'mouseClapper',
+        isFeatured: false,
+        slots: [
+          slot('d6_1', '09:00–10:00', 'Breakfast', 'meal'),
+          slot('d6_2', '10:00–10:30', 'Energizers', 'energizer'),
+          slot('d6_3', '10:30–12:00', 'Project Lab: AI Literacy Toolkit creation', 'session'),
+          slot('d6_4', '12:00–12:30', 'Coffee Break', 'meal'),
+          slot('d6_5', '12:30–14:00', 'Project Lab: AI Literacy Toolkit creation (final version)', 'session'),
+          slot('d6_6', '14:00–15:00', 'Lunch', 'meal'),
+          slot('d6_7', '15:00–16:30', 'Content Creation Challenge: Video materials creation', 'session', { stickerKey: 'mouseClapper' }),
+          slot('d6_8', '16:30–17:00', 'Coffee Break', 'meal'),
+          slot('d6_9', '17:00–18:00', 'Content Creation Challenge: Video presentation', 'session', { stickerKey: 'mouseClapper' }),
+          slot('d6_10', '18:00–18:30', 'Daily Reflection in Learning Families', 'reflection'),
+          slot('d6_11', '18:30–19:30', 'Dinner', 'meal'),
+          slot('d6_12', '20:00', 'Oscar Night', 'party', {
+            stickerKey: 'mouseClapper',
+            notes: 'Film festival premiere & Oscar voting ceremony!',
+          }),
+        ],
+      },
+      {
+        id: 'day_7',
+        dayLabel: 'Day 7',
+        dateLabel: '31.08',
+        title: 'Reflective Hike & Picnic',
+        subtitle: 'Nature trip, seasonal food & recharge evening',
+        stickerKey: 'uiSun',
+        isFeatured: false,
+        slots: [
+          slot('d7_1', '09:00–10:00', 'Breakfast', 'meal'),
+          slot('d7_2', '10:00–18:00', 'Trip: AI & Our Planet: Reflective Hike + Picnic (local, seasonal food)', 'free', {
+            stickerKey: 'uiSun',
+            notes: 'Wear comfy walking shoes, bring water & enjoy a mindful nature day.',
+          }),
+          slot('d7_3', '18:00–18:30', 'Daily Reflection in Learning Families', 'reflection'),
+          slot('d7_4', '18:30–19:30', 'Dinner', 'meal'),
+          slot('d7_5', '20:00', 'Relax & Recharge: Socialising / Rest', 'party', {
+            stickerKey: 'secCampfire',
+            optional: true,
+            notes: '*Not mandatory — take quiet rest or join casual evening socializing.',
+          }),
+        ],
+      },
+      {
+        id: 'day_8',
+        dayLabel: 'Day 8',
+        dateLabel: '01.09',
+        title: 'Youthpass & Farewell Gala',
+        subtitle: 'Follow-up, evaluation, certificates & closing party',
+        stickerKey: 'secErasmus',
+        isFeatured: false,
+        slots: [
+          slot('d8_1', '09:00–10:00', 'Breakfast', 'meal'),
+          slot('d8_2', '10:00–10:30', 'Energizers', 'energizer'),
+          slot('d8_3', '10:30–12:00', 'Erasmus+, Youthpass Flower', 'session', { stickerKey: 'secErasmus' }),
+          slot('d8_4', '12:00–12:30', 'Coffee Break', 'meal'),
+          slot('d8_5', '12:30–14:00', 'Follow-up & Dissemination Strategy (Launch of AI & Youth Ambassadors Network)', 'session'),
+          slot('d8_6', '14:00–15:00', 'Lunch', 'meal'),
+          slot('d8_7', '15:00–16:30', 'Reflect & Grow: Final Evaluation', 'session'),
+          slot('d8_8', '16:30–17:00', 'Coffee Break', 'meal'),
+          slot('d8_9', '17:00–18:30', 'Final Feedback & Reflections: Youthpass Ceremony & Write me a letter', 'reflection', {
+            stickerKey: 'mouseHeart',
+            notes: 'Secret Friend reveal, Youthpass certificates & warm goodbye letters.',
+          }),
+          slot('d8_10', '18:30–19:30', 'Dinner', 'meal'),
+          slot('d8_11', '20:00', 'Farewell Party (Closing Gala)', 'party', { stickerKey: 'partyPopper' }),
+        ],
+      },
+      {
+        id: 'day_9',
+        dayLabel: 'Day 9',
+        dateLabel: '02.09',
+        title: 'Departure Day',
+        subtitle: 'Check-out & safe journeys home',
+        stickerKey: 'propMap',
+        isFeatured: false,
+        slots: [
+          slot('d9_1', 'All Day', 'Departure Day', 'free', {
+            stickerKey: 'propMap',
+            notes: 'Airport/train transfers, final hugs & safe travels!',
+          }),
+        ],
+      },
+    ],
+  };
+}
+
+export function subscribeSchedule(cb, onErr = noop) {
+  return onSnapshot(
+    SCHEDULE_DOC_REF(),
+    (snap) => {
+      if (snap.exists() && Array.isArray(snap.data()?.days)) {
+        const d = snap.data();
+        cb({
+          programTitle: d.programTitle || 'AI and Young People',
+          subtitle: d.subtitle || 'Erasmus+ Youth Exchange · Daily Timetable',
+          days: d.days,
+        });
+      } else {
+        cb(buildDefaultSchedule());
+      }
+    },
+    onErr,
+  );
+}
+
+export async function ensureScheduleSeeded() {
+  const ref = SCHEDULE_DOC_REF();
+  const snap = await getDoc(ref);
+  if (!snap.exists() || !Array.isArray(snap.data()?.days)) {
+    const def = buildDefaultSchedule();
+    await setDoc(ref, { ...def, updatedAt: serverTimestamp() });
+  }
+}
+
+export async function saveScheduleConfig({ programTitle, subtitle, days }) {
+  const cleanTitle = String(programTitle || 'AI and Young People').trim().slice(0, 100);
+  const cleanSub = String(subtitle || '').trim().slice(0, 140);
+  const cleanDays = Array.isArray(days) ? days : [];
+  await setDoc(SCHEDULE_DOC_REF(), {
+    programTitle: cleanTitle || 'Schedule & Timeline',
+    subtitle: cleanSub,
+    days: cleanDays,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function resetScheduleToTemplate() {
+  const def = buildDefaultSchedule();
+  await setDoc(SCHEDULE_DOC_REF(), {
+    ...def,
+    updatedAt: serverTimestamp(),
+  });
+  return def;
+}
+
+const makeGroupId = () => `cg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+function updateCulturalSlotInDays(days, dayId, slotId, updater) {
+  let touched = false;
+  const nextDays = (days || []).map((d) => {
+    if (d.id !== dayId) return d;
+    const nextSlots = (d.slots || []).map((s) => {
+      if (s.id !== slotId) return s;
+      touched = true;
+      return updater(s);
+    });
+    return { ...d, slots: nextSlots };
+  });
+  return { nextDays, touched };
+}
+
+export async function createCulturalGroup({ dayId, slotId, groupName, user }) {
+  const cleanName = String(groupName || '').trim().slice(0, 60);
+  if (cleanName.length < 2) throw new Error('Enter a team or country pair name (at least 2 characters).');
+  if (!user?.id) throw new Error('Sign in first to form a cultural evening group.');
+
+  await runTransaction(db, async (tx) => {
+    const ref = SCHEDULE_DOC_REF();
+    const snap = await tx.get(ref);
+    const base = snap.exists() && Array.isArray(snap.data()?.days) ? snap.data() : buildDefaultSchedule();
+    const { nextDays, touched } = updateCulturalSlotInDays(base.days, dayId, slotId, (s) => {
+      const groups = Array.isArray(s.culturalGroups) ? s.culturalGroups : [];
+      const newGroup = {
+        id: makeGroupId(),
+        name: cleanName,
+        createdBy: user.id,
+        members: [{ userId: user.id, userName: user.name || 'Participant', country: user.country || '' }],
+      };
+      return { ...s, culturalGroups: [...groups, newGroup] };
+    });
+    if (!touched) throw new Error('Schedule slot was not found.');
+    tx.set(ref, {
+      programTitle: base.programTitle || 'AI and Young People',
+      subtitle: base.subtitle || '',
+      days: nextDays,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function joinCulturalGroup({ dayId, slotId, groupId, user }) {
+  if (!user?.id) throw new Error('Sign in first to join a cultural evening group.');
+  await runTransaction(db, async (tx) => {
+    const ref = SCHEDULE_DOC_REF();
+    const snap = await tx.get(ref);
+    const base = snap.exists() && Array.isArray(snap.data()?.days) ? snap.data() : buildDefaultSchedule();
+    const { nextDays, touched } = updateCulturalSlotInDays(base.days, dayId, slotId, (s) => {
+      const groups = Array.isArray(s.culturalGroups) ? s.culturalGroups : [];
+      const nextGroups = groups.map((g) => {
+        if (g.id !== groupId) return g;
+        const members = Array.isArray(g.members) ? g.members : [];
+        if (members.some((m) => m.userId === user.id)) return g;
+        return {
+          ...g,
+          members: [...members, { userId: user.id, userName: user.name || 'Participant', country: user.country || '' }],
+        };
+      });
+      return { ...s, culturalGroups: nextGroups };
+    });
+    if (!touched) throw new Error('Schedule slot was not found.');
+    tx.set(ref, {
+      programTitle: base.programTitle || 'AI and Young People',
+      subtitle: base.subtitle || '',
+      days: nextDays,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function leaveCulturalGroup({ dayId, slotId, groupId, userId }) {
+  if (!userId) return;
+  await runTransaction(db, async (tx) => {
+    const ref = SCHEDULE_DOC_REF();
+    const snap = await tx.get(ref);
+    const base = snap.exists() && Array.isArray(snap.data()?.days) ? snap.data() : buildDefaultSchedule();
+    const { nextDays, touched } = updateCulturalSlotInDays(base.days, dayId, slotId, (s) => {
+      const groups = Array.isArray(s.culturalGroups) ? s.culturalGroups : [];
+      const nextGroups = groups
+        .map((g) => (
+          g.id === groupId
+            ? { ...g, members: (g.members || []).filter((m) => m.userId !== userId) }
+            : g
+        ))
+        .filter((g) => (g.members || []).length > 0);
+      return { ...s, culturalGroups: nextGroups };
+    });
+    if (!touched) return;
+    tx.set(ref, {
+      programTitle: base.programTitle || 'AI and Young People',
+      subtitle: base.subtitle || '',
+      days: nextDays,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}
+
+export async function removeCulturalGroup({ dayId, slotId, groupId }) {
+  await runTransaction(db, async (tx) => {
+    const ref = SCHEDULE_DOC_REF();
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const base = snap.data();
+    const { nextDays, touched } = updateCulturalSlotInDays(base.days || [], dayId, slotId, (s) => ({
+      ...s,
+      culturalGroups: (s.culturalGroups || []).filter((g) => g.id !== groupId),
+    }));
+    if (!touched) return;
+    tx.set(ref, {
+      programTitle: base.programTitle || 'AI and Young People',
+      subtitle: base.subtitle || '',
+      days: nextDays,
+      updatedAt: serverTimestamp(),
+    });
+  });
+}

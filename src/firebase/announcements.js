@@ -1,5 +1,5 @@
 import {
-  collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy, limit, serverTimestamp,
+  collection, doc, addDoc, updateDoc, deleteDoc, getDocs, writeBatch, onSnapshot, query, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './config.js';
 import { kyivDateTimeToUtcMs } from '../utils/kyivTime.js';
@@ -264,6 +264,16 @@ export const publishScheduledNow = (id) =>
   });
 
 export const deleteAnnouncement = (id) => deleteDoc(doc(db, 'announcements', id));
+
+export async function clearAllAnnouncements() {
+  const snap = await getDocs(collection(db, 'announcements'));
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = writeBatch(db);
+    snap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
+  return snap.docs.length;
+}
 
 export async function saveNotificationTemplate({ name, templateType, title, fields, extraFieldIds = [], targetRoute = '' }) {
   const cleanName = String(name || '').trim().slice(0, 60);

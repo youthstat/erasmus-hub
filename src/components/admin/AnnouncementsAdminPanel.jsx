@@ -37,6 +37,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
     sendTemplatedAnnouncement,
     publishScheduledNow,
     deleteAnnouncement,
+    clearAllAnnouncementsHistory,
     saveNotificationTemplate,
     deleteNotificationTemplate,
   } = useApp();
@@ -65,6 +66,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
   const [flash, setFlash] = useState('');
   const [err, setErr] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
 
   const typeDef = useMemo(
     () => NOTIFICATION_TYPES.find((t) => t.id === templateType) || NOTIFICATION_TYPES[0],
@@ -700,8 +702,50 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
 
       {/* Sent Announcements */}
       <section className="box overflow-hidden bg-white">
-        <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-bold uppercase flex items-center justify-between">
+        <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span>Sent announcements ({sentList.length})</span>
+          {allAnnouncements.length > 0 && (
+            confirmClearAll ? (
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await clearAllAnnouncementsHistory();
+                      setConfirmClearAll(false);
+                      setFlash('Notification history cleared for all participants.');
+                      setTimeout(() => setFlash(''), 3500);
+                    } catch (e2) {
+                      setErr(e2?.message || 'Could not clear announcements.');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  className="tag bg-hot text-white cursor-pointer disabled:opacity-50"
+                >
+                  Confirm clear all
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirmClearAll(false)}
+                  className="tag bg-white text-ink cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                className="tag bg-white text-ink hover:bg-hot hover:text-white cursor-pointer"
+              >
+                Clear history
+              </button>
+            )
+          )}
         </div>
         <div className="divide-y-2 divide-ink/15">
           {sentList.map((a) => (

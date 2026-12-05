@@ -98,3 +98,17 @@
 .tile-pop { animation: tile-pop 150ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .tile-merge { animation: tile-merge 170ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .tile-pop, .tile-merge { animation: none; } }
+
+/* Schedule moving day window slides */
+@keyframes schedule-slide-right {
+  0% { opacity: 0; transform: translateX(26px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes schedule-slide-left {
+  0% { opacity: 0; transform: translateX(-26px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+.schedule-slide-right { animation: schedule-slide-right 200ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.schedule-slide-left { animation: schedule-slide-left 200ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .schedule-slide-right, .schedule-slide-left { animation: none; } }
+

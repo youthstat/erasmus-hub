@@ -215,6 +215,18 @@ export async function submitDailyBallot({
   }
 
   const day = win.activeDay || win.kyiv.dateKey;
+  const existingSnap = await getDocs(
+    query(
+      collection(db, 'dailyVotes'),
+      where('campaignId', '==', config.campaignId),
+      where('day', '==', day),
+      where('voterId', '==', voter.id),
+    ),
+  );
+  if (!existingSnap.empty) {
+    throw new Error('You have already voted in this round. Please wait for the next voting.');
+  }
+
   const activeCats = (config.categories || []).filter((c) => c.active !== false);
   const activeCatMap = new Map(activeCats.map((c) => [c.id, c]));
 
@@ -241,19 +253,13 @@ export async function submitDailyBallot({
         candidateName: cand.name || 'Participant',
         updatedAt: serverTimestamp(),
       },
-      { merge: true },
     );
   }
   return { count: entries.length, day };
 }
 
-export async function clearMyVoteForCategory({ config, voterId, categoryId }) {
-  if (!voterId || !config?.campaignId) return;
-  const win = computeDailyWindowState(config);
-  if (win.phase !== 'open') throw new Error('Voting is already closed.');
-  const day = win.activeDay || win.kyiv.dateKey;
-  const voteId = `${config.campaignId}__${day}__${categoryId}__${voterId}`;
-  await deleteDoc(doc(db, 'dailyVotes', voteId));
+export async function clearMyVoteForCategory() {
+  throw new Error('Submitted votes cannot be viewed or edited.');
 }
 
 export async function submitCategorySuggestion({ user, text }) {

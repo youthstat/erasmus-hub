@@ -1,5 +1,5 @@
 import {
-  collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy,
+  collection, doc, addDoc, setDoc, getDoc, getDocs, writeBatch, updateDoc, deleteDoc, onSnapshot, query, where, orderBy,
   runTransaction, serverTimestamp, increment, limit,
 } from 'firebase/firestore';
 import { db } from './config.js';
@@ -188,3 +188,15 @@ export const rejectStealRequest = (id) =>
 
 export const dismissNotice = (id) =>
   updateDoc(doc(db, 'pointNotices', id), { seen: true });
+
+export async function dismissAllMyNotices(userId) {
+  if (!userId) return 0;
+  const snap = await getDocs(query(collection(db, 'pointNotices'), where('userId', '==', userId), where('seen', '==', false)));
+  for (let i = 0; i < snap.docs.length; i += 400) {
+    const batch = writeBatch(db);
+    snap.docs.slice(i, i + 400).forEach((d) => batch.update(d.ref, { seen: true }));
+    await batch.commit();
+  }
+  return snap.docs.length;
+}
+

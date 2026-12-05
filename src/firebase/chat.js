@@ -1,4 +1,6 @@
-import { collection, doc, onSnapshot, query, where, runTransaction, serverTimestamp } from 'firebase/firestore';
+import {
+  collection, doc, onSnapshot, query, where, runTransaction, serverTimestamp, getDocs, writeBatch,
+} from 'firebase/firestore';
 import { db } from './config.js';
 import { SF_DAILY_QUESTIONS, SF_WARD_DAILY_MESSAGES, SF_QUESTION_MAX, SF_ANSWER_MAX } from '../config/settings.js';
 import { todayKey } from './punishment.js';
@@ -6,10 +8,10 @@ import { todayKey } from './punishment.js';
 /*
   Secret friend chat (two-way, anonymous for the ward)
   1. Giver -> Ward:
-     sfQuestions/{id}  { giverId, wardId, text, answer, createdAt, answeredAt, day }
+     sfQuestions/{id}  { giverId, wardId, text, answer, createdAt, answeredAt, day, hiddenByGiver?, hiddenByWard? }
      sfDaily/{giverId_day} { count }   at most SF_DAILY_QUESTIONS per day.
   2. Ward -> Secret Friend (initiated by the person receiving gifts):
-     sfWardMessages/{id} { wardId, text, answer, createdAt, answeredAt, day }
+     sfWardMessages/{id} { wardId, text, answer, createdAt, answeredAt, day, hiddenByGiver?, hiddenByWard? }
      sfWardDaily/{wardId_day} { count }  at most SF_WARD_DAILY_MESSAGES (5) per day.
 */
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -76,3 +78,57 @@ export async function replyToWardMessage(giverId, wardId, messageId, raw) {
     tx.update(ref, { answer, answeredBy: giverId, answeredAt: serverTimestamp() });
   });
 }
+
+/* Participant clears their own view of Secret Friend chat with their ward without affecting daily limits */
+export async function clearChatHistoryForGiver(giverId, wardId) {
+  if (!giverId || !wardId) return 0;
+  const [qSnap, wSnap] = await Promise.all([
+    getDocs(query(collection(db, 'sfQuestions'), where('giverId', '==', giverId), where('wardId', '==', wardId))),
+    getDocs(query(collection(db, 'sfWardMessages'), where('wardId', '==', wardId))),
+  ]);
+  const refs = [
+    ...qSnap.docs.filter((d) => !d.data().hiddenByGiver).map((d) => d.ref),
+    ...wSnap.docs.filter((d) => !d.data().hiddenByGiver).map((d) => d.ref),
+  ];
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + 400).forEach((ref) => batch.update(ref, { hiddenByGiver: true }));
+    await batch.commit();
+  }
+  return refs.length;
+}
+
+/* Participant clears their own view of chat with their Secret Friend without affecting daily limits */
+export async function clearChatHistoryForWard(wardId) {
+  if (!wardId) return 0;
+  const [qSnap, wSnap] = await Promise.all([
+    getDocs(query(collection(db, 'sfQuestions'), where('wardId', '==', wardId))),
+    getDocs(query(collection(db, 'sfWardMessages'), where('wardId', '==', wardId))),
+  ]);
+  const refs = [
+    ...qSnap.docs.filter((d) => !d.data().hiddenByWard).map((d) => d.ref),
+    ...wSnap.docs.filter((d) => !d.data().hiddenByWard).map((d) => d.ref),
+  ];
+  for (let i = 0; i < refs.length; i += 400) {
+    const batch = writeBatch(db);
+    refs.slice(i, i + 400).forEach((ref) => batch.update(ref, { hiddenByWard: true }));
+    await batch.commit();
+  }
+  return refs.length;
+}
+
+/* Admin anti-spam tool: wipes all Secret Friend chat messages across the exchange */
+export async function clearAllSecretFriendChats() {
+  const [qSnap, wSnap] = await Promise.all([
+    getDocs(collection(db, 'sfQuestions')),
+    getDocs(collection(db, 'sfWardMessages')),
+  ]);
+  const allRefs = [...qSnap.docs.map((d) => d.ref), ...wSnap.docs.map((d) => d.ref)];
+  for (let i = 0; i < allRefs.length; i += 400) {
+    const batch = writeBatch(db);
+    allRefs.slice(i, i + 400).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+  return allRefs.length;
+}
+

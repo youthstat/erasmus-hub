@@ -65,7 +65,6 @@ function CandidatePicker({
   onSelect,
   onClear,
   disabled,
-  savedElsewhere,
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -142,7 +141,7 @@ function CandidatePicker({
             }}
             className="border-[2.5px] border-ink rounded-xl px-2.5 py-1.5 bg-white hover:bg-hot hover:text-white font-mono text-[11px] font-extrabold uppercase cursor-pointer transition shrink-0"
           >
-            {savedElsewhere ? 'Clear vote' : 'Clear'}
+            Clear
           </button>
         )}
       </div>
@@ -280,15 +279,14 @@ export default function DailyVotingPage() {
     myDailyVotes,
     dailyResults,
     submitDailyBallot,
-    clearMyVoteForCategory,
     submitCategorySuggestion,
   } = useApp();
 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [draftPicks, setDraftPicks] = useState({});
+  const [justSubmittedKey, setJustSubmittedKey] = useState('');
   const [explainingCat, setExplainingCat] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [flash, setFlash] = useState('');
   const [err, setErr] = useState('');
 
   const [suggestionText, setSuggestionText] = useState('');
@@ -326,26 +324,21 @@ export default function DailyVotingPage() {
     return new Set([...counts.entries()].filter(([, n]) => n > 1).map(([k]) => k));
   }, [candidates]);
 
-  const myTodayVotesMap = useMemo(() => {
-    const map = {};
-    if (!dailyVotingConfig?.campaignId) return map;
-    (myDailyVotes || []).forEach((v) => {
-      if (v.campaignId === dailyVotingConfig.campaignId && v.day === todayKey) {
-        map[v.categoryId] = v;
-      }
-    });
-    return map;
-  }, [myDailyVotes, dailyVotingConfig?.campaignId, todayKey]);
+  const roundKey = dailyVotingConfig?.campaignId ? `${dailyVotingConfig.campaignId}__${todayKey}__${profile?.id || ''}` : '';
 
-  // Sync saved votes into local draft when today's saved map or profile changes
+  const hasVotedToday = useMemo(() => {
+    if (!dailyVotingConfig?.campaignId || !profile?.id) return false;
+    if (justSubmittedKey && justSubmittedKey === roundKey) return true;
+    return (myDailyVotes || []).some(
+      (v) => v.campaignId === dailyVotingConfig.campaignId && v.day === todayKey,
+    );
+  }, [myDailyVotes, dailyVotingConfig?.campaignId, profile?.id, todayKey, justSubmittedKey, roundKey]);
+
+  // Clear local draft whenever round or voter changes so no past picks ever appear
   useEffect(() => {
-    const next = {};
-    Object.entries(myTodayVotesMap).forEach(([catId, v]) => {
-      const cand = usersById.get(v.candidateId) || { id: v.candidateId, name: v.candidateName };
-      if (cand?.id) next[catId] = cand;
-    });
-    setDraftPicks(next);
-  }, [myTodayVotesMap, usersById]);
+    setDraftPicks({});
+    setErr('');
+  }, [roundKey]);
 
   const activeCategories = useMemo(
     () => (dailyVotingConfig?.categories || []).filter((c) => c.active !== false),
@@ -370,15 +363,14 @@ export default function DailyVotingPage() {
     e.preventDefault();
     setBusy(true);
     setErr('');
-    setFlash('');
     try {
-      const res = await submitDailyBallot({
+      await submitDailyBallot({
         config: dailyVotingConfig,
         voter: profile,
         selections: draftPicks,
       });
-      setFlash(`Saved ${res.count} vote${res.count === 1 ? '' : 's'}! You can update or change your picks until the organizer closes voting.`);
-      setTimeout(() => setFlash(''), 6000);
+      setDraftPicks({});
+      setJustSubmittedKey(roundKey);
     } catch (e2) {
       setErr(e2?.message || 'Could not save your votes.');
     } finally {
@@ -386,25 +378,12 @@ export default function DailyVotingPage() {
     }
   };
 
-  const handleClearCategory = async (catId) => {
+  const handleClearCategory = (catId) => {
     setDraftPicks((prev) => {
       const next = { ...prev };
       delete next[catId];
       return next;
     });
-    if (myTodayVotesMap[catId]) {
-      try {
-        await clearMyVoteForCategory({
-          config: dailyVotingConfig,
-          voterId: profile.id,
-          categoryId: catId,
-        });
-        setFlash('Vote cleared for that category.');
-        setTimeout(() => setFlash(''), 3000);
-      } catch (e2) {
-        setErr(e2?.message || 'Could not clear saved vote.');
-      }
-    }
   };
 
   const handleSuggest = async (e) => {
@@ -437,7 +416,9 @@ export default function DailyVotingPage() {
         return {
           cls: 'bg-[#D7ECFF] text-ink',
           label: 'VOTING IS OPEN',
-          sub: 'Voting stays open until the organizer stops this round. Cast or update your anonymous picks below.',
+          sub: hasVotedToday
+            ? 'You have already submitted your vote for this round.'
+            : 'Vote anonymously once for this round. After sending, your picks are sealed and cannot be viewed or edited.',
         };
       case 'closed_waiting_results':
         return {
@@ -460,7 +441,6 @@ export default function DailyVotingPage() {
     }
   })();
 
-  const votedCategoryCount = Object.keys(myTodayVotesMap).length;
   const pickedCount = Object.keys(draftPicks).length;
 
   return (
@@ -545,25 +525,33 @@ export default function DailyVotingPage() {
                     Sign in / Register
                   </button>
                 </div>
+              ) : hasVotedToday ? (
+                <div className="box p-5 sm:p-6 bg-gradient-to-br from-[#FFF9D6] via-white to-[#D7ECFF] shadow-b6 flex flex-col items-center text-center gap-2.5">
+                  <img
+                    src={CUSTOM_STICKERS.badgeCheck}
+                    alt=""
+                    className="w-12 h-12 object-contain"
+                    draggable={false}
+                  />
+                  <h2 className="text-lg sm:text-xl font-extrabold uppercase text-ink">
+                    Thank you for your vote!
+                  </h2>
+                  <p className="text-xs sm:text-sm font-bold text-ink/85 max-w-md">
+                    Please wait for the next voting. Your vote matters.
+                  </p>
+                </div>
               ) : (
                 <form onSubmit={handleSubmitVotes} className="flex flex-col gap-3.5">
                   <div className="border-[2.5px] border-ink rounded-xl bg-[#EEF7FF] p-2.5 sm:p-3 shadow-b4 flex flex-wrap items-center justify-between gap-2">
                     <div className="font-mono text-[11px] font-bold text-ink">
-                      Tap any category icon or name to read its meaning (does not count as a vote). Voting is anonymous — skip categories or update votes until the organizer stops voting.
+                      Tap any category icon or name to read its meaning (does not count as a vote). You can vote once per round — after submitting, your picks are hidden and locked.
                     </div>
-                    {votedCategoryCount > 0 && (
-                      <span className="tag bg-[#BDE0FE] text-ink shrink-0 inline-flex items-center gap-1">
-                        <img src={CUSTOM_STICKERS.badgeCheck} alt="" className="w-3.5 h-3.5 object-contain" draggable={false} />
-                        <span>{votedCategoryCount} saved today</span>
-                      </span>
-                    )}
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {activeCategories.map((cat) => {
                       const sticker = CUSTOM_STICKERS[cat.stickerKey] || CUSTOM_STICKERS.catCustom;
                       const picked = draftPicks[cat.id] || null;
-                      const isSaved = Boolean(myTodayVotesMap[cat.id]);
                       return (
                         <div
                           key={cat.id}
@@ -596,9 +584,6 @@ export default function DailyVotingPage() {
                               </div>
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
-                              {isSaved && (
-                                <img src={CUSTOM_STICKERS.badgeCheck} alt="Voted" className="w-4 h-4 object-contain" draggable={false} />
-                              )}
                               <img
                                 src={CUSTOM_STICKERS.badgeQuestionBubble}
                                 alt="What is this?"
@@ -621,7 +606,6 @@ export default function DailyVotingPage() {
                               }}
                               onClear={() => handleClearCategory(cat.id)}
                               disabled={busy}
-                              savedElsewhere={isSaved}
                             />
                           </div>
                         </div>
@@ -630,11 +614,6 @@ export default function DailyVotingPage() {
                   </div>
 
                   {err && <p className="font-mono text-xs font-bold text-hot">{err}</p>}
-                  {flash && (
-                    <div className="border-[2.5px] border-ink rounded-xl bg-[#D7ECFF] px-3.5 py-2.5 font-mono text-xs font-bold text-ink shadow-b4">
-                      {flash}
-                    </div>
-                  )}
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <span className="font-mono text-xs font-bold text-mute">
@@ -645,11 +624,7 @@ export default function DailyVotingPage() {
                       disabled={busy || pickedCount === 0}
                       className="btn bg-[#9BD0FF] hover:bg-[#82C3FF] text-ink !py-1.5 text-xs sm:text-sm disabled:opacity-50"
                     >
-                      {busy
-                        ? 'Saving votes…'
-                        : votedCategoryCount > 0
-                          ? 'Update my votes →'
-                          : 'Submit my votes →'}
+                      {busy ? 'Sending votes…' : 'Submit my votes →'}
                     </button>
                   </div>
                 </form>

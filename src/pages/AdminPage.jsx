@@ -18,6 +18,7 @@ import ErasmusAdminPanel from '../components/admin/ErasmusAdminPanel.jsx';
 import CrocodileAdminPanel from '../components/admin/CrocodileAdminPanel.jsx';
 import AnnouncementsAdminPanel from '../components/admin/AnnouncementsAdminPanel.jsx';
 import DailyVotingAdminPanel from '../components/admin/DailyVotingAdminPanel.jsx';
+import ScheduleAdminPanel from '../components/admin/ScheduleAdminPanel.jsx';
 import LeaderboardTable from '../components/leaderboard/LeaderboardTable.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
@@ -42,6 +43,7 @@ export default function AdminPage() {
     allAnnouncements,
     dailyVotes,
     dailySuggestions,
+    schedule,
     syncDemoAccounts,
   } = useApp();
 
@@ -76,6 +78,7 @@ export default function AdminPage() {
       group: 'Submissions, Points & Management',
       items: [
         { id: 'announcements', icon: V2_STICKERS.mouseMegaphone, label: 'Notifications', labelDesktop: 'Message All Participants', badge: allAnnouncements.length, cls: 'bg-[#FFE200] text-ink', node: <AnnouncementsAdminPanel /> },
+        { id: 'schedule', icon: V2_STICKERS.mouseCalendar, label: 'Schedule', labelDesktop: 'Schedule & Timeline', badge: (schedule?.days || []).length, cls: 'bg-sun text-ink', node: <ScheduleAdminPanel /> },
         {
           id: 'daily-voting',
           icon: V2_STICKERS.mouseStarcard,

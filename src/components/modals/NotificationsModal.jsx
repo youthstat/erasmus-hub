@@ -24,6 +24,8 @@ export default function NotificationsModal() {
     dailyResults,
     dismissNotice,
     markAnnouncementsRead,
+    clearMyNotificationsHistory,
+    clearAllAnnouncementsHistory,
     openBroadcast,
     openWheelSettings,
     deleteAnnouncement,
@@ -32,6 +34,8 @@ export default function NotificationsModal() {
   const navigate = useNavigate();
 
   const [tab, setTab] = useState('all'); // 'all' | 'secret' | 'organizers'
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [notifPerm, setNotifPerm] = useState(() => (
     typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported'
   ));
@@ -97,6 +101,64 @@ export default function NotificationsModal() {
             >
               Mark read
             </button>
+          )}
+          {(orgCount > 0 || myNotices.length > 0) && (
+            confirmClear ? (
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={clearing}
+                  onClick={async () => {
+                    setClearing(true);
+                    try {
+                      await clearMyNotificationsHistory();
+                      setConfirmClear(false);
+                    } finally {
+                      setClearing(false);
+                    }
+                  }}
+                  className="tag bg-hot text-white !text-[10px] cursor-pointer disabled:opacity-50"
+                >
+                  {clearing ? '…' : isAdmin ? 'Clear mine' : 'Confirm clear'}
+                </button>
+                {isAdmin && orgCount > 0 && (
+                  <button
+                    type="button"
+                    disabled={clearing}
+                    onClick={async () => {
+                      setClearing(true);
+                      try {
+                        await clearAllAnnouncementsHistory();
+                        setConfirmClear(false);
+                      } finally {
+                        setClearing(false);
+                      }
+                    }}
+                    className="tag bg-ink text-white !text-[10px] cursor-pointer disabled:opacity-50"
+                  >
+                    Delete all
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={clearing}
+                  onClick={() => setConfirmClear(false)}
+                  className="tag bg-white text-ink !text-[10px] cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                className="tag bg-white text-ink hover:bg-hot hover:text-white !text-[10px] cursor-pointer inline-flex items-center gap-1"
+                title="Clear notification history"
+              >
+                <img src={V2_STICKERS.uiTrashOpen} alt="" className="w-3 h-3 object-contain shrink-0" draggable={false} />
+                <span>Clear history</span>
+              </button>
+            )
           )}
           <button
             type="button"

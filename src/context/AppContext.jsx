@@ -11,6 +11,7 @@ import * as punishment from '../firebase/punishment.js';
 import * as mouseAvatar from '../firebase/mouseAvatar.js';
 import * as announcementsApi from '../firebase/announcements.js';
 import * as dailyVotingApi from '../firebase/dailyVoting.js';
+import * as scheduleApi from '../firebase/schedule.js';
 import { subscribeTickets } from '../firebase/help.js';
 import { ADMIN_PASSWORD, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../config/settings.js';
 import { DEFAULT_WHEEL_PREFS, loadWheelPrefs, saveWheelPrefs } from '../utils/wheelItems.js';
@@ -37,6 +38,25 @@ const annReadStore = {
   },
   set: (accId, ms) => {
     try { localStorage.setItem(annReadStore.key(accId), String(ms)); } catch { /* ignore */ }
+  },
+};
+const annClearedStore = {
+  key: (accId) => `hub_ann_cleared_${accId || 'guest'}`,
+  get: (accId) => {
+    try {
+      const raw = localStorage.getItem(annClearedStore.key(accId));
+      if (!raw) return { atMs: 0, ids: [] };
+      const parsed = JSON.parse(raw);
+      return {
+        atMs: Number(parsed?.atMs) || 0,
+        ids: Array.isArray(parsed?.ids) ? parsed.ids : [],
+      };
+    } catch {
+      return { atMs: 0, ids: [] };
+    }
+  },
+  set: (accId, state) => {
+    try { localStorage.setItem(annClearedStore.key(accId), JSON.stringify(state)); } catch { /* ignore */ }
   },
 };
 
@@ -76,6 +96,7 @@ export function AppProvider({ children }) {
   const [allAnnouncements, setAllAnnouncements] = useState([]);
   const [notificationTemplates, setNotificationTemplates] = useState([]);
   const [annReadMs, setAnnReadMs] = useState(() => annReadStore.get(store.get()));
+  const [annClearedState, setAnnClearedState] = useState(() => annClearedStore.get(store.get()));
   const [readAnnIds, setReadAnnIds] = useState(() => new Set());
   const [liveAnnouncementAlert, setLiveAnnouncementAlert] = useState(null);
   const seenVisibleAnnIdsRef = useRef(null);
@@ -84,11 +105,13 @@ export function AppProvider({ children }) {
   const [myDailyVotes, setMyDailyVotes] = useState([]);
   const [dailyResults, setDailyResults] = useState([]);
   const [dailySuggestions, setDailySuggestions] = useState([]);
+  const [schedule, setSchedule] = useState(() => scheduleApi.buildDefaultSchedule());
   const [wheelPrefs, setWheelPrefs] = useState(() => loadWheelPrefs(store.get()));
   const [error, setError] = useState('');
 
   useEffect(() => {
     setAnnReadMs(annReadStore.get(accountId));
+    setAnnClearedState(annClearedStore.get(accountId));
     setReadAnnIds(new Set());
     seenVisibleAnnIdsRef.current = null;
     setLiveAnnouncementAlert(null);
@@ -147,6 +170,7 @@ export function AppProvider({ children }) {
       announcementsApi.subscribeNotificationTemplates(setNotificationTemplates, onErr),
       dailyVotingApi.subscribeDailyVotingConfig(setDailyVotingConfig, onErr),
       dailyVotingApi.subscribeDailyResults(setDailyResults, onErr),
+      scheduleApi.subscribeSchedule(setSchedule, onErr),
     ];
     if (isAdmin) {
       offs.push(
@@ -256,10 +280,17 @@ export function AppProvider({ children }) {
     return () => offs.forEach((o) => o());
   }, [uid, isAdmin, accountId]);
 
-  const announcements = useMemo(
-    () => allAnnouncements.filter((a) => announcementsApi.isAnnouncementVisibleToUser(a, accountId)),
-    [allAnnouncements, accountId],
-  );
+  const announcements = useMemo(() => {
+    const clearedIds = new Set(annClearedState?.ids || []);
+    const clearedAtMs = Number(annClearedState?.atMs) || 0;
+    return allAnnouncements.filter((a) => {
+      if (!announcementsApi.isAnnouncementVisibleToUser(a, accountId)) return false;
+      if (clearedIds.has(a.id)) return false;
+      const ms = a.createdAt?.toMillis?.();
+      if (clearedAtMs > 0 && ms && ms <= clearedAtMs) return false;
+      return true;
+    });
+  }, [allAnnouncements, accountId, annClearedState]);
 
   useEffect(() => {
     const prevSeen = seenVisibleAnnIdsRef.current;
@@ -333,7 +364,7 @@ export function AppProvider({ children }) {
     if (!accountId) return [];
     const targetName = sfTargetId ? (users.find((u) => u.id === sfTargetId)?.name || 'Your friend') : '';
     const fromFriend = sfReceived
-      .filter((q) => !q.answer)
+      .filter((q) => !q.answer && !q.hiddenByWard)
       .map((q) => ({
         id: `f-${q.id}`,
         from: 'Your Secret Friend',
@@ -343,7 +374,7 @@ export function AppProvider({ children }) {
         ts: q.createdAt?.seconds || 0,
       }));
     const fromWard = sfWardMsgs
-      .filter((m) => !m.answer)
+      .filter((m) => !m.answer && !m.hiddenByGiver)
       .map((m) => ({
         id: `w-${m.id}`,
         from: targetName,
@@ -381,6 +412,29 @@ export function AppProvider({ children }) {
   const markOneAnnouncementRead = (id) => {
     if (!id) return;
     setReadAnnIds((prev) => new Set([...prev, id]));
+  };
+
+  const clearMyNotificationsHistory = async () => {
+    const newestMs = announcements.reduce((max, a) => {
+      const ms = a.createdAt?.toMillis?.() || 0;
+      return ms > max ? ms : max;
+    }, Date.now());
+    const nextIds = [...new Set([...(annClearedState?.ids || []), ...announcements.map((a) => a.id)])];
+    const nextCleared = { atMs: newestMs, ids: nextIds.slice(-300) };
+    annClearedStore.set(accountId, nextCleared);
+    setAnnClearedState(nextCleared);
+    annReadStore.set(accountId, newestMs);
+    setAnnReadMs(newestMs);
+    setReadAnnIds(new Set());
+    setLiveAnnouncementAlert(null);
+    if (accountId) {
+      await rattie.dismissAllMyNotices(accountId).catch(() => {});
+    }
+  };
+
+  const clearAllAnnouncementsHistory = async () => {
+    await announcementsApi.clearAllAnnouncements();
+    setLiveAnnouncementAlert(null);
   };
 
   const submissionIdFor = (m) => `${accountId}_${m.id}_${m.recurrence === 'DAILY' ? today() : 'once'}`;
@@ -525,6 +579,12 @@ export function AppProvider({ children }) {
     updateSuggestionStatus: (id, status) => dailyVotingApi.updateSuggestionStatus(id, status),
     tallySingleVotingDay: (cfg, day, allV) => dailyVotingApi.tallySingleVotingDay(cfg, day, users, allV),
     publishManualDailyResults: (payload) => dailyVotingApi.publishManualDailyResults(payload),
+    saveScheduleConfig: (payload) => scheduleApi.saveScheduleConfig(payload),
+    resetScheduleToTemplate: () => scheduleApi.resetScheduleToTemplate(),
+    createCulturalGroup: (payload) => scheduleApi.createCulturalGroup(payload),
+    joinCulturalGroup: (payload) => scheduleApi.joinCulturalGroup(payload),
+    leaveCulturalGroup: (payload) => scheduleApi.leaveCulturalGroup(payload),
+    removeCulturalGroup: (payload) => scheduleApi.removeCulturalGroup(payload),
   };
 
   return (
@@ -532,8 +592,9 @@ export function AppProvider({ children }) {
       uid, accountId, gossips, isAdmin, homeHidden, homeReady, hubSettings, modal, users, profile, rank, wallet2048, lastChange, myHistory, pointsLog, submissions, pendingCount,
       mySfPlayer, unreadSfMessages, allAnnouncements, announcements, notificationTemplates, unreadAnnouncements, totalNotificationCount,
       liveAnnouncementAlert, dismissLiveAnnouncementAlert: () => setLiveAnnouncementAlert(null),
-      markAnnouncementsRead, markOneAnnouncementRead,
+      markAnnouncementsRead, markOneAnnouncementRead, clearMyNotificationsHistory, clearAllAnnouncementsHistory,
       dailyVotingConfig, dailyVotes, myDailyVotes, dailyResults, dailySuggestions,
+      schedule,
       punishments, helpTickets, openHelpCount, passwordResets, pendingPasswordResetCount, pendingReflectionCount,
       helpTicketAlert, dismissHelpAlert: () => setHelpTicketAlert(null),
       missionAlert, dismissMissionAlert: () => setMissionAlert(null),
