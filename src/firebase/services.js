@@ -49,6 +49,41 @@ async function hashPassword(userId, password) {
   return sha256Hex(`erasmus-hub|${userId}|${password}`);
 }
 
+async function assignUserToSmallestReflectionTeam(userId) {
+  if (!userId) return;
+  const cfgRef = doc(db, 'settings', 'reflection');
+  await runTransaction(db, async (tx) => {
+    const cfgSnap = await tx.get(cfgRef);
+    if (!cfgSnap.exists()) return;
+    const cfg = cfgSnap.data() || {};
+    const teams = Array.isArray(cfg.teams) ? cfg.teams : [];
+    if (teams.length === 0) return;
+
+    const alreadyAssigned = teams.some(
+      (t) => Array.isArray(t.memberIds) && t.memberIds.includes(userId),
+    );
+    if (alreadyAssigned) return;
+
+    let minIdx = 0;
+    let minCount = Array.isArray(teams[0]?.memberIds) ? teams[0].memberIds.length : 0;
+    for (let i = 1; i < teams.length; i += 1) {
+      const cnt = Array.isArray(teams[i]?.memberIds) ? teams[i].memberIds.length : 0;
+      if (cnt < minCount) {
+        minCount = cnt;
+        minIdx = i;
+      }
+    }
+
+    const nextTeams = teams.map((t, i) => {
+      if (i !== minIdx) return t;
+      const prevIds = Array.isArray(t.memberIds) ? t.memberIds : [];
+      return { ...t, memberIds: [...prevIds, userId] };
+    });
+
+    tx.update(cfgRef, { teams: nextTeams, updatedAt: serverTimestamp() });
+  });
+}
+
 export async function registerAccount(userId, country, password) {
   const passHash = await hashPassword(userId, password);
   await runTransaction(db, async (tx) => {
@@ -60,6 +95,7 @@ export async function registerAccount(userId, country, password) {
     tx.set(cRef, { passHash, createdAt: serverTimestamp() });
     tx.update(uRef, { country, registered: true, allowPasswordReset: false });
   });
+  await assignUserToSmallestReflectionTeam(userId).catch(() => {});
 }
 
 export async function registerSelfAccount({ selectedUserId = null, name, email, country, password }) {
@@ -139,6 +175,8 @@ export async function registerSelfAccount({ selectedUserId = null, name, email, 
   } catch {
     // May already exist in Firebase Auth or provider not yet enabled in Firebase Console
   }
+
+  await assignUserToSmallestReflectionTeam(uRef.id).catch(() => {});
 
   return uRef.id;
 }

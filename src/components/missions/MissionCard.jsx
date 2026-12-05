@@ -4,7 +4,7 @@ import { deadlineText, isExpired } from '../../utils/mission.js';
 
 const STATUS = { pending: ['UNDER REVIEW', 'bg-sun'], approved: ['✓ YOU COMPLETED THIS', 'bg-neon'], rejected: ['REJECTED', 'bg-hot text-white'] };
 
-export default function MissionCard({ mission, className = '' }) {
+export default function MissionCard({ mission, className = '', returnToList = false }) {
   const { openMission, isAdmin, openEditor, statusFor, profile, submissions, clearSubmissions } = useApp();
   const doneCount = isAdmin ? submissions.filter((s) => s.missionId === mission.id).length : 0;
   const clearDone = (e) => {
@@ -15,7 +15,7 @@ export default function MissionCard({ mission, className = '' }) {
   const st = status ? STATUS[status] : null;
   const completed = status === 'approved';
   return (
-    <div onClick={() => openMission(mission)}
+    <div onClick={() => openMission(mission, { returnToList })}
       className={`border-[3px] border-ink p-3.5 sm:p-4 rounded-xl shadow-b4 hover:shadow-b6 transition-all flex flex-col justify-between cursor-pointer ${completed ? 'bg-[#ebe7e7] opacity-75' : 'bg-white'} ${mission.active === false ? 'opacity-60' : ''} ${className}`}>
       <div className="space-y-1.5 sm:space-y-2 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-1">
@@ -33,7 +33,7 @@ export default function MissionCard({ mission, className = '' }) {
           {mission.active === false && <span className="tag !text-[10px] sm:!text-[11px] bg-paper">HIDDEN</span>}
           {isAdmin && doneCount > 0 && <button className="tag !text-[10px] sm:!text-[11px] bg-hot text-white" onClick={clearDone}>CLEAR DONE · {doneCount}</button>}
           {isAdmin && <button className="tag !text-[10px] sm:!text-[11px] bg-white" onClick={(e) => { e.stopPropagation(); openEditor(mission); }}>EDIT</button>}
-          {st ? <span className={`tag !text-[10px] sm:!text-[11px] ${st[1]}`}>{st[0]}</span> : <span className="tag !text-[10px] sm:!text-[11px] bg-sun">DETAILS →</span>}
+          {st ? <span className={`tag !text-[10px] sm:!text-[11px] ${st[1]}`}>{st[0]}</span> : <span className="tag !text-[10px] sm:!text-[11px] bg-sun">COMPLETE →</span>}
         </div>
       </div>
     </div>

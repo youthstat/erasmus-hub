@@ -10,7 +10,6 @@ import {
   diffDaysInclusive,
   getKyivParts,
   listActiveDaysUpTo,
-  parseTimeToMinutes,
 } from '../utils/kyivTime.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -74,14 +73,15 @@ export function createDefaultVotingDraft() {
     title: 'Daily Community Voting',
     status: 'draft',
     visibleToParticipants: true,
+    activeDay: today,
     startDate: today,
-    endDate: addDaysToDateKey(today, 6),
-    daysCount: 7,
+    endDate: addDaysToDateKey(today, 30),
+    daysCount: 31,
     inactiveWeekdays: [],
     inactiveDates: [],
-    openTime: '09:00',
-    closeTime: '20:00',
-    resultsTime: '21:00',
+    openTime: '00:00',
+    closeTime: '23:59',
+    resultsTime: '23:59',
     rewardPoints: 50,
     timezone: 'Europe/Kyiv',
     categories: DEFAULT_VOTING_CATEGORIES.map((c) => ({ ...c })),
@@ -104,26 +104,12 @@ export const subscribeDailyResults = (cb, onErr = noop) =>
 export const subscribeCategorySuggestions = (cb, onErr = noop) =>
   onSnapshot(query(collection(db, 'dailyCategorySuggestions'), orderBy('createdAt', 'desc'), limit(150)), (s) => cb(list(s)), onErr);
 
-export function validateVotingConfig(cfg, { isLaunching = false } = {}) {
+export function validateVotingConfig(cfg) {
   const title = String(cfg?.title || '').trim();
   if (!title) throw new Error('Voting title is required.');
 
-  const today = getKyivParts().dateKey;
-  const startDate = String(cfg?.startDate || '').trim();
-  const endDate = String(cfg?.endDate || '').trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) throw new Error('Start date is invalid.');
-  if (isLaunching && startDate < today) throw new Error('Start date cannot be earlier than today (Europe/Kyiv).');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(endDate)) throw new Error('End date is invalid.');
-  if (endDate < startDate) throw new Error('End date cannot be earlier than start date.');
-
-  const openMin = parseTimeToMinutes(cfg?.openTime);
-  const closeMin = parseTimeToMinutes(cfg?.closeTime);
-  const resMin = parseTimeToMinutes(cfg?.resultsTime);
-  if (openMin === null || closeMin === null || resMin === null) {
-    throw new Error('Daily open, close, and results times must be valid HH:MM values.');
-  }
-  if (openMin >= closeMin) throw new Error('Voting open time must be strictly earlier than close time.');
-  if (closeMin > resMin) throw new Error('Voting close time cannot be later than results reveal time.');
+  const activeDay = String(cfg?.activeDay || getKyivParts().dateKey).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(activeDay)) throw new Error('Round date must be YYYY-MM-DD.');
 
   const categories = Array.isArray(cfg?.categories) ? cfg.categories : [];
   if (categories.filter((c) => c.active !== false && String(c.title || '').trim()).length < 1) {
@@ -137,21 +123,29 @@ export function validateVotingConfig(cfg, { isLaunching = false } = {}) {
 }
 
 function sanitizeConfigPayload(cfg) {
-  const startDate = String(cfg.startDate);
-  const endDate = String(cfg.endDate);
+  const today = getKyivParts().dateKey;
+  const activeDay = /^\d{4}-\d{2}-\d{2}$/.test(String(cfg?.activeDay || '').trim())
+    ? String(cfg.activeDay).trim()
+    : today;
+  const startDate = /^\d{4}-\d{2}-\d{2}$/.test(String(cfg?.startDate || '')) ? String(cfg.startDate) : activeDay;
+  const endDate = /^\d{4}-\d{2}-\d{2}$/.test(String(cfg?.endDate || '')) && String(cfg.endDate) >= startDate
+    ? String(cfg.endDate)
+    : addDaysToDateKey(startDate, 30);
+
   return {
     campaignId: String(cfg.campaignId || `dv_${Date.now()}`),
     title: String(cfg.title || '').trim().slice(0, 80),
     status: ['draft', 'active', 'paused', 'ended'].includes(cfg.status) ? cfg.status : 'draft',
     visibleToParticipants: cfg.visibleToParticipants !== false,
+    activeDay,
     startDate,
     endDate,
     daysCount: diffDaysInclusive(startDate, endDate),
-    inactiveWeekdays: [...new Set((cfg.inactiveWeekdays || []).map(Number).filter((d) => d >= 0 && d <= 6))],
-    inactiveDates: [...new Set((cfg.inactiveDates || []).map((d) => String(d).trim()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))],
-    openTime: String(cfg.openTime || '09:00'),
-    closeTime: String(cfg.closeTime || '20:00'),
-    resultsTime: String(cfg.resultsTime || '21:00'),
+    inactiveWeekdays: [],
+    inactiveDates: [],
+    openTime: '00:00',
+    closeTime: '23:59',
+    resultsTime: '23:59',
     rewardPoints: Math.max(1, Math.min(500, Math.round(Number(cfg.rewardPoints) || 50))),
     timezone: 'Europe/Kyiv',
     categories: (cfg.categories || []).map((c) => ({
@@ -162,48 +156,21 @@ function sanitizeConfigPayload(cfg) {
       stickerKey: String(c.stickerKey || 'catCustom'),
       active: c.active !== false,
     })),
-    pendingNextDayPatch: cfg.pendingNextDayPatch || null,
+    pendingNextDayPatch: null,
     updatedAt: serverTimestamp(),
   };
 }
 
-export async function saveDailyVotingConfig(cfg, { applyNextDayIfRunning = false } = {}) {
-  const isLaunching = cfg.status === 'active';
-  validateVotingConfig(cfg, { isLaunching: false });
-
+export async function saveDailyVotingConfig(cfg) {
+  validateVotingConfig(cfg);
   const clean = sanitizeConfigPayload(cfg);
   const ref = doc(db, 'dailyVotingConfig', 'main');
-  const existing = await getDocs(query(collection(db, 'dailyVotingConfig'), limit(1)));
-  const current = existing.docs.find((d) => d.id === 'main')?.data() || null;
-
-  if (
-    applyNextDayIfRunning &&
-    current &&
-    (current.status === 'active' || current.status === 'paused') &&
-    current.campaignId === clean.campaignId
-  ) {
-    const tomorrow = addDaysToDateKey(getKyivParts().dateKey, 1);
-    const { status: _s, campaignId: _cid, pendingNextDayPatch: _p, updatedAt: _u, ...scheduleAndCatPatch } = clean;
-    await updateDoc(ref, {
-      pendingNextDayPatch: {
-        effectiveFromDay: tomorrow,
-        patch: scheduleAndCatPatch,
-      },
-      visibleToParticipants: clean.visibleToParticipants,
-      updatedAt: serverTimestamp(),
-    });
-    return { scheduledForNextDay: tomorrow };
-  }
-
-  await setDoc(ref, {
-    ...clean,
-    ...(isLaunching && !current?.launchedAt ? { launchedAt: serverTimestamp() } : {}),
-  }, { merge: true });
+  await setDoc(ref, clean, { merge: true });
   return { scheduledForNextDay: null };
 }
 
 export async function launchDailyVoting(cfg) {
-  validateVotingConfig(cfg, { isLaunching: true });
+  validateVotingConfig(cfg);
   const clean = sanitizeConfigPayload({ ...cfg, status: 'active' });
   await setDoc(doc(db, 'dailyVotingConfig', 'main'), {
     ...clean,
@@ -212,11 +179,14 @@ export async function launchDailyVoting(cfg) {
   });
 }
 
-export const pauseDailyVoting = () =>
+export const stopDailyVoting = () =>
   updateDoc(doc(db, 'dailyVotingConfig', 'main'), { status: 'paused', pausedAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
-export const resumeDailyVoting = () =>
+export const reopenDailyVoting = () =>
   updateDoc(doc(db, 'dailyVotingConfig', 'main'), { status: 'active', updatedAt: serverTimestamp() });
+
+export const pauseDailyVoting = stopDailyVoting;
+export const resumeDailyVoting = reopenDailyVoting;
 
 export const endDailyVotingEarly = () =>
   updateDoc(doc(db, 'dailyVotingConfig', 'main'), { status: 'ended', endedAt: serverTimestamp(), updatedAt: serverTimestamp() });
@@ -224,17 +194,8 @@ export const endDailyVotingEarly = () =>
 export const setDailyVotingVisibility = (visible) =>
   updateDoc(doc(db, 'dailyVotingConfig', 'main'), { visibleToParticipants: Boolean(visible), updatedAt: serverTimestamp() });
 
-export async function applyPendingNextDayPatchIfDue(config) {
-  const pending = config?.pendingNextDayPatch;
-  if (!pending?.effectiveFromDay || !pending?.patch) return false;
-  const today = getKyivParts().dateKey;
-  if (today < pending.effectiveFromDay) return false;
-  await updateDoc(doc(db, 'dailyVotingConfig', 'main'), {
-    ...pending.patch,
-    pendingNextDayPatch: null,
-    updatedAt: serverTimestamp(),
-  });
-  return true;
+export async function applyPendingNextDayPatchIfDue() {
+  return false;
 }
 
 /**
@@ -253,7 +214,7 @@ export async function submitDailyBallot({
     throw new Error('Voting is currently closed.');
   }
 
-  const day = win.kyiv.dateKey;
+  const day = win.activeDay || win.kyiv.dateKey;
   const activeCats = (config.categories || []).filter((c) => c.active !== false);
   const activeCatMap = new Map(activeCats.map((c) => [c.id, c]));
 
@@ -276,7 +237,6 @@ export async function submitDailyBallot({
         categoryId: catId,
         categoryTitle: activeCatMap.get(catId)?.title || catId,
         voterId: voter.id,
-        voterName: voter.name || 'Participant',
         candidateId: cand.id,
         candidateName: cand.name || 'Participant',
         updatedAt: serverTimestamp(),
@@ -291,7 +251,8 @@ export async function clearMyVoteForCategory({ config, voterId, categoryId }) {
   if (!voterId || !config?.campaignId) return;
   const win = computeDailyWindowState(config);
   if (win.phase !== 'open') throw new Error('Voting is already closed.');
-  const voteId = `${config.campaignId}__${win.kyiv.dateKey}__${categoryId}__${voterId}`;
+  const day = win.activeDay || win.kyiv.dateKey;
+  const voteId = `${config.campaignId}__${day}__${categoryId}__${voterId}`;
   await deleteDoc(doc(db, 'dailyVotes', voteId));
 }
 
@@ -491,18 +452,19 @@ export async function tallySingleVotingDay(config, day, usersList = [], preloade
   if (freshlyTallied) {
     const winnerLines = categorySummaries
       .filter((c) => c.winners.length > 0)
-      .map((c) => `${c.categoryTitle}: ${c.winners.map((w) => w.name).join(', ')} (+${rewardPoints} PTS)`);
+      .map((c) => `${c.categoryTitle}: ${c.winners.map((w) => w.name).join(', ')}`);
 
-    // Deterministic announcement doc per campaign+day so results alert fires only once
+    // Deterministic quiet announcement doc per campaign+day (non-urgent, no vote counts)
     await setDoc(doc(db, 'announcements', `dv_res_${resultId}`), {
       kind: 'daily_voting_results',
       templateType: 'voting_results',
       stickerKey: 'dailyWinner',
-      title: `Daily Voting Results — ${day}`,
+      title: `Our Winners — ${day}`,
       message: winnerLines.length
         ? `${winnerLines.join('\n')}`
-        : 'Today’s voting has closed — no votes were cast in any category.',
+        : 'Today’s voting round has finished.',
       type: 'celebration',
+      urgent: false,
       targetType: 'all',
       status: 'sent',
       winnerUserIds: uniqueWinnerIds,
@@ -511,6 +473,140 @@ export async function tallySingleVotingDay(config, day, usersList = [], preloade
       createdAt: serverTimestamp(),
     });
   }
+
+  return resultId;
+}
+
+/**
+ * Admin-confirmed publishing of winners and custom per-winner points.
+ * Awards points transactionally once per winner/category, locks voting if still open,
+ * and posts a quiet (non-urgent) "Our Winners" notice without vote counts.
+ */
+export async function publishManualDailyResults({
+  config,
+  day,
+  entries = [], // [{ categoryId, categoryTitle, stickerKey, winners: [{ userId, name, points }] }]
+}) {
+  if (!config?.campaignId) throw new Error('Save or start a voting campaign first.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day || ''))) {
+    throw new Error('Choose a valid YYYY-MM-DD day.');
+  }
+
+  const cleanCategories = (entries || []).map((c) => ({
+    categoryId: String(c.categoryId),
+    categoryTitle: String(c.categoryTitle || c.categoryId),
+    stickerKey: String(c.stickerKey || 'catCustom'),
+    winners: (c.winners || [])
+      .filter((w) => w && w.userId)
+      .map((w) => ({
+        userId: String(w.userId),
+        name: String(w.name || 'Participant'),
+        pointsAwarded: Math.max(0, Math.min(500, Math.round(Number(w.points ?? config.rewardPoints ?? 50)))),
+      })),
+  }));
+
+  const uniqueWinnerIds = [...new Set(cleanCategories.flatMap((c) => c.winners.map((w) => w.userId)))];
+  if (uniqueWinnerIds.length === 0) {
+    throw new Error('Select at least one winner before sending.');
+  }
+
+  const resultId = `${config.campaignId}__${day}`;
+  const resultRef = doc(db, 'dailyVotingResults', resultId);
+
+  await runTransaction(db, async (tx) => {
+    const existingRes = await tx.get(resultRef);
+    if (existingRes.exists()) {
+      throw new Error(`Winners for ${day} have already been sent and published.`);
+    }
+
+    const payoutJobs = [];
+    for (const cat of cleanCategories) {
+      for (const w of cat.winners) {
+        if (w.pointsAwarded <= 0) continue;
+        const payoutId = `${config.campaignId}__${day}__${cat.categoryId}__${w.userId}`;
+        payoutJobs.push({ cat, winner: w, payoutId, payoutRef: doc(db, 'dailyVotingPayouts', payoutId) });
+      }
+    }
+
+    const payoutSnaps = await Promise.all(payoutJobs.map((j) => tx.get(j.payoutRef)));
+    const userNeedMap = new Map();
+    payoutJobs.forEach((j, idx) => {
+      if (!payoutSnaps[idx].exists()) {
+        userNeedMap.set(j.winner.userId, (userNeedMap.get(j.winner.userId) || 0) + j.winner.pointsAwarded);
+      }
+    });
+
+    const userIdsToUpdate = [...userNeedMap.keys()];
+    const [userSnaps, s2048Snaps] = await Promise.all([
+      Promise.all(userIdsToUpdate.map((uid) => tx.get(doc(db, 'users', uid)))),
+      Promise.all(userIdsToUpdate.map((uid) => tx.get(s2048DocRef(uid)))),
+    ]);
+
+    payoutJobs.forEach((j, idx) => {
+      if (payoutSnaps[idx].exists()) return;
+      tx.set(j.payoutRef, {
+        campaignId: config.campaignId,
+        day,
+        categoryId: j.cat.categoryId,
+        categoryTitle: j.cat.categoryTitle,
+        winnerId: j.winner.userId,
+        winnerName: j.winner.name,
+        points: j.winner.pointsAwarded,
+        source: 'daily_voting',
+        createdAt: serverTimestamp(),
+      });
+      tx.set(doc(collection(db, 'pointsLog')), {
+        userId: j.winner.userId,
+        delta: j.winner.pointsAwarded,
+        reason: `Our Winners: ${j.cat.categoryTitle} (${day})`,
+        createdAt: serverTimestamp(),
+      });
+    });
+
+    userIdsToUpdate.forEach((uid, idx) => {
+      const uSnap = userSnaps[idx];
+      if (!uSnap.exists()) return;
+      const totalAmt = userNeedMap.get(uid) || 0;
+      if (totalAmt > 0) {
+        tx.update(doc(db, 'users', uid), buildUserRewardPatch(uSnap.data(), s2048Snaps[idx], totalAmt));
+      }
+    });
+
+    tx.set(resultRef, {
+      campaignId: config.campaignId,
+      campaignTitle: config.title || 'Daily Voting',
+      day,
+      status: 'tallied',
+      rewardPoints: Number(config.rewardPoints) || 50,
+      categories: cleanCategories,
+      winnerUserIds: uniqueWinnerIds,
+      talliedAt: serverTimestamp(),
+    });
+  });
+
+  if (config.status === 'active') {
+    await stopDailyVoting().catch(() => {});
+  }
+
+  const winnerLines = cleanCategories
+    .filter((c) => c.winners.length > 0)
+    .map((c) => `${c.categoryTitle}: ${c.winners.map((w) => w.name).join(', ')}`);
+
+  await setDoc(doc(db, 'announcements', `dv_res_${resultId}`), {
+    kind: 'daily_voting_results',
+    templateType: 'voting_results',
+    stickerKey: 'dailyWinner',
+    title: `Our Winners — ${day}`,
+    message: winnerLines.join('\n'),
+    type: 'celebration',
+    urgent: false,
+    targetType: 'all',
+    status: 'sent',
+    winnerUserIds: uniqueWinnerIds,
+    votingDay: day,
+    authorName: 'Organizers',
+    createdAt: serverTimestamp(),
+  });
 
   return resultId;
 }

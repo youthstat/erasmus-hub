@@ -269,7 +269,8 @@ export function AppProvider({ children }) {
     }
     const newest = announcements.find((r) => !prevSeen.has(r.id));
     announcements.forEach((r) => prevSeen.add(r.id));
-    if (newest) {
+    const isUrgent = Boolean(newest && (newest.urgent === true || newest.type === 'urgent'));
+    if (isUrgent) {
       setLiveAnnouncementAlert(newest);
       if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
         try {
@@ -279,8 +280,8 @@ export function AppProvider({ children }) {
     }
   }, [announcements]);
 
-  const schedulerStateRef = useRef({ allAnnouncements, dailyVotingConfig, dailyResults, users, dailyVotes, isAdmin });
-  schedulerStateRef.current = { allAnnouncements, dailyVotingConfig, dailyResults, users, dailyVotes, isAdmin };
+  const schedulerStateRef = useRef({ allAnnouncements });
+  schedulerStateRef.current = { allAnnouncements };
 
   useEffect(() => {
     if (!uid) return undefined;
@@ -289,22 +290,11 @@ export function AppProvider({ children }) {
       try {
         await announcementsApi.flushScheduledAnnouncements(s.allAnnouncements);
       } catch { /* ignore */ }
-      try {
-        await dailyVotingApi.applyPendingNextDayPatchIfDue(s.dailyVotingConfig);
-      } catch { /* ignore */ }
-      try {
-        await dailyVotingApi.ensureDailyVotingTallied(
-          s.dailyVotingConfig,
-          s.dailyResults,
-          s.users,
-          s.isAdmin ? s.dailyVotes : null,
-        );
-      } catch { /* ignore */ }
     };
     tick();
     const timer = setInterval(tick, 30000);
     return () => clearInterval(timer);
-  }, [uid, dailyVotingConfig?.campaignId, dailyVotingConfig?.status, dailyVotingConfig?.resultsTime]);
+  }, [uid]);
 
   // Listen for messages sent by our Secret Friend ward (if we have drawn a target)
   const sfTargetId = mySfPlayer?.targetId || null;
@@ -349,7 +339,7 @@ export function AppProvider({ children }) {
         from: 'Your Secret Friend',
         icon: '🕵️',
         text: q.text,
-        to: '/secret-friend/my-profile',
+        to: '/secret-friend/my-profile?tab=chat',
         ts: q.createdAt?.seconds || 0,
       }));
     const fromWard = sfWardMsgs
@@ -359,7 +349,7 @@ export function AppProvider({ children }) {
         from: targetName,
         icon: '🎁',
         text: m.text,
-        to: '/secret-friend/buddy',
+        to: '/secret-friend/buddy?tab=chat',
         ts: m.createdAt?.seconds || 0,
       }));
     return [...fromFriend, ...fromWard].sort((a, b) => b.ts - a.ts);
@@ -398,7 +388,7 @@ export function AppProvider({ children }) {
 
   // --- modals ---
   const openAuth = () => setModal({ type: 'auth' });
-  const openMission = (mission) => setModal({ type: 'mission', mission });
+  const openMission = (mission, opts = {}) => setModal({ type: 'mission', mission, returnToList: !!opts.returnToList });
   const openThanks = (info = null) => setModal({ type: 'thanks', info });
   const openAccount = (next) => setModal({ type: 'account', next });
   const openEditor = (mission = null) => setModal({ type: 'editor', mission });
@@ -521,8 +511,10 @@ export function AppProvider({ children }) {
     saveNotificationTemplate: (payload) => announcementsApi.saveNotificationTemplate(payload),
     deleteNotificationTemplate: (id) => run(() => announcementsApi.deleteNotificationTemplate(id)),
     deleteAnnouncement: (id) => run(() => announcementsApi.deleteAnnouncement(id)),
-    saveDailyVotingConfig: (cfg, opts) => dailyVotingApi.saveDailyVotingConfig(cfg, opts),
+    saveDailyVotingConfig: (cfg) => dailyVotingApi.saveDailyVotingConfig(cfg),
     launchDailyVoting: (cfg) => dailyVotingApi.launchDailyVoting(cfg),
+    stopDailyVoting: () => dailyVotingApi.stopDailyVoting(),
+    reopenDailyVoting: () => dailyVotingApi.reopenDailyVoting(),
     pauseDailyVoting: () => dailyVotingApi.pauseDailyVoting(),
     resumeDailyVoting: () => dailyVotingApi.resumeDailyVoting(),
     endDailyVotingEarly: () => dailyVotingApi.endDailyVotingEarly(),
@@ -532,6 +524,7 @@ export function AppProvider({ children }) {
     submitCategorySuggestion: (payload) => dailyVotingApi.submitCategorySuggestion(payload),
     updateSuggestionStatus: (id, status) => dailyVotingApi.updateSuggestionStatus(id, status),
     tallySingleVotingDay: (cfg, day, allV) => dailyVotingApi.tallySingleVotingDay(cfg, day, users, allV),
+    publishManualDailyResults: (payload) => dailyVotingApi.publishManualDailyResults(payload),
   };
 
   return (

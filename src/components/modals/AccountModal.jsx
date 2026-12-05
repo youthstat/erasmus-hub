@@ -12,7 +12,7 @@ import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { SPRITES } from '../mascot/sprites.js';
 import { SITE_BRAND } from '../../config/settings.js';
 import { HUB_STICKERS } from '../../assets/stickers/index.js';
-import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 import ModalShell from './ModalShell.jsx';
 
 const L = ({ t, children }) => <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">{t}{children}</label>;
@@ -538,7 +538,7 @@ function Account() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
           <Link to="/mouse-avatar" onClick={closeModal} title="Customize my mouse" className="shrink-0 hover:scale-105 transition-transform">
             <MouseAvatar user={profile} size="w-16 h-16 sm:w-20 sm:h-20" />
@@ -554,30 +554,32 @@ function Account() {
             )}
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-2xl sm:text-3xl font-extrabold">{formatScore(profile.score)} <span className="text-base">PTS</span></div>
-          <div className="font-mono text-xs font-bold text-mute">Rank #{rank} of {users.length}</div>
-          <div className="font-mono text-[11px] font-bold text-mute mt-0.5">{wallet2048.toLocaleString('en-US')} Coins</div>
-        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <Link
-          to="/mouse-avatar"
-          onClick={closeModal}
-          className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-3 !py-2 text-xs inline-flex items-center justify-center gap-2"
-        >
-          <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-          <span>Customize mouse</span>
-        </Link>
-        <Link
-          to="/reflection?tab=diary"
-          onClick={closeModal}
-          className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-3 !py-2 text-xs inline-flex items-center justify-center gap-2"
-        >
-          <img src={CUSTOM_STICKERS.secScroll} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-          <span>Personal Self-Reflection</span>
-        </Link>
+      <div className="border-[3px] border-ink rounded-xl bg-paper px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-2xl sm:text-3xl font-extrabold leading-none">{formatScore(profile.score)} <span className="text-sm">PTS</span></div>
+          <div className="font-mono text-xs font-bold text-mute mt-1">Rank #{rank} of {users.length}</div>
+          <div className="font-mono text-[11px] font-bold text-mute mt-0.5">{wallet2048.toLocaleString('en-US')} Coins</div>
+        </div>
+        <div className="flex flex-col items-end justify-center gap-1.5 shrink-0">
+          <Link
+            to="/mouse-avatar"
+            onClick={closeModal}
+            className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-2.5 !py-1.5 text-[11px] inline-flex items-center justify-end gap-1.5"
+          >
+            <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <span>Customize mouse</span>
+          </Link>
+          <Link
+            to="/reflection?tab=diary"
+            onClick={closeModal}
+            className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-2.5 !py-1.5 text-[11px] inline-flex items-center justify-end gap-1.5"
+          >
+            <img src={V2_STICKERS.mouseHeart} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <span>Diary</span>
+          </Link>
+        </div>
       </div>
       {myReflectionTeam && (
         <div className="border-[3px] border-ink rounded-xl overflow-hidden">

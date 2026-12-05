@@ -274,7 +274,9 @@ export default function CrocodilePage() {
             <section className="border-[3px] border-ink rounded-2xl bg-[#00E676] shadow-b6 p-4 sm:p-5 flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <img src={HUB_STICKERS.crocodileBanner} alt="Crocodile" draggable={false} className="h-9 sm:h-11 w-auto object-contain" />
+                  <span className="border-2 border-ink bg-[#FFE600] text-ink px-2.5 py-0.5 rounded font-mono text-[11px] font-extrabold uppercase whitespace-nowrap">
+                    Party Charades
+                  </span>
                   <span className="border-2 border-ink bg-white text-ink px-2.5 py-0.5 rounded font-mono text-[11px] font-extrabold uppercase whitespace-nowrap">
                     No Timer · Team Rotation
                   </span>
@@ -288,20 +290,12 @@ export default function CrocodilePage() {
                 </p>
               </div>
               <div className="shrink-0 flex flex-col items-center">
-                <div className="flex items-end -space-x-3">
-                  <img
-                    src={kawaiiDragon}
-                    alt="Dragon Mouse"
-                    draggable={false}
-                    className="w-16 h-16 sm:w-22 sm:h-22 object-contain mascot-breathe drop-shadow-[0_3px_0_rgba(17,17,17,0.22)]"
-                  />
-                  <img
-                    src={HUB_STICKERS.crocodileMascot}
-                    alt="Crocodile"
-                    draggable={false}
-                    className="w-16 h-16 sm:w-22 sm:h-22 object-contain drop-shadow-[0_3px_0_rgba(17,17,17,0.22)]"
-                  />
-                </div>
+                <img
+                  src={kawaiiDragon}
+                  alt="Dragon Mouse"
+                  draggable={false}
+                  className="w-20 h-20 sm:w-24 sm:h-24 object-contain mascot-breathe drop-shadow-[0_3px_0_rgba(17,17,17,0.22)]"
+                />
               </div>
             </section>
 
@@ -844,7 +838,7 @@ export default function CrocodilePage() {
                 )}
               </div>
               <div className="flex flex-col items-center shrink-0">
-                <img src={HUB_STICKERS.crocodileMascot} alt="Crocodile" className="w-20 h-20 object-contain" draggable={false} />
+                <img src={kawaiiDragon} alt="Dragon Mouse" className="w-20 h-20 object-contain" draggable={false} />
                 <div className="bg-[#FFE600] border-[3px] border-ink rounded-xl px-3 py-1 shadow-b2 text-center -mt-2">
                   <div className="font-mono text-[10px] font-extrabold uppercase">Played</div>
                   <div className="text-2xl font-extrabold tabular-nums leading-none">{history.length}</div>

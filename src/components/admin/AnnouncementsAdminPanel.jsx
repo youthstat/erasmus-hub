@@ -5,6 +5,7 @@ import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
 import NotificationTemplateCard from '../notifications/NotificationTemplateCard.jsx';
 import {
   NOTIFICATION_TYPES,
+  NOTIFICATION_ROUTE_OPTIONS,
   OPTIONAL_NOTIFICATION_FIELDS,
   cleanTemplateFields,
   formatAnnouncementText,
@@ -54,6 +55,8 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
   const [deliveryMode, setDeliveryMode] = useState('now'); // 'now' | 'scheduled'
   const [scheduleDate, setScheduleDate] = useState(() => getKyivParts().dateKey);
   const [scheduleTime, setScheduleTime] = useState('18:00');
+  const [targetRoute, setTargetRoute] = useState('');
+  const [urgent, setUrgent] = useState(false);
 
   const [templateName, setTemplateName] = useState('');
   const [saveTplOpen, setSaveTplOpen] = useState(false);
@@ -139,6 +142,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
     setTitle(tpl.title || 'Notice');
     setFields({ ...EMPTY_FIELDS(), ...(tpl.fields || {}) });
     setExtraFieldIds(Array.isArray(tpl.extraFieldIds) ? tpl.extraFieldIds : []);
+    setTargetRoute(tpl.targetRoute || '');
     setFlash(`Loaded template "${tpl.name}".`);
     setTimeout(() => setFlash(''), 2500);
   };
@@ -152,6 +156,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
         title,
         fields,
         extraFieldIds,
+        targetRoute,
       });
       setTemplateName('');
       setSaveTplOpen(false);
@@ -165,15 +170,19 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
   const previewItem = useMemo(() => {
     const clean = cleanTemplateFields(fields);
     const { headline, body } = formatAnnouncementText({ title, fields: clean });
+    const routeOpt = NOTIFICATION_ROUTE_OPTIONS.find((r) => r.value && r.value === targetRoute) || null;
     return {
       templateType,
       stickerKey: typeDef.stickerKey,
+      type: urgent ? 'urgent' : typeDef.bannerType,
+      urgent,
       rawTitle: title,
       title: headline,
       fields: clean,
       message: body,
+      ...(routeOpt ? { targetRoute: routeOpt.value, targetRouteLabel: routeOpt.label } : {}),
     };
-  }, [templateType, typeDef, title, fields]);
+  }, [templateType, typeDef, title, fields, targetRoute, urgent]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -195,9 +204,11 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
         targetType,
         targetGroupName: targetType === 'group' ? (activeGroup?.label || '') : '',
         targetUserIds,
+        targetRoute,
         deliveryMode,
         scheduleDate,
         scheduleTime,
+        urgent,
         authorName: 'Organizers',
       });
 
@@ -205,6 +216,8 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
         ...EMPTY_FIELDS(),
         eventDate: prev.eventDate,
       }));
+      setTargetRoute('');
+      setUrgent(false);
       setFlash(
         res.status === 'scheduled'
           ? `Scheduled for ${scheduleDate} at ${scheduleTime} (Europe/Kyiv)!`
@@ -255,23 +268,23 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
       )}
 
       {/* Main Composer */}
-      <form onSubmit={handleSubmit} className="box p-4 sm:p-5 bg-white flex flex-col gap-4">
-        <div className="flex items-center gap-3 border-b-2 border-ink pb-3">
-          <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-8 h-8 object-contain shrink-0" draggable={false} />
+      <form onSubmit={handleSubmit} className="box p-3 sm:p-4 bg-white flex flex-col gap-3">
+        <div className="flex items-center gap-2.5 border-b-2 border-ink pb-2">
+          <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
           <div className="min-w-0">
-            <h3 className="font-extrabold uppercase text-sm sm:text-base leading-tight">
+            <h3 className="font-extrabold uppercase text-xs sm:text-sm leading-tight">
               Universal Notification Composer
             </h3>
-            <p className="font-mono text-[11px] text-mute">
-              Pick a type, fill needed details (empty fields stay hidden), preview &amp; send now or schedule.
+            <p className="font-mono text-[10px] text-mute">
+              Pick a type, fill needed details (empty fields stay hidden), preview &amp; send or schedule.
             </p>
           </div>
         </div>
 
         {/* 1. Notification Type Picker */}
-        <div className="flex flex-col gap-1.5">
-          <span className="font-mono text-xs font-extrabold uppercase">1. Notification Type *</span>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <div className="flex flex-col gap-1">
+          <span className="font-mono text-[10px] font-extrabold uppercase">1. Notification Type *</span>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
             {NOTIFICATION_TYPES.map((t) => {
               const selected = templateType === t.id;
               return (
@@ -279,12 +292,12 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   key={t.id}
                   type="button"
                   onClick={() => selectType(t.id)}
-                  className={`border-2 border-ink rounded-xl p-2 flex flex-col items-center justify-center gap-1 text-center cursor-pointer transition ${
-                    selected ? 'bg-sun shadow-b4 -translate-y-0.5' : 'bg-paper hover:bg-white'
+                  className={`border-2 border-ink rounded-lg p-1.5 flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer transition ${
+                    selected ? 'bg-sun shadow-b2 -translate-y-0.5' : 'bg-paper hover:bg-white'
                   }`}
                 >
-                  <img src={CUSTOM_STICKERS[t.stickerKey]} alt="" className="w-8 h-8 object-contain" draggable={false} />
-                  <span className="font-mono text-[10px] font-extrabold uppercase leading-tight">{t.label}</span>
+                  <img src={CUSTOM_STICKERS[t.stickerKey]} alt="" className="w-6 h-6 object-contain" draggable={false} />
+                  <span className="font-mono text-[9px] font-extrabold uppercase leading-tight">{t.label}</span>
                 </button>
               );
             })}
@@ -292,44 +305,44 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
         </div>
 
         {/* 2. Editable Headline + Date / Time */}
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          <label className="sm:col-span-6 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <label className="sm:col-span-6 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Headline *
             <input
-              className="input !py-2 text-sm"
+              className="input !py-1 !px-2.5 text-xs"
               required
               maxLength={100}
               value={title}
               onChange={(e) => { setTitle(e.target.value); setErr(''); }}
             />
           </label>
-          <label className="sm:col-span-3 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+          <label className="sm:col-span-3 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Event Date *
             <input
               type="date"
-              className="input !py-2 text-sm"
+              className="input !py-1 !px-2.5 text-xs"
               value={fields.eventDate}
               onChange={(e) => setField('eventDate', e.target.value)}
             />
           </label>
-          <label className="sm:col-span-3 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+          <label className="sm:col-span-3 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Event Time *
             <input
               type="time"
-              className="input !py-2 text-sm"
+              className="input !py-1 !px-2.5 text-xs"
               value={fields.eventTime}
               onChange={(e) => setField('eventTime', e.target.value)}
             />
           </label>
         </div>
-        <p className="font-mono text-[11px] text-mute -mt-2">
+        <p className="font-mono text-[10px] text-mute -mt-2">
           At least one of Date or Time is required.
         </p>
 
         {/* 3. Dynamic Type Fields + Optional Addable Fields */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {activeFieldSet.has('activity') && (
-            <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+            <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
               <span className="flex items-center justify-between">
                 <span>{typeDef.activityLabel || 'Activity / Theme'}</span>
                 {!typeDef.defaultFields.includes('activity') && (
@@ -337,7 +350,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                 )}
               </span>
               <input
-                className="input !py-2 text-sm"
+                className="input !py-1 !px-2.5 text-xs"
                 maxLength={120}
                 placeholder="e.g. City Quest / Folk Night"
                 value={fields.activity}
@@ -347,7 +360,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
           )}
 
           {activeFieldSet.has('place') && (
-            <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+            <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
               <span className="flex items-center justify-between">
                 <span>Place</span>
                 {!typeDef.defaultFields.includes('place') && (
@@ -355,7 +368,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                 )}
               </span>
               <input
-                className="input !py-2 text-sm"
+                className="input !py-1 !px-2.5 text-xs"
                 maxLength={100}
                 placeholder="e.g. Main Hall"
                 value={fields.place}
@@ -365,7 +378,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
           )}
 
           {activeFieldSet.has('bring') && (
-            <label className="sm:col-span-2 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+            <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
               <span className="flex items-center justify-between">
                 <span>What to bring (optional)</span>
                 {!typeDef.defaultFields.includes('bring') && (
@@ -373,7 +386,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                 )}
               </span>
               <input
-                className="input !py-2 text-sm"
+                className="input !py-1 !px-2.5 text-xs"
                 maxLength={160}
                 placeholder="e.g. comfy shoes, charged phone"
                 value={fields.bring}
@@ -383,7 +396,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
           )}
 
           {activeFieldSet.has('changeBefore') && (
-            <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+            <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
               <span className="flex items-center justify-between">
                 <span>Was (before change)</span>
                 {!typeDef.defaultFields.includes('changeBefore') && (
@@ -391,7 +404,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                 )}
               </span>
               <input
-                className="input !py-2 text-sm"
+                className="input !py-1 !px-2.5 text-xs"
                 maxLength={160}
                 placeholder="e.g. Room 101 at 16:00"
                 value={fields.changeBefore}
@@ -401,7 +414,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
           )}
 
           {activeFieldSet.has('changeAfter') && (
-            <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+            <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
               <span className="flex items-center justify-between">
                 <span>Now (new plan)</span>
                 {!typeDef.defaultFields.includes('changeAfter') && (
@@ -409,7 +422,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                 )}
               </span>
               <input
-                className="input !py-2 text-sm"
+                className="input !py-1 !px-2.5 text-xs"
                 maxLength={160}
                 placeholder="e.g. Garden patio at 16:30"
                 value={fields.changeAfter}
@@ -419,7 +432,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
           )}
 
           {activeFieldSet.has('extraText') && (
-            <label className="sm:col-span-2 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+            <label className="sm:col-span-2 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
               <span className="flex items-center justify-between">
                 <span>Description / Additional text</span>
                 {!typeDef.defaultFields.includes('extraText') && (
@@ -429,7 +442,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
               <textarea
                 rows={2}
                 maxLength={800}
-                className="input !py-2 text-sm font-sans resize-y"
+                className="input !py-1.5 !px-2.5 text-xs font-sans resize-y"
                 placeholder="Optional extra details…"
                 value={fields.extraText}
                 onChange={(e) => setField('extraText', e.target.value)}
@@ -440,14 +453,14 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
 
         {/* Add any optional field chips */}
         {unusedOptionalFields.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[11px] font-bold uppercase text-mute mr-1">+ Add field:</span>
+          <div className="flex flex-wrap items-center gap-1">
+            <span className="font-mono text-[10px] font-bold uppercase text-mute mr-1">+ Add field:</span>
             {unusedOptionalFields.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => addOptionalField(f.id)}
-                className="tag bg-paper hover:bg-sun text-ink cursor-pointer"
+                className="tag !text-[10px] bg-paper hover:bg-sun text-ink cursor-pointer"
               >
                 + {f.label}
               </button>
@@ -456,11 +469,11 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
         )}
 
         {/* 4. Recipients & Schedule */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t-2 border-ink/15">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t-2 border-ink/15">
           {/* Recipients */}
-          <div className="flex flex-col gap-2">
-            <span className="font-mono text-xs font-extrabold uppercase">2. Recipients</span>
-            <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-col gap-1.5">
+            <span className="font-mono text-[10px] font-extrabold uppercase">2. Recipients</span>
+            <div className="flex flex-wrap gap-1">
               {[
                 ['all', 'All participants'],
                 ['group', 'Group / Team'],
@@ -470,7 +483,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   key={id}
                   type="button"
                   onClick={() => setTargetType(id)}
-                  className={`border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
+                  className={`border-2 border-ink rounded-lg px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
                     targetType === id ? 'bg-neon text-ink shadow-b2' : 'bg-white text-ink'
                   }`}
                 >
@@ -482,7 +495,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
             {targetType === 'group' && (
               recipientGroups.length > 0 ? (
                 <select
-                  className="input !py-2 text-xs font-mono"
+                  className="input !py-1 !px-2.5 text-xs font-mono"
                   value={activeGroup?.key || ''}
                   onChange={(e) => setSelectedGroupKey(e.target.value)}
                 >
@@ -491,27 +504,27 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   ))}
                 </select>
               ) : (
-                <p className="font-mono text-xs text-mute">No groups or teams found yet.</p>
+                <p className="font-mono text-[11px] text-mute">No groups or teams found yet.</p>
               )
             )}
 
             {targetType === 'users' && (
-              <div className="border-2 border-ink rounded-xl bg-paper p-2 flex flex-col gap-2">
+              <div className="border-2 border-ink rounded-xl bg-paper p-2 flex flex-col gap-1.5">
                 <input
-                  className="input !py-1.5 text-xs"
+                  className="input !py-1 !px-2.5 text-xs"
                   placeholder="Search participant…"
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                 />
-                <div className="max-h-36 overflow-y-auto divide-y divide-ink/10 bg-white rounded-lg border border-ink/20">
+                <div className="max-h-32 overflow-y-auto divide-y divide-ink/10 bg-white rounded-lg border border-ink/20">
                   {filteredUsers.map((u) => {
                     const checked = selectedUserIds.includes(u.id);
                     return (
-                      <label key={u.id} className="px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-sun/25">
+                      <label key={u.id} className="px-2 py-1 flex items-center justify-between gap-2 text-xs cursor-pointer hover:bg-sun/25">
                         <span className="truncate font-bold">{u.name} {u.country ? `(${u.country})` : ''}</span>
                         <input
                           type="checkbox"
-                          className="w-4 h-4 accent-ink"
+                          className="w-3.5 h-3.5 accent-ink"
                           checked={checked}
                           onChange={() => toggleUserTarget(u.id)}
                         />
@@ -524,9 +537,9 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
           </div>
 
           {/* Delivery timing */}
-          <div className="flex flex-col gap-2">
-            <span className="font-mono text-xs font-extrabold uppercase">3. Delivery Time (Europe/Kyiv)</span>
-            <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-col gap-1.5">
+            <span className="font-mono text-[10px] font-extrabold uppercase">3. Delivery Time (Europe/Kyiv)</span>
+            <div className="flex flex-wrap gap-1">
               {[
                 ['now', 'Send right now'],
                 ['scheduled', 'Schedule date & time'],
@@ -535,7 +548,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   key={id}
                   type="button"
                   onClick={() => setDeliveryMode(id)}
-                  className={`border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
+                  className={`border-2 border-ink rounded-lg px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
                     deliveryMode === id ? 'bg-sun text-ink shadow-b2' : 'bg-white text-ink'
                   }`}
                 >
@@ -547,13 +560,13 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="date"
-                  className="input !py-2 text-xs"
+                  className="input !py-1 !px-2 text-xs"
                   value={scheduleDate}
                   onChange={(e) => setScheduleDate(e.target.value)}
                 />
                 <input
                   type="time"
-                  className="input !py-2 text-xs"
+                  className="input !py-1 !px-2 text-xs"
                   value={scheduleTime}
                   onChange={(e) => setScheduleTime(e.target.value)}
                 />
@@ -562,35 +575,72 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
           </div>
         </div>
 
+        {/* Optional Page Navigation Link */}
+        <div className="flex flex-col gap-1 pt-2 border-t-2 border-ink/15">
+          <label className="font-mono text-[10px] font-extrabold uppercase flex flex-col gap-0.5">
+            <span>4. Link to Page / Section (Optional)</span>
+            <select
+              className="input !py-1 !px-2.5 text-xs font-mono"
+              value={targetRoute}
+              onChange={(e) => setTargetRoute(e.target.value)}
+            >
+              {NOTIFICATION_ROUTE_OPTIONS.map((opt) => (
+                <option key={opt.value || 'none'} value={opt.value}>{opt.label}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {/* Urgent Pop-up Toggle */}
+        <label className={`border-2 border-ink rounded-xl px-3 py-2 flex items-center gap-2.5 cursor-pointer transition ${
+          urgent ? 'bg-hot text-white' : 'bg-paper text-ink'
+        }`}>
+          <input
+            type="checkbox"
+            className="w-4 h-4 accent-ink shrink-0"
+            checked={urgent}
+            onChange={(e) => setUrgent(e.target.checked)}
+          />
+          <div className="min-w-0">
+            <div className="font-mono text-[10px] font-extrabold uppercase">
+              Urgent pop-up on screen
+            </div>
+            <div className={`font-mono text-[9px] ${urgent ? 'text-white/90' : 'text-mute'}`}>
+              Only check for truly urgent alerts. Normal notifications stay quietly under the bell until participants open them.
+            </div>
+          </div>
+        </label>
+
         {/* 5. Live Preview */}
-        <div className="border-[3px] border-ink rounded-2xl bg-[#FFF7C2] p-3.5 flex flex-col gap-2">
-          <div className="font-mono text-[10px] font-extrabold uppercase text-ink/70">
-            Live Participant Preview
+        <div className={`border-[2.5px] border-ink rounded-xl p-2.5 flex flex-col gap-1.5 ${urgent ? 'bg-hot/15' : 'bg-[#FFF7C2]'}`}>
+          <div className="font-mono text-[9px] font-extrabold uppercase text-ink/70 flex items-center justify-between gap-2">
+            <span>Live Participant Preview</span>
+            {urgent && <span className="tag bg-hot text-white !text-[8px] !py-0">URGENT POP-UP</span>}
           </div>
           <NotificationTemplateCard item={previewItem} compact />
         </div>
 
         {err && <p className="font-mono text-xs font-bold text-hot">{err}</p>}
         {flash && (
-          <div className="border-2 border-ink rounded-xl bg-neon px-3.5 py-2 font-mono text-xs font-bold text-ink">
+          <div className="border-2 border-ink rounded-xl bg-neon px-3 py-1.5 font-mono text-xs font-bold text-ink">
             {flash}
           </div>
         )}
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           {saveTplOpen ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <input
-                className="input !py-1.5 text-xs w-44"
+                className="input !py-1 !px-2.5 text-xs w-40"
                 placeholder="Template name…"
                 value={templateName}
                 onChange={(e) => setTemplateName(e.target.value)}
               />
-              <button type="button" onClick={handleSaveTemplate} className="btn bg-neon text-ink !px-3 !py-1.5 text-xs">
+              <button type="button" onClick={handleSaveTemplate} className="btn bg-neon text-ink !px-2.5 !py-1 text-[11px]">
                 Save
               </button>
-              <button type="button" onClick={() => setSaveTplOpen(false)} className="font-mono text-xs underline cursor-pointer">
+              <button type="button" onClick={() => setSaveTplOpen(false)} className="font-mono text-[11px] underline cursor-pointer">
                 Cancel
               </button>
             </div>
@@ -598,13 +648,13 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
             <button
               type="button"
               onClick={() => setSaveTplOpen(true)}
-              className="btn bg-white text-ink text-xs"
+              className="btn bg-white text-ink !px-2.5 !py-1 text-[11px]"
             >
               Save as template
             </button>
           )}
 
-          <button type="submit" disabled={busy} className="btn bg-sun text-ink text-xs sm:text-sm disabled:opacity-50">
+          <button type="submit" disabled={busy} className="btn bg-sun text-ink !px-3.5 !py-1.5 text-xs disabled:opacity-50">
             {busy ? 'Sending…' : deliveryMode === 'scheduled' ? 'Schedule notification →' : 'Send notification →'}
           </button>
         </div>

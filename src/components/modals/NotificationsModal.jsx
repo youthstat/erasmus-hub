@@ -4,6 +4,7 @@ import ModalShell from './ModalShell.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
 import { MOUSE_STICKERS } from '../../assets/mouse_stickers/index.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 import { WheelGearIcon } from '../ui/WheelIcons.jsx';
 import NotificationTemplateCard from '../notifications/NotificationTemplateCard.jsx';
 
@@ -73,7 +74,7 @@ export default function NotificationsModal() {
       {/* Compact top actions */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b-2 border-ink">
         <div className="flex items-center gap-1.5">
-          <img src={CUSTOM_STICKERS.notifStartingSoon} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+          <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
           <span className="font-mono text-[11px] font-extrabold uppercase text-ink">
             Alerts ({totalCount})
           </span>
@@ -137,7 +138,7 @@ export default function NotificationsModal() {
             tab === 'secret' ? 'bg-neon text-ink shadow-b2' : 'bg-white text-ink hover:bg-paper'
           }`}
         >
-          <img src={MOUSE_STICKERS.mouseLoveNote} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+          <img src={V2_STICKERS.mouseLovechat} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
           <span className="truncate">Secret ({secretCount})</span>
         </button>
         <button
@@ -147,37 +148,28 @@ export default function NotificationsModal() {
             tab === 'organizers' ? 'bg-sun text-ink shadow-b2' : 'bg-white text-ink hover:bg-paper'
           }`}
         >
-          <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+          <img src={V2_STICKERS.mouseMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
           <span className="truncate">Organizers ({orgCount})</span>
         </button>
       </div>
 
       {/* Personalized Daily Voting Winner Celebration */}
       {showOrg && myWins.length > 0 && (
-        <div className="border-2 border-ink rounded-xl bg-gradient-to-br from-[#FFE200] via-[#FFF8D2] to-[#C8FF4D] p-2.5 shadow-b2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <img src={CUSTOM_STICKERS.dailyWinner} alt="" className="w-9 h-9 object-contain shrink-0" draggable={false} />
-            <div className="min-w-0">
-              <div className="font-extrabold uppercase text-xs text-ink">
-                Daily Voting Winner!
-              </div>
-              <p className="text-[11px] font-medium text-ink/90 truncate">
-                {myWins.slice(0, 2).map((w) => {
-                  const wonCats = (w.categories || [])
-                    .filter((c) => (c.winners || []).some((u) => u.userId === profile.id))
-                    .map((c) => c.categoryTitle);
-                  return `${w.day}: ${wonCats.join(', ')}`;
-                }).join(' · ')}
-              </p>
+        <div className="border-2 border-ink rounded-xl bg-gradient-to-br from-[#FFE200] via-[#FFF8D2] to-[#C8FF4D] p-2.5 shadow-b2 flex items-center gap-2">
+          <img src={CUSTOM_STICKERS.dailyWinner} alt="" className="w-8 h-8 object-contain shrink-0" draggable={false} />
+          <div className="min-w-0 flex-1">
+            <div className="font-extrabold uppercase text-xs text-ink">
+              Our Winners!
             </div>
+            <p className="text-[11px] font-medium text-ink/90 truncate">
+              {myWins.slice(0, 2).map((w) => {
+                const wonCats = (w.categories || [])
+                  .filter((c) => (c.winners || []).some((u) => u.userId === profile.id))
+                  .map((c) => c.categoryTitle);
+                return `${w.day}: ${wonCats.join(', ')}`;
+              }).join(' · ')}
+            </p>
           </div>
-          <button
-            type="button"
-            onClick={() => { closeModal(); navigate('/daily-voting'); }}
-            className="btn bg-ink text-sun !px-2.5 !py-1 text-[10px] shrink-0"
-          >
-            View →
-          </button>
         </div>
       )}
 
@@ -315,10 +307,10 @@ export default function NotificationsModal() {
                       <NotificationTemplateCard
                         item={a}
                         compact
-                        onOpenResults={a.kind === 'daily_voting_results' ? () => {
+                        onOpenRoute={(route) => {
                           closeModal();
-                          navigate('/daily-voting');
-                        } : null}
+                          navigate(route);
+                        }}
                       />
                     </div>
                   </div>

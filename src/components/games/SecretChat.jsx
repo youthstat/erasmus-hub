@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import {
   subscribeAsked, subscribeReceived, subscribeAskedToday,
@@ -6,44 +6,139 @@ import {
   askQuestion, answerQuestion, sendWardMessage, replyToWardMessage,
 } from '../../firebase/chat.js';
 import { SF_DAILY_QUESTIONS, SF_WARD_DAILY_MESSAGES, SF_QUESTION_MAX, SF_ANSWER_MAX } from '../../config/settings.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 import { Card, List } from './RulesBits.jsx';
 
-const Bubble = ({ side = 'left', who, children, cls = 'bg-white', dim }) => (
+const Bubble = ({ side = 'left', who, children, dim }) => (
   <div className={`flex flex-col ${side === 'right' ? 'items-end' : 'items-start'}`}>
-    <span className="font-mono text-[10px] font-bold uppercase text-mute mb-0.5 px-1">{who}</span>
-    <div className={`max-w-[88%] border-[3px] border-ink rounded-2xl ${side === 'right' ? 'rounded-br-sm' : 'rounded-bl-sm'} px-3 py-2 text-sm font-medium break-words shadow-b2 ${cls} ${dim ? 'opacity-60 italic' : ''}`}>{children}</div>
+    <span className="font-mono text-[10px] font-bold uppercase text-mute mb-0.5 px-1.5">{who}</span>
+    <div
+      className={`max-w-[85%] border-[2.5px] border-ink rounded-2xl ${
+        side === 'right'
+          ? 'rounded-br-sm bg-[#FFE875] text-ink'
+          : 'rounded-bl-sm bg-white text-ink'
+      } px-3.5 py-2 text-xs sm:text-sm font-medium break-words shadow-b2 ${dim ? 'opacity-65 italic' : ''}`}
+    >
+      {children}
+    </div>
   </div>
 );
 
-const ChatShell = ({ icon, title, sub, badge, cls, children }) => (
-  <section className="box shadow-b8 overflow-hidden flex flex-col">
-    <div className={`${cls} border-b-[3px] border-ink px-4 py-3 flex items-center gap-3`}>
-      <span className="text-3xl" aria-hidden="true">{icon}</span>
-      <div className="min-w-0 flex-1"><div className="font-extrabold uppercase leading-tight break-words">{title}</div><div className="font-mono text-[11px]">{sub}</div></div>
-      {badge}
-    </div>
-    {children}
-  </section>
-);
-
-function ReplyBox({ placeholder, btnLabel, btnCls, onSend }) {
+function ReplyBox({ placeholder, btnLabel, onSend }) {
   const { setError } = useApp();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const send = async (e) => {
-    e.preventDefault(); setBusy(true);
-    try { await onSend(text); } catch (err) { setError(err.message); }
+    e.preventDefault();
+    if (!text.trim()) return;
+    setBusy(true);
+    try {
+      await onSend(text);
+      setText('');
+    } catch (err) {
+      setError(err.message);
+    }
     setBusy(false);
   };
   return (
-    <form onSubmit={send} className="flex flex-col gap-2 items-end w-full">
-      <textarea className="input !shadow-none w-full" rows={2} maxLength={SF_ANSWER_MAX} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} />
-      <button className={`btn ${btnCls} disabled:opacity-50`} disabled={busy || !text.trim()}>{btnLabel}</button>
+    <form onSubmit={send} className="flex items-end gap-2 w-full pl-1">
+      <input
+        type="text"
+        className="input !shadow-none flex-1 !py-1.5 !px-3 text-xs sm:text-sm bg-white"
+        maxLength={SF_ANSWER_MAX}
+        value={text}
+        placeholder={placeholder}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <button
+        type="submit"
+        className="btn bg-[#FFE875] hover:bg-[#FFD94A] text-ink !px-3 !py-1.5 text-xs shrink-0 disabled:opacity-50"
+        disabled={busy || !text.trim()}
+      >
+        {btnLabel}
+      </button>
     </form>
   );
 }
 
-/* I am the secret friend: I ask questions to the person I give a gift to (3 a day), and I can also reply if they message me first */
+function SecretDmWindow({
+  title,
+  sub,
+  leftCount,
+  limit,
+  unreadBadge,
+  messageCount,
+  placeholder,
+  sendLabel,
+  composerValue,
+  onComposerChange,
+  composerBusy,
+  composerDisabled,
+  composerErr,
+  onComposerSubmit,
+  children,
+}) {
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messageCount]);
+
+  return (
+    <section className="box shadow-b8 overflow-hidden flex flex-col bg-[#fbf8f1]">
+      <div className="bg-[#FFF6D6] border-b-[3px] border-ink px-3.5 sm:px-4 py-2.5 flex items-center gap-3">
+        <img src={V2_STICKERS.mouseLovechat} alt="" className="w-9 h-9 object-contain shrink-0" draggable={false} />
+        <div className="min-w-0 flex-1">
+          <div className="font-extrabold uppercase leading-tight break-words text-sm sm:text-base">{title}</div>
+          <div className="font-mono text-[10px] sm:text-[11px] text-[#4b4731]">{sub}</div>
+        </div>
+        <div className="flex flex-wrap gap-1 justify-end shrink-0">
+          {unreadBadge > 0 && <span className="tag bg-hot text-white">{unreadBadge} new</span>}
+          <span className="tag bg-white text-ink">{leftCount} / {limit} today</span>
+        </div>
+      </div>
+
+      <div
+        ref={scrollRef}
+        className="bg-[#fbf8f1] px-3.5 py-4 flex flex-col gap-3 min-h-[280px] sm:min-h-[340px] max-h-[54vh] overflow-y-auto"
+      >
+        {children}
+      </div>
+
+      <form onSubmit={onComposerSubmit} className="border-t-[3px] border-ink bg-white p-3 flex flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            className="input !shadow-none flex-1 !py-2 !px-3.5 text-xs sm:text-sm rounded-full bg-[#fbf8f1]"
+            maxLength={SF_QUESTION_MAX}
+            disabled={composerDisabled}
+            value={composerValue}
+            placeholder={leftCount ? placeholder : `Daily limit reached (${limit}/day) — come back tomorrow`}
+            onChange={(e) => onComposerChange(e.target.value)}
+          />
+          <button
+            type="submit"
+            aria-label={sendLabel}
+            disabled={composerBusy || !leftCount || composerValue.trim().length < 3}
+            className="btn bg-[#FFE875] hover:bg-[#FFD94A] text-ink !px-3.5 !py-2 rounded-full inline-flex items-center gap-1.5 text-xs shrink-0 disabled:opacity-50"
+          >
+            <img src={V2_STICKERS.uiPlane} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <span>Send</span>
+          </button>
+        </div>
+        {composerErr && <p className="font-mono text-xs font-bold text-hot px-1">{composerErr}</p>}
+        <div className="flex items-center justify-between px-1 font-mono text-[10px] text-mute">
+          <span>Anonymous Secret Friend DM</span>
+          <span>{composerValue.length} / {SF_QUESTION_MAX}</span>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+/* I am the secret friend: I message the person I give a gift to (5 a day), and reply if they message me */
 export function ChatToWard({ me, wardName }) {
   const { profile, setError } = useApp();
   const [asked, setAsked] = useState([]);
@@ -69,50 +164,65 @@ export function ChatToWard({ me, wardName }) {
   ].sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
 
   const left = Math.max(0, SF_DAILY_QUESTIONS - today);
+  const open = wardMsgs.filter((m) => !m.answer).length;
+
   const send = async (e) => {
-    e.preventDefault(); setBusy(true); setMsg('');
-    try { await askQuestion(profile.id, me.targetId, text); setText(''); } catch (err) { setMsg(err.message); }
+    e.preventDefault();
+    setBusy(true);
+    setMsg('');
+    try {
+      await askQuestion(profile.id, me.targetId, text);
+      setText('');
+    } catch (err) {
+      setMsg(err.message);
+    }
     setBusy(false);
   };
 
   return (
-    <ChatShell icon="🎁" cls="bg-neon" title={`Chat with ${wardName}`} sub="You give them a gift — they do not know it is you"
-      badge={<span className="tag bg-white shrink-0">{left} of {SF_DAILY_QUESTIONS} left today</span>}>
-      <div className="bg-paper p-4 flex flex-col gap-3 min-h-[14rem] max-h-[26rem] overflow-y-auto">
-        {chat.length === 0 && <p className="m-auto text-center font-medium text-sm max-w-xs">No messages yet. Ask {wardName} something that helps you choose a good surprise — for example “What is your favourite snack?”</p>}
-        {chat.map((item) => (
-          item._kind === 'asked' ? (
-            <div key={`a-${item.id}`} className="flex flex-col gap-2">
-              <Bubble side="right" who="You (secret friend)" cls="bg-neon">{item.text}</Bubble>
-              {item.answer
-                ? <Bubble who={wardName} cls="bg-white">{item.answer}</Bubble>
-                : <Bubble who={wardName} dim cls="bg-white">No answer yet — {wardName} does not have to answer.</Bubble>}
-            </div>
-          ) : (
-            <div key={`w-${item.id}`} className="flex flex-col gap-2">
-              <Bubble who={wardName} cls="bg-white">{item.text}</Bubble>
-              {item.answer
-                ? <Bubble side="right" who="You (secret friend)" cls="bg-neon">{item.answer}</Bubble>
-                : <ReplyBox placeholder={`Reply anonymously to ${wardName}…`} btnLabel="Reply" btnCls="bg-neon"
-                    onSend={(t) => replyToWardMessage(profile.id, me.targetId, item.id, t)} />}
-            </div>
-          )
-        ))}
-      </div>
-      <form onSubmit={send} className="border-t-[3px] border-ink bg-white p-3 flex flex-col gap-2">
-        <textarea className="input !shadow-none" rows={2} maxLength={SF_QUESTION_MAX} disabled={busy || !left} value={text}
-          placeholder={left ? `Your question to ${wardName}…` : 'No questions left today — come back tomorrow'} onChange={(e) => { setText(e.target.value); setMsg(''); }} />
-        {msg && <p className="font-mono text-xs font-bold text-hot">{msg}</p>}
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] text-mute">{text.length} / {SF_QUESTION_MAX}</span>
-          <button className="btn bg-neon disabled:opacity-50" disabled={busy || !left || text.trim().length < 3}>Send question</button>
-        </div>
-      </form>
-    </ChatShell>
+    <SecretDmWindow
+      title={`Chat with ${wardName}`}
+      sub="You give them a gift — they do not know it is you"
+      leftCount={left}
+      limit={SF_DAILY_QUESTIONS}
+      unreadBadge={open}
+      messageCount={chat.length}
+      placeholder={`Message ${wardName}…`}
+      sendLabel="Send message"
+      composerValue={text}
+      onComposerChange={(v) => { setText(v); setMsg(''); }}
+      composerBusy={busy}
+      composerDisabled={busy || !left}
+      composerErr={msg}
+      onComposerSubmit={send}
+    >
+      {chat.length === 0 && (
+        <p className="m-auto text-center font-medium text-xs sm:text-sm text-mute max-w-xs">
+          No messages yet. Message {wardName} to learn what snack, drink, or little surprise would brighten their day!
+        </p>
+      )}
+      {chat.map((item) => (
+        item._kind === 'asked' ? (
+          <div key={`a-${item.id}`} className="flex flex-col gap-1.5">
+            <Bubble side="right" who="You (secret friend)">{item.text}</Bubble>
+            {item.answer
+              ? <Bubble who={wardName}>{item.answer}</Bubble>
+              : <Bubble who={wardName} dim>No reply yet — {wardName} can answer anytime.</Bubble>}
+          </div>
+        ) : (
+          <div key={`w-${item.id}`} className="flex flex-col gap-1.5">
+            <Bubble who={wardName}>{item.text}</Bubble>
+            {item.answer
+              ? <Bubble side="right" who="You (secret friend)">{item.answer}</Bubble>
+              : <ReplyBox placeholder={`Reply anonymously to ${wardName}…`} btnLabel="Reply" onSend={(t) => replyToWardMessage(profile.id, me.targetId, item.id, t)} />}
+          </div>
+        )
+      ))}
+    </SecretDmWindow>
   );
 }
 
-/* I am the one who receives gifts: questions from my anonymous secret friend + I can also message them first (5/day) */
+/* I am the one who receives gifts: identical warm DM card with my anonymous secret friend */
 export function ChatFromFriend() {
   const { profile, setError } = useApp();
   const [received, setReceived] = useState([]);
@@ -141,65 +251,72 @@ export function ChatFromFriend() {
   const open = received.filter((q) => !q.answer).length;
 
   const sendFirst = async (e) => {
-    e.preventDefault(); setBusy(true); setMsg('');
-    try { await sendWardMessage(profile.id, text); setText(''); } catch (err) { setMsg(err.message); }
+    e.preventDefault();
+    setBusy(true);
+    setMsg('');
+    try {
+      await sendWardMessage(profile.id, text);
+      setText('');
+    } catch (err) {
+      setMsg(err.message);
+    }
     setBusy(false);
   };
 
   return (
-    <ChatShell icon="🕵️" cls="bg-sun" title="Chat with your secret friend" sub="Message the person taking care of you — anonymous"
-      badge={
-        <div className="flex flex-wrap gap-1 justify-end shrink-0">
-          {open > 0 && <span className="tag bg-hot text-white">{open} new</span>}
-          <span className="tag bg-white">{left} of {SF_WARD_DAILY_MESSAGES} left today</span>
-        </div>
-      }>
-      <div className="bg-paper p-4 flex flex-col gap-3 min-h-[14rem] max-h-[26rem] overflow-y-auto">
-        {chat.length === 0 && <p className="m-auto text-center font-medium text-sm max-w-xs">No messages yet. Write a message to your secret friend first, or wait for their question!</p>}
-        {chat.map((item) => (
-          item._kind === 'fromFriend' ? (
-            <div key={`f-${item.id}`} className="flex flex-col gap-2">
-              <Bubble who="Your secret friend" cls="bg-white">{item.text}</Bubble>
-              {item.answer
-                ? <Bubble side="right" who="You" cls="bg-sun">{item.answer}</Bubble>
-                : <ReplyBox placeholder="Your answer (you do not have to answer)…" btnLabel="Answer" btnCls="bg-sun"
-                    onSend={(t) => answerQuestion(profile.id, item.id, t)} />}
-            </div>
-          ) : (
-            <div key={`t-${item.id}`} className="flex flex-col gap-2">
-              <Bubble side="right" who="You" cls="bg-sun">{item.text}</Bubble>
-              {item.answer
-                ? <Bubble who="Your secret friend" cls="bg-white">{item.answer}</Bubble>
-                : <Bubble who="Your secret friend" dim cls="bg-white">Sent! Your secret friend has not replied yet.</Bubble>}
-            </div>
-          )
-        ))}
-      </div>
-      <form onSubmit={sendFirst} className="border-t-[3px] border-ink bg-white p-3 flex flex-col gap-2">
-        <textarea className="input !shadow-none" rows={2} maxLength={SF_QUESTION_MAX} disabled={busy || !left} value={text}
-          placeholder={left ? 'Write a message to your secret friend first…' : `Daily limit reached (${SF_WARD_DAILY_MESSAGES} messages/day) — come back tomorrow`}
-          onChange={(e) => { setText(e.target.value); setMsg(''); }} />
-        {msg && <p className="font-mono text-xs font-bold text-hot">{msg}</p>}
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] text-mute">{text.length} / {SF_QUESTION_MAX} · max {SF_WARD_DAILY_MESSAGES}/day</span>
-          <button className="btn bg-sun disabled:opacity-50" disabled={busy || !left || text.trim().length < 3}>Send message</button>
-        </div>
-      </form>
-    </ChatShell>
+    <SecretDmWindow
+      title="Chat with your secret friend"
+      sub="Message the person taking care of you — anonymous"
+      leftCount={left}
+      limit={SF_WARD_DAILY_MESSAGES}
+      unreadBadge={open}
+      messageCount={chat.length}
+      placeholder="Message your secret friend…"
+      sendLabel="Send message"
+      composerValue={text}
+      onComposerChange={(v) => { setText(v); setMsg(''); }}
+      composerBusy={busy}
+      composerDisabled={busy || !left}
+      composerErr={msg}
+      onComposerSubmit={sendFirst}
+    >
+      {chat.length === 0 && (
+        <p className="m-auto text-center font-medium text-xs sm:text-sm text-mute max-w-xs">
+          No messages yet. Send a friendly note to your secret friend, or wait for their first question!
+        </p>
+      )}
+      {chat.map((item) => (
+        item._kind === 'fromFriend' ? (
+          <div key={`f-${item.id}`} className="flex flex-col gap-1.5">
+            <Bubble who="Your secret friend">{item.text}</Bubble>
+            {item.answer
+              ? <Bubble side="right" who="You">{item.answer}</Bubble>
+              : <ReplyBox placeholder="Write your reply…" btnLabel="Reply" onSend={(t) => answerQuestion(profile.id, item.id, t)} />}
+          </div>
+        ) : (
+          <div key={`t-${item.id}`} className="flex flex-col gap-1.5">
+            <Bubble side="right" who="You">{item.text}</Bubble>
+            {item.answer
+              ? <Bubble who="Your secret friend">{item.answer}</Bubble>
+              : <Bubble who="Your secret friend" dim>Sent! Your secret friend has not replied yet.</Bubble>}
+          </div>
+        )
+      ))}
+    </SecretDmWindow>
   );
 }
 
 export function ChatRules() {
   return (
-    <div className="grid grid-cols-1 gap-4">
-      <Card title="💬 Chat rules" cls="bg-white">
+    <div className="grid grid-cols-1 gap-3">
+      <Card title="Chat rules" cls="bg-white">
         <List mark="•" items={[
-          `Your secret friend can send you ${SF_DAILY_QUESTIONS} questions a day, and you can message your secret friend first up to ${SF_WARD_DAILY_MESSAGES} times a day.`,
+          `Both you and your secret friend can start up to ${SF_DAILY_QUESTIONS} messages a day.`,
           'The chat is anonymous: you see “Your secret friend”, never their name.',
           'Nobody is forced to reply — you can answer whenever you want.',
         ]} />
       </Card>
-      <Card title="✓ Good questions · ✕ never" cls="bg-neon/40">
+      <Card title="✓ Good messages · ✕ Never" cls="bg-[#FFF6D6]">
         <List mark="✓" items={['Ask about tastes, snacks, hobbies, music, allergies.', 'Be kind and a little playful.']} />
         <List mark="✕" items={['Do not ask “who are you?” and do not give hints about yourself.', 'No rude, personal or hurtful questions.']} />
       </Card>

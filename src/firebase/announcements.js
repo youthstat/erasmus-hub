@@ -13,7 +13,7 @@ export const NOTIFICATION_TYPES = [
     label: 'Starting Soon',
     defaultTitle: 'Starting Soon',
     stickerKey: 'notifStartingSoon',
-    bannerType: 'urgent',
+    bannerType: 'info',
     when: 'When an activity is about to start',
     defaultFields: ['activity', 'eventDate', 'eventTime', 'place'],
     activityLabel: 'Activity',
@@ -43,7 +43,7 @@ export const NOTIFICATION_TYPES = [
     label: 'Heads Up',
     defaultTitle: 'Heads Up',
     stickerKey: 'notifHeadsUp',
-    bannerType: 'urgent',
+    bannerType: 'info',
     when: 'Schedule or plan changes',
     defaultFields: ['activity', 'changeBefore', 'changeAfter', 'eventDate', 'eventTime'],
     activityLabel: 'Activity',
@@ -67,6 +67,24 @@ export const OPTIONAL_NOTIFICATION_FIELDS = [
   { id: 'changeBefore', label: 'Was (before change)' },
   { id: 'changeAfter', label: 'Now (new plan)' },
   { id: 'extraText', label: 'Additional text' },
+];
+
+export const NOTIFICATION_ROUTE_OPTIONS = [
+  { value: '', label: 'None (no navigation button)' },
+  { value: '/schedule', label: 'Schedule & Timeline' },
+  { value: '/secret-friend', label: 'Secret Friend' },
+  { value: '/killer-game', label: 'Killer Game' },
+  { value: '/oscar', label: 'Oscar Night' },
+  { value: '/punishment', label: 'Punishment Box' },
+  { value: '/mouse-run', label: 'Rattie 2048' },
+  { value: '/gossips', label: 'Gossip Board' },
+  { value: '/reflection', label: 'Daily Reflection' },
+  { value: '/crocodile', label: 'Crocodile' },
+  { value: '/erasmus-plus', label: 'Erasmus+ Games' },
+  { value: '/daily-voting', label: 'Daily Voting' },
+  { value: '/ask', label: 'Ask the Team (Help)' },
+  { value: '/leaderboard', label: 'Leaderboard' },
+  { value: '/mouse-avatar', label: 'Mouse Wardrobe' },
 ];
 
 export function formatDateDisplay(yyyyMmDd) {
@@ -133,9 +151,11 @@ export async function sendTemplatedAnnouncement({
   targetType = 'all',
   targetGroupName = '',
   targetUserIds = [],
+  targetRoute = '',
   deliveryMode = 'now', // 'now' | 'scheduled'
   scheduleDate = '',
   scheduleTime = '',
+  urgent = false,
   authorName = 'Organizers',
 }) {
   const typeDef = NOTIFICATION_TYPES.find((t) => t.id === templateType) || NOTIFICATION_TYPES[4];
@@ -161,13 +181,16 @@ export async function sendTemplatedAnnouncement({
     throw new Error('Select at least one recipient or group.');
   }
 
+  const routeOpt = NOTIFICATION_ROUTE_OPTIONS.find((r) => r.value && r.value === targetRoute) || null;
   const { headline, body } = formatAnnouncementText({ title: cleanTitle, fields: cleanFields });
+  const isUrgent = Boolean(urgent);
 
   const docData = {
     kind: 'template',
     templateType: typeDef.id,
     stickerKey: typeDef.stickerKey,
-    type: typeDef.bannerType,
+    type: isUrgent ? 'urgent' : typeDef.bannerType,
+    urgent: isUrgent,
     title: headline,
     rawTitle: cleanTitle,
     fields: cleanFields,
@@ -175,6 +198,7 @@ export async function sendTemplatedAnnouncement({
     targetType,
     targetGroupName: String(targetGroupName || '').trim().slice(0, 60),
     targetUserIds: cleanTargets,
+    ...(routeOpt ? { targetRoute: routeOpt.value, targetRouteLabel: routeOpt.label } : {}),
     status: deliveryMode === 'scheduled' ? 'scheduled' : 'sent',
     scheduledForDate: deliveryMode === 'scheduled' ? scheduleDate : '',
     scheduledForTime: deliveryMode === 'scheduled' ? scheduleTime : '',
@@ -200,6 +224,7 @@ export async function sendAnnouncement({ title = '', message = '', type = 'info'
     title: cleanTitle || (cleanType === 'urgent' ? 'Important Update' : cleanType === 'celebration' ? 'Great News!' : 'Message from Organizers'),
     message: cleanMsg,
     type: cleanType,
+    urgent: cleanType === 'urgent',
     targetType: 'all',
     status: 'sent',
     authorName: String(authorName || 'Organizers').trim().slice(0, 40),
@@ -240,15 +265,17 @@ export const publishScheduledNow = (id) =>
 
 export const deleteAnnouncement = (id) => deleteDoc(doc(db, 'announcements', id));
 
-export async function saveNotificationTemplate({ name, templateType, title, fields, extraFieldIds = [] }) {
+export async function saveNotificationTemplate({ name, templateType, title, fields, extraFieldIds = [], targetRoute = '' }) {
   const cleanName = String(name || '').trim().slice(0, 60);
   if (!cleanName) throw new Error('Enter a template name.');
+  const routeOpt = NOTIFICATION_ROUTE_OPTIONS.find((r) => r.value && r.value === targetRoute) || null;
   await addDoc(collection(db, 'notificationTemplates'), {
     name: cleanName,
     templateType: String(templateType || 'custom'),
     title: String(title || '').trim().slice(0, 100),
     fields: cleanTemplateFields(fields),
     extraFieldIds: [...new Set(extraFieldIds || [])],
+    targetRoute: routeOpt ? routeOpt.value : '',
     createdAt: serverTimestamp(),
   });
 }

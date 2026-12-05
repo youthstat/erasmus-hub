@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { subscribeTickets, setTicketStatus, removeTicket, sendTestHelpNotification } from '../../firebase/help.js';
 import { PRIORITIES } from '../../config/settings.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 
 const when = (t) => t.createdAt?.toDate?.().toLocaleDateString([], { day: '2-digit', month: 'short' }) || 'just now';
 
@@ -116,7 +117,10 @@ export default function HelpAdminPanel() {
       {/* Instant Telegram & Browser Notifications */}
       <section className="box overflow-hidden bg-white">
         <div className="bg-[#00E676] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-          <span>🔔 Instant Admin Alerts (Telegram &amp; Browser)</span>
+          <span className="inline-flex items-center gap-2">
+            <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+            <span>Instant Admin Alerts (Telegram &amp; Browser)</span>
+          </span>
         </div>
         <div className="p-4 bg-paper flex flex-col gap-4">
           <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-wrap items-center justify-between gap-3">
@@ -129,8 +133,9 @@ export default function HelpAdminPanel() {
             {notifPerm === 'granted' ? (
               <span className="tag bg-neon text-ink !text-[11px]">✓ Desktop Alerts Enabled</span>
             ) : notifPerm !== 'unsupported' ? (
-              <button type="button" onClick={requestBrowserNotifs} className="btn bg-sun text-ink text-xs whitespace-nowrap">
-                🔔 Enable Desktop Alerts
+              <button type="button" onClick={requestBrowserNotifs} className="btn bg-sun text-ink text-xs whitespace-nowrap inline-flex items-center gap-1.5">
+                <img src={V2_STICKERS.uiBell} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+                <span>Enable Desktop Alerts</span>
               </button>
             ) : null}
           </div>

@@ -32,7 +32,7 @@ function CompetenceRadarChart({ values }) {
   const polyPoints = AXES.map((a, i) => ptAt(i, Math.max(0.08, values[a.key] || 0)).join(',')).join(' ');
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[360px] mx-auto select-none">
+    <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[270px] mx-auto select-none">
       {rings.map((r) => (
         <polygon
           key={r}
@@ -112,45 +112,44 @@ export default function ErasmusResults({
   });
 
   return (
-    <div className="flex flex-col gap-6">
-
+    <div className="flex flex-col gap-4 sm:gap-5">
       {/* Top Score & Rating Card */}
-      <div className="box shadow-b8 p-6 sm:p-8 bg-white grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <div className="lg:col-span-6 flex flex-col gap-3">
-          <div className="flex items-center gap-3">
-            <img src={ERASMUS_PROPS.scroll} alt="Youthpass scroll" className="w-14 h-12 object-contain" draggable={false} />
+      <div className="box shadow-b8 p-4 sm:p-5 bg-white grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div className="lg:col-span-6 flex flex-col gap-2.5">
+          <div className="flex items-center gap-2.5">
+            <img src={ERASMUS_PROPS.scroll} alt="Youthpass scroll" className="w-10 h-9 object-contain" draggable={false} />
             <div>
-              <div className="font-mono text-xs font-extrabold uppercase text-cobalt">
+              <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt">
                 Your Erasmus+ Competence Profile
               </div>
-              <h2 className="text-2xl sm:text-4xl font-extrabold uppercase leading-none mt-1">
+              <h2 className="text-xl sm:text-2xl font-extrabold uppercase leading-none mt-0.5">
                 {totalScore} / 100 PTS
               </h2>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className={`tag text-sm px-3 py-1 ${rating.badge}`}>{rating.title}</span>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <span className={`tag text-xs px-2.5 py-0.5 ${rating.badge}`}>{rating.title}</span>
             <span className="font-mono text-xs font-bold text-mute">
               Final Test: {finalBest}/30 PTS
             </span>
           </div>
 
-          <p className="text-sm sm:text-base font-medium text-ink/90 leading-relaxed">{rating.note}</p>
+          <p className="text-xs sm:text-sm font-medium text-ink/90 leading-relaxed">{rating.note}</p>
 
-          <div className="p-3.5 rounded-xl border-2 border-ink bg-paper text-xs sm:text-sm font-medium">
+          <div className="p-2.5 sm:p-3 rounded-xl border-2 border-ink bg-paper text-[11px] sm:text-xs font-medium">
             <b>Youthpass Tip:</b> Use the scores on your 8-axis chart below to pick which competences felt strongest and which ones you practised most during your Youth Exchange reflection!
           </div>
 
-          <div className="flex flex-wrap gap-2 pt-1">
-            <button type="button" onClick={onBackToMap} className="btn bg-sun text-ink text-xs">
+          <div className="flex flex-wrap gap-2 pt-0.5">
+            <button type="button" onClick={onBackToMap} className="btn bg-sun text-ink !px-3 !py-1.5 text-xs">
               ← Back to Journey Map
             </button>
           </div>
         </div>
 
-        <div className="lg:col-span-6 border-[3px] border-ink rounded-2xl bg-paper p-4 flex flex-col items-center">
-          <div className="font-mono text-xs font-extrabold uppercase text-ink mb-2">
+        <div className="lg:col-span-6 border-[2.5px] border-ink rounded-xl bg-paper p-3 flex flex-col items-center">
+          <div className="font-mono text-[11px] font-extrabold uppercase text-ink mb-1">
             8 Key Competences Radar
           </div>
           <CompetenceRadarChart values={competenceRatios} />
@@ -159,25 +158,25 @@ export default function ErasmusResults({
 
       {/* Per-Competence Breakdown */}
       <section className="box shadow-b6 overflow-hidden">
-        <div className="bg-sun border-b-[3px] border-ink px-4 sm:px-6 py-3 font-mono font-extrabold uppercase flex items-center justify-between">
+        <div className="bg-sun border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase flex items-center justify-between">
           <span>Breakdown by Stop &amp; Competence</span>
-          <img src={ERASMUS_SPRITES.trioCheer} alt="" className="w-8 h-8 object-contain" draggable={false} />
+          <img src={ERASMUS_SPRITES.trioCheer} alt="" className="w-6 h-6 object-contain" draggable={false} />
         </div>
-        <div className="p-4 sm:p-6 bg-paper grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="p-3 sm:p-4 bg-paper grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           {JOURNEY_STOPS.map((stop) => {
             const earned = Number(games[stop.id]?.best) || 0;
             const attempts = Number(games[stop.id]?.attempts) || 0;
             const exhausted = attempts >= MAX_STOP_ATTEMPTS;
             const pct = Math.round((earned / stop.maxPoints) * 100);
             return (
-              <div key={stop.id} className="border-[3px] border-ink rounded-xl bg-white p-4 shadow-b2 flex flex-col justify-between gap-3">
+              <div key={stop.id} className="border-[2.5px] border-ink rounded-xl bg-white p-3 shadow-b2 flex flex-col justify-between gap-2">
                 <div>
-                  <div className="flex items-center justify-between gap-2 font-mono text-[11px] font-extrabold uppercase text-cobalt">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase text-cobalt">
                     <span>{stop.competenceLabel}</span>
                     <span className="tabular-nums text-ink">{earned}/{stop.maxPoints} PTS</span>
                   </div>
-                  <h4 className="font-extrabold text-base uppercase mt-1">{stop.title}</h4>
-                  <div className="h-2.5 w-full border-2 border-ink rounded-full bg-paper overflow-hidden mt-2">
+                  <h4 className="font-extrabold text-xs sm:text-sm uppercase mt-0.5">{stop.title}</h4>
+                  <div className="h-2 w-full border-2 border-ink rounded-full bg-paper overflow-hidden mt-1.5">
                     <div className="h-full bg-neon" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
@@ -186,11 +185,11 @@ export default function ErasmusResults({
                     type="button"
                     disabled={exhausted}
                     onClick={() => onOpenStop(stop.id)}
-                    className="btn bg-paper text-ink text-xs !px-3 !py-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="btn bg-paper text-ink text-[11px] !px-2.5 !py-1 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {exhausted ? 'Locked (3/3)' : earned > 0 ? 'Replay stop' : 'Play stop →'}
                   </button>
-                  <span className="font-mono text-[11px] font-bold text-mute tabular-nums">
+                  <span className="font-mono text-[10px] font-bold text-mute tabular-nums">
                     {attempts}/{MAX_STOP_ATTEMPTS} tries
                   </span>
                 </div>
@@ -202,20 +201,20 @@ export default function ErasmusResults({
 
       {/* Useful Links */}
       <section className="box shadow-b6 overflow-hidden">
-        <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 sm:px-6 py-3 font-mono font-extrabold uppercase">
+        <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase">
           Keep Exploring · Official Youthpass &amp; Erasmus+ Links
         </div>
-        <div className="p-4 sm:p-6 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="p-3 sm:p-4 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {OFFICIAL_LINKS.slice(0, 6).map((l) => (
             <a
               key={l.url}
               href={l.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="border-2 border-ink rounded-xl p-3 bg-paper hover:bg-sun/40 transition-colors flex items-center justify-between gap-2"
+              className="border-2 border-ink rounded-xl p-2.5 bg-paper hover:bg-sun/40 transition-colors flex items-center justify-between gap-2"
             >
-              <span className="font-extrabold text-sm truncate">{l.label}</span>
-              <span className="font-mono font-extrabold shrink-0">↗</span>
+              <span className="font-extrabold text-xs sm:text-sm truncate">{l.label}</span>
+              <span className="font-mono font-extrabold text-xs shrink-0">↗</span>
             </a>
           ))}
         </div>

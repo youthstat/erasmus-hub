@@ -44,10 +44,10 @@ function WhisperForm() {
           <>
             <textarea className="input" rows={4} maxLength={MAX_GOSSIP_LENGTH} placeholder="What have you heard?" value={text} onChange={(e) => { setText(e.target.value); setMsg(''); }} />
             {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
-            <button className="btn bg-sun text-ink self-start disabled:opacity-50" disabled={busy || !text.trim()}>Send anonymously</button>
+            <button className="btn bg-sun text-ink w-full sm:w-auto max-w-full self-start disabled:opacity-50" disabled={busy || !text.trim()}>Send anonymously</button>
           </>
         ) : (
-          <button type="button" className="btn bg-[#FF6E2D] text-ink self-start" onClick={() => openAccount(null)}>Sign in to write a gossip</button>
+          <button type="button" className="btn bg-[#FF6E2D] text-ink w-full sm:w-auto max-w-full self-start" onClick={() => openAccount(null)}>Sign in to write a gossip</button>
         )}
       </div>
     </form>
@@ -101,11 +101,11 @@ export default function GossipBoardPage() {
         )}
 
         {access?.open && !canRead && (
-          <form onSubmit={unlock} className="box shadow-b8 p-6 flex flex-col gap-3 max-w-md w-full mx-auto text-center">
-            <p className="font-bold">The board is open for those who have the password from the organizers.</p>
-            <input className="input text-center" type="password" autoFocus placeholder="Password" value={pw} onChange={(e) => { setPw(e.target.value); setMsg(''); }} />
-            {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
-            <button className="btn bg-[#FF6E2D] text-ink self-center" disabled={!pw}>Open the board</button>
+          <form onSubmit={unlock} className="box shadow-b8 p-4 sm:p-5 flex flex-col gap-2.5 max-w-md w-full mx-auto text-center">
+            <p className="text-xs sm:text-sm font-bold leading-snug">The board is open for those who have the password from the organizers.</p>
+            <input className="input text-center text-sm py-2.5" type="password" autoFocus placeholder="Password" value={pw} onChange={(e) => { setPw(e.target.value); setMsg(''); }} />
+            {msg && <p className="font-mono text-xs sm:text-sm font-bold text-hot">{msg}</p>}
+            <button className="btn bg-[#FF6E2D] text-ink w-full sm:w-auto max-w-full self-center" disabled={!pw}>Open the board</button>
           </form>
         )}
 

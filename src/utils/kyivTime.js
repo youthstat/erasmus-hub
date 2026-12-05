@@ -139,33 +139,20 @@ export function listActiveDaysUpTo(config, maxDateKey) {
 export function computeDailyWindowState(config, nowDate = new Date()) {
   const kyiv = getKyivParts(nowDate);
   if (!config) {
-    return { phase: 'none', kyiv, msRemaining: 0 };
+    return { phase: 'none', kyiv, activeDay: kyiv.dateKey, msRemaining: 0 };
   }
-  if (config.status === 'draft') return { phase: 'draft', kyiv, msRemaining: 0 };
-  if (config.status === 'paused') return { phase: 'paused', kyiv, msRemaining: 0 };
-  if (config.status === 'ended' || (config.endDate && kyiv.dateKey > config.endDate)) {
-    return { phase: 'ended', kyiv, msRemaining: 0 };
+  const activeDay = config.activeDay || kyiv.dateKey;
+  if (config.status === 'draft') {
+    return { phase: 'draft', kyiv, activeDay, msRemaining: 0 };
   }
-  if (config.startDate && kyiv.dateKey < config.startDate) {
-    return { phase: 'not_started', kyiv, msRemaining: 0 };
+  if (config.status === 'active') {
+    return { phase: 'open', kyiv, activeDay, msRemaining: 0 };
   }
-  if (!isCampaignDayActive(config, kyiv.dateKey)) {
-    return { phase: 'inactive_day', kyiv, msRemaining: 0 };
+  if (config.status === 'paused') {
+    return { phase: 'closed_waiting_results', kyiv, activeDay, msRemaining: 0 };
   }
-
-  const nowMs = nowDate.getTime();
-  const openMs = kyivDateTimeToUtcMs(kyiv.dateKey, config.openTime || '09:00');
-  const closeMs = kyivDateTimeToUtcMs(kyiv.dateKey, config.closeTime || '20:00');
-  const resultsMs = kyivDateTimeToUtcMs(kyiv.dateKey, config.resultsTime || '21:00');
-
-  if (nowMs < openMs) {
-    return { phase: 'before_open', kyiv, msRemaining: openMs - nowMs, openMs, closeMs, resultsMs };
+  if (config.status === 'ended') {
+    return { phase: 'ended', kyiv, activeDay, msRemaining: 0 };
   }
-  if (nowMs < closeMs) {
-    return { phase: 'open', kyiv, msRemaining: closeMs - nowMs, openMs, closeMs, resultsMs };
-  }
-  if (nowMs < resultsMs) {
-    return { phase: 'closed_waiting_results', kyiv, msRemaining: resultsMs - nowMs, openMs, closeMs, resultsMs };
-  }
-  return { phase: 'results_ready', kyiv, msRemaining: 0, openMs, closeMs, resultsMs };
+  return { phase: 'draft', kyiv, activeDay, msRemaining: 0 };
 }

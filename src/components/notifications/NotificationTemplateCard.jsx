@@ -1,4 +1,5 @@
 import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 import { formatDateDisplay } from '../../firebase/announcements.js';
 
 export function getAnnouncementStickerSrc(ann) {
@@ -12,11 +13,11 @@ export function getAnnouncementStickerSrc(ann) {
     case 'heads_up': return CUSTOM_STICKERS.notifHeadsUp;
     case 'custom': return CUSTOM_STICKERS.notifCustom;
     case 'voting_results': return CUSTOM_STICKERS.dailyWinner;
-    default: return CUSTOM_STICKERS.announceMegaphone;
+    default: return V2_STICKERS.mouseMegaphone;
   }
 }
 
-export default function NotificationTemplateCard({ item, compact = false, onOpenResults = null }) {
+export default function NotificationTemplateCard({ item, compact = false, onOpenRoute = null }) {
   const fields = item?.fields || {};
   const stickerSrc = getAnnouncementStickerSrc(item);
   const headline = fields.activity && item?.rawTitle
@@ -29,13 +30,15 @@ export default function NotificationTemplateCard({ item, compact = false, onOpen
     fields.place || '',
   ].filter(Boolean);
 
+  const routeTarget = item?.targetRoute && String(item.targetRoute).startsWith('/') ? item.targetRoute : '';
+
   return (
-    <div className={`flex items-start ${compact ? 'gap-2' : 'gap-3'} min-w-0`}>
-      <div className={`${compact ? 'w-7 h-7 rounded-lg p-0.5' : 'w-11 h-11 rounded-xl p-1'} border-2 border-ink bg-white flex items-center justify-center shrink-0`}>
+    <div className={`flex items-start ${compact ? 'gap-2' : 'gap-2.5'} min-w-0`}>
+      <div className={`${compact ? 'w-6 h-6 rounded-lg p-0.5' : 'w-9 h-9 rounded-xl p-1'} border-2 border-ink bg-white flex items-center justify-center shrink-0`}>
         <img src={stickerSrc} alt="" className="w-full h-full object-contain" draggable={false} />
       </div>
       <div className={`min-w-0 flex-1 flex flex-col ${compact ? 'gap-0.5' : 'gap-1'}`}>
-        <div className={`font-extrabold uppercase leading-tight break-words ${compact ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'}`}>
+        <div className={`font-extrabold uppercase leading-tight break-words ${compact ? 'text-xs' : 'text-sm'}`}>
           {headline}
         </div>
 
@@ -64,14 +67,22 @@ export default function NotificationTemplateCard({ item, compact = false, onOpen
           </p>
         )}
 
-        {item?.kind === 'daily_voting_results' && onOpenResults && (
-          <button
-            type="button"
-            onClick={onOpenResults}
-            className="btn bg-ink text-sun !px-2.5 !py-0.5 text-[10px] self-start mt-0.5"
-          >
-            View voting results →
-          </button>
+        {routeTarget && (
+          onOpenRoute ? (
+            <button
+              type="button"
+              onClick={() => onOpenRoute(routeTarget)}
+              className="btn bg-sun text-ink !px-2.5 !py-0.5 text-[10px] self-start mt-0.5 inline-flex items-center gap-1"
+            >
+              <img src={V2_STICKERS.uiLink} alt="" className="w-3 h-3 object-contain shrink-0" draggable={false} />
+              <span>Open {item.targetRouteLabel || 'section'} →</span>
+            </button>
+          ) : (
+            <span className="tag bg-sun text-ink !text-[9px] self-start mt-0.5 inline-flex items-center gap-1">
+              <img src={V2_STICKERS.uiLink} alt="" className="w-3 h-3 object-contain shrink-0" draggable={false} />
+              <span>Button: Open {item.targetRouteLabel || routeTarget} →</span>
+            </span>
+          )
         )}
       </div>
     </div>

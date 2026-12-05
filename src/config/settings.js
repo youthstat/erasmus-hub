@@ -4,6 +4,7 @@
    ===================================================================================================== */
 import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
+import { V2_STICKERS } from '../assets/v2_stickers/index.js';
 
 /* ---------- Паролі та посилання ---------- */
 export const ADMIN_PASSWORD = '1234';                           // пароль адміністратора
@@ -128,7 +129,7 @@ export const HOME_SECTIONS = [
 ];
 
 /* ---------- Secret friend chat ---------- */
-export const SF_DAILY_QUESTIONS = 3;     // скільки питань за день сікрет френд може надіслати тому, кому дарує
+export const SF_DAILY_QUESTIONS = 5;     // скільки повідомлень за день сікрет френд може надіслати тому, кому дарує
 export const SF_WARD_DAILY_MESSAGES = 5; // скільки повідомлень за день учасник може надіслати своєму сікрет френду першим
 export const SF_QUESTION_MAX = 200;
 export const SF_ANSWER_MAX = 300;
@@ -147,10 +148,10 @@ export const SF_PROFILE_BONUS = 50;     // одноразово за детал�
 export const SF_PROFILE_MIN = 15;       // скільки символів у кожному текстовому полі вважається «детально»
 export const SF_PROFILE_MAX = 300;
 export const SF_PROFILE_FIELDS = [
-  { id: 'drinks', icon: '☕', title: 'Favourite drinks, sweets & snacks', ph: 'Earl Grey tea, dark chocolate, sour gummies…' },
-  { id: 'hobbies', icon: '🎧', title: 'Hobbies, music & vibe', ph: 'Film photography, indie playlists, board games, hiking…' },
-  { id: 'wishlist', icon: '🎁', title: 'Small joys & wishlist', ph: 'A postcard from your hometown, cozy socks, stickers, a handwritten note…' },
-  { id: 'allergies', icon: '⚠️', title: 'Allergies & things I do not like', ph: 'No nuts, vegetarian, no coffee, no loud surprises…', danger: true },
+  { id: 'drinks', sticker: V2_STICKERS.mouseCoffee, title: 'Favourite drinks, sweets & snacks', ph: 'Earl Grey tea, dark chocolate, sour gummies…' },
+  { id: 'hobbies', sticker: V2_STICKERS.uiHeadphones, title: 'Hobbies, music & vibe', ph: 'Film photography, indie playlists, board games, hiking…' },
+  { id: 'wishlist', sticker: V2_STICKERS.uiGift, title: 'Small joys & wishlist', ph: 'A postcard from your hometown, cozy socks, stickers, a handwritten note…' },
+  { id: 'allergies', sticker: V2_STICKERS.uiWarning, title: 'Allergies & things I do not like', ph: 'No nuts, vegetarian, no coffee, no loud surprises…', danger: true },
 ];
 
 /* ---------- Авторські права та бренд ---------- */

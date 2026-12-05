@@ -5,7 +5,7 @@ import { formatScore } from '../../utils/format.js';
 import PointsDelta from '../ui/PointsDelta.jsx';
 import RattieBadge from '../ui/RattieBadge.jsx';
 import MouseAvatar from '../ui/MouseAvatar.jsx';
-import { MOUSE_STICKERS } from '../../assets/mouse_stickers/index.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 
 export default function LeaderboardTable() {
   const { users, accountId, isAdmin, adjustPoints, removeUser, openUserEditor, setUserFromProject, lastChange, resetAccount, allowUserPasswordReset, passwordResets } = useApp();
@@ -20,7 +20,7 @@ export default function LeaderboardTable() {
     <div className="box shadow-b8 overflow-hidden">
       <div className="bg-ink text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2.5">
-          <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" draggable={false} />
+          <img src={V2_STICKERS.mousePodium} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" draggable={false} />
           <span>Leaderboard</span>
         </h2>
         <span className="font-mono text-xs sm:text-sm font-bold uppercase flex items-center gap-2 sm:gap-3">

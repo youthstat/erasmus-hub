@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { todayKey } from '../../firebase/punishment.js';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../../config/settings.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 
 export default function ReflectionAdminPanel() {
   const {
@@ -148,7 +149,10 @@ export default function ReflectionAdminPanel() {
       {pendingLogs.length > 0 && (
         <section className="box overflow-hidden">
           <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-            <span>🔔 Teams waiting Padlet review ({pendingLogs.length})</span>
+            <span className="inline-flex items-center gap-2">
+              <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+              <span>Teams waiting Padlet review ({pendingLogs.length})</span>
+            </span>
             {padletUrl && (
               <a href={padletUrl} target="_blank" rel="noopener noreferrer" className="tag bg-sun text-ink">
                 Open Padlet board →

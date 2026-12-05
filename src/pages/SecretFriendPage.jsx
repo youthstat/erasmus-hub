@@ -35,7 +35,7 @@ export default function SecretFriendPage() {
               <p>Press “Show me who I am secret friend of”. You see the name of the person you secretly take care of — open their profile to see what they like, and chat with them anonymously. Nobody gets themselves, and every name is given to only one participant.</p>
             </Step>
             <Step n="03" tag="Days 2–6" title="Stealth care" cls="bg-cobalt text-white" nextArrow>
-              <p>Small kind gestures: a note, tea, a snack, a song. Never about money — about attention. Ask your person up to 3 questions a day in the secret chat.</p>
+              <p>Small kind gestures: a note, tea, a snack, a song. Never about money — about attention. Ask your person up to 5 messages a day in the secret chat.</p>
             </Step>
             <Step n="04" tag="Final gala" title="The reveal" cls="bg-hot text-white">
               <p>Your friend sits in the middle and gets 3 guesses. Then you say “It was me!”, hug and give a postcard.</p>

@@ -7,7 +7,7 @@ import {
   CIVIC_CITY_PROJECTS,
   CULTURE_QUEST_CARDS,
   FINAL_TEST_QUESTIONS,
-  SELF_REFLECTION_PROMPTS,
+  BOARD_MISSION_PROMPTS,
   STARTUP_BUDGET_ITEMS,
   STARTUP_CONCEPTS,
   STARTUP_ROUND_1,
@@ -48,7 +48,6 @@ export function ExchangeJourneyGame({
 
   // Floating pop-up modal: { type: 'mission'|'question', square, data }
   const [modalEvent, setModalEvent] = useState(null);
-  const [missionNote, setMissionNote] = useState('');
   const [modalFeedback, setModalFeedback] = useState(null);
 
   const [bannerMsg, setBannerMsg] = useState(
@@ -119,11 +118,10 @@ export function ExchangeJourneyGame({
   };
 
   const openMissionPopup = (square) => {
-    const availM = SELF_REFLECTION_PROMPTS.filter((m) => !usedMissionIds.includes(m.id));
-    const poolM = availM.length > 0 ? availM : SELF_REFLECTION_PROMPTS;
+    const availM = BOARD_MISSION_PROMPTS.filter((m) => !usedMissionIds.includes(m.id));
+    const poolM = availM.length > 0 ? availM : BOARD_MISSION_PROMPTS;
     const chosenM = poolM[Math.floor(Math.random() * poolM.length)];
     setUsedMissionIds((prev) => (prev.includes(chosenM.id) ? prev : [...prev, chosenM.id]));
-    setMissionNote('');
     setModalEvent({ type: 'mission', square, data: chosenM });
     setModalFeedback(null);
   };
@@ -175,11 +173,11 @@ export function ExchangeJourneyGame({
       return;
     }
 
-    // Yellow square -> Mission / Self-Reflection (+500 Outfit Coins)
+    // Yellow square -> Mini-Challenge Mission (+500 Outfit Coins)
     if (!visitedSquares.includes(sq)) {
       setVisitedSquares((prev) => [...prev, sq]);
     }
-    setBannerMsg(`Square #${sq}: Mission! Complete for +500 Outfit Coins (or skip)!`);
+    setBannerMsg(`Square #${sq}: Mini-Mission! Complete for +500 Outfit Coins (or skip)!`);
     openMissionPopup(sq);
   };
 
@@ -270,7 +268,6 @@ export function ExchangeJourneyGame({
   const closeModal = () => {
     setModalEvent(null);
     setModalFeedback(null);
-    setMissionNote('');
   };
 
   const replay = () => {
@@ -287,7 +284,6 @@ export function ExchangeJourneyGame({
     setUsedMissionIds([]);
     setModalEvent(null);
     setModalFeedback(null);
-    setMissionNote('');
     setBlockedMsg('');
     setSaveResult(null);
     setDone(false);
@@ -540,7 +536,7 @@ export function ExchangeJourneyGame({
                   ★ Yellow Mission Squares → +500 Outfit Coins
                 </div>
                 <p className="text-xs font-medium text-ink mt-1">
-                  Missions give kind team challenges &amp; self-reflections that reward <b>+500 Outfit Coins</b> for Pretty Patty’s Mouse Wardrobe (you can skip anytime).
+                  Missions give quick fun team mini-challenges that reward <b>+500 Outfit Coins</b> for Pretty Patty’s Mouse Wardrobe (you can skip anytime).
                 </p>
               </div>
 
@@ -625,31 +621,22 @@ export function ExchangeJourneyGame({
               </div>
 
               {!modalFeedback && modalEvent.type === 'mission' && (
-                <>
-                  <textarea
-                    rows={2}
-                    value={missionNote}
-                    onChange={(e) => setMissionNote(e.target.value)}
-                    placeholder="Optional reflection note for yourself..."
-                    className="w-full rounded-xl border-[3px] border-ink bg-paper p-2.5 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white"
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={completeMission}
-                      className="btn bg-sun text-ink text-xs flex-1"
-                    >
-                      Complete Mission (+500 Outfit Coins) ✓
-                    </button>
-                    <button
-                      type="button"
-                      onClick={closeModal}
-                      className="btn bg-paper text-ink text-xs"
-                    >
-                      Skip
-                    </button>
-                  </div>
-                </>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={completeMission}
+                    className="btn bg-sun text-ink text-xs flex-1"
+                  >
+                    Complete Mission (+500 Outfit Coins) ✓
+                  </button>
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="btn bg-paper text-ink text-xs"
+                  >
+                    Skip
+                  </button>
+                </div>
               )}
 
               {!modalFeedback && modalEvent.type === 'question' && (

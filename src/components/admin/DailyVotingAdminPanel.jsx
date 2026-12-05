@@ -7,21 +7,9 @@ import {
   validateVotingConfig,
 } from '../../firebase/dailyVoting.js';
 import {
-  addDaysToDateKey,
   computeDailyWindowState,
-  diffDaysInclusive,
   getKyivParts,
 } from '../../utils/kyivTime.js';
-
-const WEEKDAYS = [
-  { idx: 1, label: 'Mon' },
-  { idx: 2, label: 'Tue' },
-  { idx: 3, label: 'Wed' },
-  { idx: 4, label: 'Thu' },
-  { idx: 5, label: 'Fri' },
-  { idx: 6, label: 'Sat' },
-  { idx: 0, label: 'Sun' },
-];
 
 const CATEGORY_STICKER_CHOICES = [
   ['catOnFire', 'Fire'],
@@ -35,11 +23,6 @@ const CATEGORY_STICKER_CHOICES = [
   ['dailyWinner', 'Trophy'],
 ];
 
-const fmtVoteTime = (ts) => {
-  const d = ts?.toDate?.();
-  return d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
-};
-
 export default function DailyVotingAdminPanel() {
   const {
     users,
@@ -49,16 +32,16 @@ export default function DailyVotingAdminPanel() {
     dailySuggestions,
     saveDailyVotingConfig,
     launchDailyVoting,
-    pauseDailyVoting,
-    resumeDailyVoting,
+    stopDailyVoting,
+    reopenDailyVoting,
     endDailyVotingEarly,
     setDailyVotingVisibility,
     updateSuggestionStatus,
-    tallySingleVotingDay,
+    publishManualDailyResults,
   } = useApp();
 
+  const todayKyiv = getKyivParts().dateKey;
   const [form, setForm] = useState(() => createDefaultVotingDraft());
-  const [inactiveDateInput, setInactiveDateInput] = useState('');
   const [newCatTitle, setNewCatTitle] = useState('');
   const [newCatRole, setNewCatRole] = useState('');
   const [newCatDesc, setNewCatDesc] = useState('');
@@ -70,101 +53,43 @@ export default function DailyVotingAdminPanel() {
   const [flash, setFlash] = useState('');
   const [err, setErr] = useState('');
 
-  // Audit filters
-  const todayKyiv = getKyivParts().dateKey;
-  const [auditDay, setAuditDay] = useState(todayKyiv);
-  const [auditCatFilter, setAuditCatFilter] = useState('all');
-  const [auditSearch, setAuditSearch] = useState('');
+  // Winner review + custom points state per category
+  const [auditDay, setAuditDay] = useState(() => dailyVotingConfig?.activeDay || todayKyiv);
+  const [winnerEdits, setWinnerEdits] = useState({});
+  const [confirmSendWinners, setConfirmSendWinners] = useState(false);
 
   useEffect(() => {
     if (dailyVotingConfig) {
       setForm({
         ...createDefaultVotingDraft(),
         ...dailyVotingConfig,
+        activeDay: dailyVotingConfig.activeDay || todayKyiv,
         categories: Array.isArray(dailyVotingConfig.categories) && dailyVotingConfig.categories.length > 0
           ? dailyVotingConfig.categories.map((c) => ({ ...c }))
           : createDefaultVotingDraft().categories,
-        inactiveWeekdays: Array.isArray(dailyVotingConfig.inactiveWeekdays) ? dailyVotingConfig.inactiveWeekdays : [],
-        inactiveDates: Array.isArray(dailyVotingConfig.inactiveDates) ? dailyVotingConfig.inactiveDates : [],
       });
+      if (dailyVotingConfig.activeDay) {
+        setAuditDay(dailyVotingConfig.activeDay);
+      }
     }
-  }, [dailyVotingConfig?.campaignId, dailyVotingConfig?.updatedAt?.seconds]);
+  }, [dailyVotingConfig?.campaignId, dailyVotingConfig?.updatedAt?.seconds, dailyVotingConfig?.activeDay, todayKyiv]);
 
   const savedStatus = dailyVotingConfig?.status || 'draft';
-  const isRunning = savedStatus === 'active' || savedStatus === 'paused';
+  const isOpen = savedStatus === 'active';
+  const isStopped = savedStatus === 'paused';
   const isVisible = (dailyVotingConfig?.visibleToParticipants ?? form.visibleToParticipants) !== false;
   const winState = useMemo(() => computeDailyWindowState(dailyVotingConfig), [dailyVotingConfig]);
 
   const usersById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users]);
+  const participantUsers = useMemo(
+    () => users.filter((u) => !u.isDemo).sort((a, b) => (a.name || '').localeCompare(b.name || '')),
+    [users],
+  );
   const nameOf = (uid, fallback) => usersById.get(uid)?.name || fallback || 'Unknown';
 
   const setField = (k, val) => {
     setForm((prev) => ({ ...prev, [k]: val }));
     setErr('');
-  };
-
-  const handleStartDateChange = (nextStart) => {
-    setForm((prev) => {
-      const endDate = prev.endDate < nextStart ? nextStart : prev.endDate;
-      return {
-        ...prev,
-        startDate: nextStart,
-        endDate,
-        daysCount: diffDaysInclusive(nextStart, endDate),
-      };
-    });
-    setErr('');
-  };
-
-  const handleEndDateChange = (nextEnd) => {
-    setForm((prev) => {
-      const safeEnd = nextEnd < prev.startDate ? prev.startDate : nextEnd;
-      return {
-        ...prev,
-        endDate: safeEnd,
-        daysCount: diffDaysInclusive(prev.startDate, safeEnd),
-      };
-    });
-    setErr('');
-  };
-
-  const handleDaysCountChange = (rawDays) => {
-    const n = Math.max(1, Math.min(60, Number(rawDays) || 1));
-    setForm((prev) => ({
-      ...prev,
-      daysCount: n,
-      endDate: addDaysToDateKey(prev.startDate || todayKyiv, n - 1),
-    }));
-    setErr('');
-  };
-
-  const toggleWeekday = (wd) => {
-    setForm((prev) => {
-      const has = prev.inactiveWeekdays.includes(wd);
-      return {
-        ...prev,
-        inactiveWeekdays: has
-          ? prev.inactiveWeekdays.filter((x) => x !== wd)
-          : [...prev.inactiveWeekdays, wd],
-      };
-    });
-  };
-
-  const addInactiveDate = () => {
-    const d = inactiveDateInput.trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
-    setForm((prev) => ({
-      ...prev,
-      inactiveDates: [...new Set([...(prev.inactiveDates || []), d])].sort(),
-    }));
-    setInactiveDateInput('');
-  };
-
-  const removeInactiveDate = (d) => {
-    setForm((prev) => ({
-      ...prev,
-      inactiveDates: (prev.inactiveDates || []).filter((x) => x !== d),
-    }));
   };
 
   const updateCat = (idx, patch) => {
@@ -198,7 +123,7 @@ export default function DailyVotingAdminPanel() {
     setNewCatRole('');
     setNewCatDesc('');
     setNewCatSticker('catCustom');
-    setFlash(`Added category "${clean}". Remember to save or launch!`);
+    setFlash(`Added category "${clean}". Save or open voting when ready.`);
     setTimeout(() => setFlash(''), 3500);
   };
 
@@ -209,19 +134,15 @@ export default function DailyVotingAdminPanel() {
     } catch { /* ignore */ }
   };
 
-  const handleSaveDraftOrSchedule = async (e) => {
+  const handleSaveSettings = async (e) => {
     e.preventDefault();
     setBusy(true);
     setErr('');
     setFlash('');
     try {
-      const res = await saveDailyVotingConfig(form, { applyNextDayIfRunning: isRunning });
-      setFlash(
-        res.scheduledForNextDay
-          ? `Changes saved and scheduled to take effect tomorrow (${res.scheduledForNextDay} Europe/Kyiv).`
-          : 'Voting configuration saved as draft!',
-      );
-      setTimeout(() => setFlash(''), 5000);
+      await saveDailyVotingConfig(form);
+      setFlash('Settings & points saved!');
+      setTimeout(() => setFlash(''), 4000);
     } catch (e2) {
       setErr(e2?.message || 'Could not save configuration.');
     } finally {
@@ -232,10 +153,10 @@ export default function DailyVotingAdminPanel() {
   const openLaunchSummary = () => {
     setErr('');
     try {
-      validateVotingConfig(form, { isLaunching: true });
+      validateVotingConfig(form);
       setReviewLaunch(true);
     } catch (e2) {
-      setErr(e2?.message || 'Fix settings before launching.');
+      setErr(e2?.message || 'Fix settings before opening voting.');
     }
   };
 
@@ -245,10 +166,39 @@ export default function DailyVotingAdminPanel() {
     try {
       await launchDailyVoting(form);
       setReviewLaunch(false);
-      setFlash('Daily Voting is now LIVE!');
+      setAuditDay(form.activeDay || todayKyiv);
+      setFlash('Voting is now OPEN! Click Stop Voting whenever you want to close ballots.');
       setTimeout(() => setFlash(''), 5000);
     } catch (e2) {
-      setErr(e2?.message || 'Could not launch Daily Voting.');
+      setErr(e2?.message || 'Could not start Daily Voting.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStopVoting = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      await stopDailyVoting();
+      setFlash('Voting is now CLOSED. Review winners, adjust points below, and send to all winners.');
+      setTimeout(() => setFlash(''), 5000);
+    } catch (e2) {
+      setErr(e2?.message || 'Could not stop voting.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReopenVoting = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      await reopenDailyVoting();
+      setFlash('Voting is OPEN again!');
+      setTimeout(() => setFlash(''), 4000);
+    } catch (e2) {
+      setErr(e2?.message || 'Could not reopen voting.');
     } finally {
       setBusy(false);
     }
@@ -270,15 +220,18 @@ export default function DailyVotingAdminPanel() {
 
   const startFreshCampaign = () => {
     setForm(createDefaultVotingDraft());
+    setAuditDay(todayKyiv);
+    setWinnerEdits({});
+    setConfirmSendWinners(false);
     setReviewLaunch(false);
-    setFlash('Loaded a fresh draft campaign. Review settings and click Launch when ready.');
+    setFlash('Loaded a fresh draft. Set your points and click Start / Open Voting when ready.');
     setTimeout(() => setFlash(''), 4000);
   };
 
-  // Audit votes & tallies for selected day
+  // Audit votes & tallies for selected day (strictly private to admin)
   const campaignId = dailyVotingConfig?.campaignId;
   const availableAuditDays = useMemo(() => {
-    const set = new Set([todayKyiv]);
+    const set = new Set([todayKyiv, dailyVotingConfig?.activeDay, form.activeDay].filter(Boolean));
     (dailyVotes || []).forEach((v) => {
       if (!campaignId || v.campaignId === campaignId) set.add(v.day);
     });
@@ -286,7 +239,7 @@ export default function DailyVotingAdminPanel() {
       if (!campaignId || r.campaignId === campaignId) set.add(r.day);
     });
     return [...set].filter(Boolean).sort((a, b) => b.localeCompare(a));
-  }, [dailyVotes, dailyResults, campaignId, todayKyiv]);
+  }, [dailyVotes, dailyResults, campaignId, todayKyiv, dailyVotingConfig?.activeDay, form.activeDay]);
 
   const votesForAuditDay = useMemo(() => (
     (dailyVotes || [])
@@ -294,10 +247,16 @@ export default function DailyVotingAdminPanel() {
       .sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0))
   ), [dailyVotes, campaignId, auditDay]);
 
+  const activeCategories = useMemo(
+    () => (dailyVotingConfig?.categories || form.categories || []).filter((c) => c.active !== false),
+    [dailyVotingConfig?.categories, form.categories],
+  );
+
+  const defaultPts = Math.max(1, Math.min(500, Math.round(Number(form.rewardPoints ?? dailyVotingConfig?.rewardPoints) || 50)));
+
   const categoryLeaderPreview = useMemo(() => {
-    const activeCats = (dailyVotingConfig?.categories || form.categories || []).filter((c) => c.active !== false);
-    return activeCats.map((cat) => {
-      const catVotes = votesForAuditDay.filter((v) => v.categoryId === cat.id);
+    return activeCategories.map((cat) => {
+      const catVotes = votesForAuditDay.filter((v) => v.categoryId === cat.id && v.candidateId && v.candidateId !== v.voterId);
       const tally = new Map();
       catVotes.forEach((v) => {
         tally.set(v.candidateId, (tally.get(v.candidateId) || 0) + 1);
@@ -305,36 +264,116 @@ export default function DailyVotingAdminPanel() {
       const ranked = [...tally.entries()]
         .map(([uid, count]) => ({ uid, name: nameOf(uid, catVotes.find((v) => v.candidateId === uid)?.candidateName), count }))
         .sort((a, b) => b.count - a.count);
-      return { cat, totalVotes: catVotes.length, ranked };
+      const topCount = ranked[0]?.count || 0;
+      const autoWinners = topCount > 0
+        ? ranked.filter((r) => r.count === topCount).map((r) => ({ userId: r.uid, name: r.name, points: defaultPts }))
+        : [];
+      return { cat, totalVotes: catVotes.length, ranked, autoWinners };
     });
-  }, [dailyVotingConfig, form.categories, votesForAuditDay, usersById]);
+  }, [activeCategories, votesForAuditDay, usersById, defaultPts]);
 
-  const filteredAuditVotes = useMemo(() => {
-    const q = auditSearch.trim().toLowerCase();
-    return votesForAuditDay.filter((v) => {
-      if (auditCatFilter !== 'all' && v.categoryId !== auditCatFilter) return false;
-      if (!q) return true;
-      const vn = nameOf(v.voterId, v.voterName).toLowerCase();
-      const cn = nameOf(v.candidateId, v.candidateName).toLowerCase();
-      const ct = (v.categoryTitle || '').toLowerCase();
-      return vn.includes(q) || cn.includes(q) || ct.includes(q);
+  // Reset manual edits when switching audit day or campaign
+  useEffect(() => {
+    setWinnerEdits({});
+    setConfirmSendWinners(false);
+  }, [auditDay, campaignId]);
+
+  const resolvedCategoryDrafts = useMemo(() => (
+    categoryLeaderPreview.map(({ cat, totalVotes, ranked, autoWinners }) => {
+      const hasOverride = Object.prototype.hasOwnProperty.call(winnerEdits, cat.id);
+      const winners = hasOverride ? winnerEdits[cat.id] : autoWinners;
+      return { cat, totalVotes, ranked, winners };
+    })
+  ), [categoryLeaderPreview, winnerEdits]);
+
+  const setCategoryWinners = (catId, nextWinners) => {
+    setWinnerEdits((prev) => ({ ...prev, [catId]: nextWinners }));
+    setConfirmSendWinners(false);
+    setErr('');
+  };
+
+  const addWinnerToCategory = (catId, currentWinners, uid) => {
+    if (!uid) return;
+    if (currentWinners.some((w) => w.userId === uid)) return;
+    setCategoryWinners(catId, [
+      ...currentWinners,
+      { userId: uid, name: nameOf(uid), points: defaultPts },
+    ]);
+  };
+
+  const removeWinnerFromCategory = (catId, currentWinners, uid) => {
+    setCategoryWinners(catId, currentWinners.filter((w) => w.userId !== uid));
+  };
+
+  const updateWinnerPoints = (catId, currentWinners, uid, rawPts) => {
+    const clean = rawPts === '' ? '' : Math.max(0, Math.min(500, Math.round(Number(rawPts) || 0)));
+    setCategoryWinners(
+      catId,
+      currentWinners.map((w) => (w.userId === uid ? { ...w, points: clean } : w)),
+    );
+  };
+
+  const applyDefaultPointsToAll = () => {
+    const next = {};
+    resolvedCategoryDrafts.forEach(({ cat, winners }) => {
+      next[cat.id] = winners.map((w) => ({ ...w, points: defaultPts }));
     });
-  }, [votesForAuditDay, auditCatFilter, auditSearch, usersById]);
+    setWinnerEdits(next);
+    setConfirmSendWinners(false);
+  };
 
-  const dayAlreadyTallied = Boolean(
-    campaignId && (dailyResults || []).some((r) => r.campaignId === campaignId && r.day === auditDay),
+  const uniqueParticipantsVoted = useMemo(() => (
+    new Set(votesForAuditDay.map((v) => v.voterId).filter(Boolean)).size
+  ), [votesForAuditDay]);
+
+  const publishedDayResult = useMemo(() => (
+    campaignId ? (dailyResults || []).find((r) => r.campaignId === campaignId && r.day === auditDay) || null : null
+  ), [dailyResults, campaignId, auditDay]);
+
+  const totalPendingWinners = useMemo(
+    () => resolvedCategoryDrafts.reduce((sum, item) => sum + item.winners.length, 0),
+    [resolvedCategoryDrafts],
+  );
+  const totalPendingPoints = useMemo(
+    () => resolvedCategoryDrafts.reduce(
+      (sum, item) => sum + item.winners.reduce((s, w) => s + (Math.max(0, Number(w.points) || 0)), 0),
+      0,
+    ),
+    [resolvedCategoryDrafts],
   );
 
-  const handleManualTally = async () => {
+  const openConfirmSendWinners = () => {
+    setErr('');
+    if (!dailyVotingConfig) return setErr('Start or save the voting campaign first.');
+    if (totalPendingWinners === 0) return setErr('Select at least one winner in any category before sending.');
+    setConfirmSendWinners(true);
+  };
+
+  const handleConfirmSendWinners = async () => {
     if (!dailyVotingConfig) return;
     setBusy(true);
     setErr('');
     try {
-      await tallySingleVotingDay(dailyVotingConfig, auditDay, dailyVotes);
-      setFlash(`Tallied ${auditDay} and awarded +${dailyVotingConfig.rewardPoints || 50} PTS to winners!`);
-      setTimeout(() => setFlash(''), 5000);
+      const entries = resolvedCategoryDrafts.map(({ cat, winners }) => ({
+        categoryId: cat.id,
+        categoryTitle: cat.title,
+        stickerKey: cat.stickerKey || 'catCustom',
+        winners: winners.map((w) => ({
+          userId: w.userId,
+          name: w.name,
+          points: Math.max(0, Math.min(500, Math.round(Number(w.points) || 0))),
+        })),
+      }));
+      await publishManualDailyResults({
+        config: dailyVotingConfig,
+        day: auditDay,
+        entries,
+      });
+      setConfirmSendWinners(false);
+      setFlash(`Sent points to all winners & published "Our Winners" for ${auditDay}!`);
+      setTimeout(() => setFlash(''), 6000);
     } catch (e2) {
-      setErr(e2?.message || 'Could not tally this day.');
+      setErr(e2?.message || 'Could not publish winners.');
     } finally {
       setBusy(false);
     }
@@ -344,8 +383,8 @@ export default function DailyVotingAdminPanel() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Status & Lifecycle Controls Header */}
-      <section className="box p-4 sm:p-5 bg-white flex flex-col gap-4">
+      {/* Status & Manual Controls Header */}
+      <section className="box p-4 sm:p-5 bg-white flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink pb-3">
           <div className="flex items-center gap-3 min-w-0">
             <img src={CUSTOM_STICKERS.dailyVoting} alt="" className="w-10 h-10 object-contain shrink-0" draggable={false} />
@@ -355,128 +394,118 @@ export default function DailyVotingAdminPanel() {
                   Daily Voting Controls
                 </h3>
                 <span className={`tag !text-[10px] ${
-                  savedStatus === 'active'
+                  isOpen
                     ? 'bg-neon text-ink'
-                    : savedStatus === 'paused'
+                    : isStopped
                       ? 'bg-sun text-ink'
                       : savedStatus === 'ended'
                         ? 'bg-ink text-sun'
                         : 'bg-paper text-ink'
                 }`}>
-                  {savedStatus.toUpperCase()}
+                  {isOpen ? 'OPEN (LIVE)' : isStopped ? 'STOPPED' : savedStatus.toUpperCase()}
                 </span>
                 <span className={`tag !text-[10px] ${isVisible ? 'bg-cobalt text-white' : 'bg-hot text-white'}`}>
-                  {isVisible ? 'VISIBLE TO PARTICIPANTS' : 'HIDDEN FROM PARTICIPANTS'}
+                  {isVisible ? 'VISIBLE' : 'HIDDEN'}
                 </span>
               </div>
               <p className="font-mono text-[11px] text-mute mt-0.5">
-                Current Kyiv phase: <b>{winState.phase}</b> · {winState.kyiv.dateKey} {winState.kyiv.timeStr} (Europe/Kyiv)
+                Manual organizer control · Active round: <b>{winState.activeDay}</b> (no fixed timer — you open, stop &amp; send winners when ready)
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Link to="/daily-voting" className="btn bg-white text-ink !px-3 !py-1.5 text-xs">
-              Open Participant View →
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link to="/daily-voting" className="btn bg-white text-ink !px-2.5 !py-1.5 text-[11px]">
+              Participant View →
             </Link>
             {dailyVotingConfig && (
               <button
                 type="button"
                 disabled={busy}
                 onClick={handleToggleVisibility}
-                className={`btn !px-3 !py-1.5 text-xs ${isVisible ? 'bg-paper text-ink' : 'bg-cobalt text-white'}`}
+                className={`btn !px-2.5 !py-1.5 text-[11px] ${isVisible ? 'bg-paper text-ink' : 'bg-cobalt text-white'}`}
               >
-                {isVisible ? 'Hide from participants' : 'Make visible for everyone'}
+                {isVisible ? 'Hide' : 'Show'}
+              </button>
+            )}
+            {!isOpen && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={isStopped ? handleReopenVoting : openLaunchSummary}
+                className="btn bg-neon text-ink !px-2.5 !py-1.5 text-[11px]"
+              >
+                {isStopped ? 'Reopen Voting' : 'Start / Open Voting →'}
+              </button>
+            )}
+            {isOpen && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={handleStopVoting}
+                className="btn bg-hot text-white !px-2.5 !py-1.5 text-[11px]"
+              >
+                Stop Voting
+              </button>
+            )}
+            {(isOpen || isStopped) && (
+              confirmEndEarly ? (
+                <div className="inline-flex items-center gap-1 border-2 border-ink rounded-lg bg-hot/15 px-2 py-1">
+                  <span className="font-mono text-[10px] font-bold text-hot">End campaign?</span>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      await endDailyVotingEarly();
+                      setConfirmEndEarly(false);
+                    }}
+                    className="tag bg-hot text-white !text-[10px] cursor-pointer"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmEndEarly(false)}
+                    className="tag bg-white text-ink !text-[10px] cursor-pointer"
+                  >
+                    No
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirmEndEarly(true)}
+                  className="btn bg-white text-ink !px-2.5 !py-1.5 text-[11px]"
+                >
+                  End campaign
+                </button>
+              )
+            )}
+            {savedStatus === 'ended' && (
+              <button
+                type="button"
+                onClick={startFreshCampaign}
+                className="btn bg-sun text-ink !px-2.5 !py-1.5 text-[11px]"
+              >
+                + New campaign
               </button>
             )}
           </div>
         </div>
-
-        {/* Running Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          {savedStatus === 'active' && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => pauseDailyVoting()}
-              className="btn bg-sun text-ink !px-3 !py-1.5 text-xs"
-            >
-              Pause voting
-            </button>
-          )}
-          {savedStatus === 'paused' && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => resumeDailyVoting()}
-              className="btn bg-neon text-ink !px-3 !py-1.5 text-xs"
-            >
-              Resume voting
-            </button>
-          )}
-          {(savedStatus === 'active' || savedStatus === 'paused') && (
-            confirmEndEarly ? (
-              <div className="inline-flex items-center gap-1.5 border-2 border-ink rounded-xl bg-hot/15 px-2.5 py-1">
-                <span className="font-mono text-[11px] font-bold text-hot">End campaign early?</span>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    await endDailyVotingEarly();
-                    setConfirmEndEarly(false);
-                  }}
-                  className="tag bg-hot text-white cursor-pointer"
-                >
-                  Yes, end
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmEndEarly(false)}
-                  className="tag bg-white text-ink cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirmEndEarly(true)}
-                className="btn bg-hot text-white !px-3 !py-1.5 text-xs"
-              >
-                End early
-              </button>
-            )
-          )}
-          {savedStatus === 'ended' && (
-            <button
-              type="button"
-              onClick={startFreshCampaign}
-              className="btn bg-neon text-ink !px-3 !py-1.5 text-xs"
-            >
-              + Create new voting campaign
-            </button>
-          )}
-        </div>
-
-        {dailyVotingConfig?.pendingNextDayPatch?.effectiveFromDay && (
-          <div className="border-2 border-ink rounded-xl bg-sun/45 px-3.5 py-2 font-mono text-xs font-bold">
-            Pending settings update scheduled to take effect on {dailyVotingConfig.pendingNextDayPatch.effectiveFromDay} (next Kyiv day).
-          </div>
-        )}
       </section>
 
       {/* Configuration Form */}
-      <form onSubmit={handleSaveDraftOrSchedule} className="box p-4 sm:p-5 bg-white flex flex-col gap-4">
+      <form onSubmit={handleSaveSettings} className="box p-4 sm:p-5 bg-white flex flex-col gap-4">
         <div className="font-mono text-xs font-extrabold uppercase border-b-2 border-ink/15 pb-2">
-          Campaign Settings {isRunning && '— edits while running apply starting tomorrow'}
+          Voting Setup &amp; Default Winner Points
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <label className="md:col-span-6 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+          <label className="md:col-span-5 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
             Title *
             <input
-              className="input !py-2 text-sm"
+              className="input !py-1.5 text-xs sm:text-sm"
               required
               maxLength={80}
               value={form.title}
@@ -484,132 +513,36 @@ export default function DailyVotingAdminPanel() {
             />
           </label>
           <label className="md:col-span-3 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-            Points per Category Win
+            Default Winner Points
             <input
               type="number"
               min={1}
               max={500}
-              className="input !py-2 text-sm"
+              className="input !py-1.5 text-xs sm:text-sm"
               value={form.rewardPoints}
               onChange={(e) => setField('rewardPoints', e.target.value)}
             />
           </label>
-          <div className="md:col-span-3 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-            <span>Participant Visibility</span>
+          <label className="md:col-span-2 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+            Round Date
+            <input
+              type="date"
+              className="input !py-1.5 text-xs"
+              value={form.activeDay || todayKyiv}
+              onChange={(e) => setField('activeDay', e.target.value)}
+            />
+          </label>
+          <div className="md:col-span-2 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+            <span>Visibility</span>
             <button
               type="button"
               onClick={() => setField('visibleToParticipants', !form.visibleToParticipants)}
-              className={`border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-xs font-extrabold uppercase cursor-pointer ${
+              className={`border-[2.5px] border-ink rounded-xl px-2.5 py-1.5 font-mono text-xs font-extrabold uppercase cursor-pointer ${
                 form.visibleToParticipants !== false ? 'bg-neon text-ink' : 'bg-paper text-mute'
               }`}
             >
-              {form.visibleToParticipants !== false ? 'Visible to all' : 'Hidden'}
+              {form.visibleToParticipants !== false ? 'Visible' : 'Hidden'}
             </button>
-          </div>
-        </div>
-
-        {/* Linked Dates & Days Count */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-            Start Date *
-            <input
-              type="date"
-              className="input !py-2 text-sm"
-              value={form.startDate}
-              onChange={(e) => handleStartDateChange(e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-            End Date (inclusive) *
-            <input
-              type="date"
-              min={form.startDate}
-              className="input !py-2 text-sm"
-              value={form.endDate}
-              onChange={(e) => handleEndDateChange(e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-            Number of Days (synced)
-            <input
-              type="number"
-              min={1}
-              max={60}
-              className="input !py-2 text-sm"
-              value={form.daysCount}
-              onChange={(e) => handleDaysCountChange(e.target.value)}
-            />
-          </label>
-        </div>
-
-        {/* Daily Kyiv Hours */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-            Opens Daily (Kyiv) *
-            <input
-              type="time"
-              className="input !py-2 text-sm"
-              value={form.openTime}
-              onChange={(e) => setField('openTime', e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-            Closes Daily (Kyiv) *
-            <input
-              type="time"
-              className="input !py-2 text-sm"
-              value={form.closeTime}
-              onChange={(e) => setField('closeTime', e.target.value)}
-            />
-          </label>
-          <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
-            Results Shown (Kyiv) *
-            <input
-              type="time"
-              className="input !py-2 text-sm"
-              value={form.resultsTime}
-              onChange={(e) => setField('resultsTime', e.target.value)}
-            />
-          </label>
-        </div>
-
-        {/* Inactive Days */}
-        <div className="border-2 border-ink/20 rounded-xl bg-paper p-3.5 flex flex-col gap-3">
-          <span className="font-mono text-xs font-extrabold uppercase">Inactive Days (Optional)</span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[11px] font-bold text-mute mr-1">Skip weekdays:</span>
-            {WEEKDAYS.map((w) => {
-              const active = (form.inactiveWeekdays || []).includes(w.idx);
-              return (
-                <button
-                  key={w.idx}
-                  type="button"
-                  onClick={() => toggleWeekday(w.idx)}
-                  className={`border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
-                    active ? 'bg-hot text-white' : 'bg-white text-ink'
-                  }`}
-                >
-                  {w.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="date"
-              className="input !py-1.5 text-xs w-44"
-              value={inactiveDateInput}
-              onChange={(e) => setInactiveDateInput(e.target.value)}
-            />
-            <button type="button" onClick={addInactiveDate} className="btn bg-white text-ink !px-3 !py-1.5 text-xs">
-              + Skip specific date
-            </button>
-            {(form.inactiveDates || []).map((d) => (
-              <span key={d} className="tag bg-hot text-white inline-flex items-center gap-1.5">
-                <span>{d}</span>
-                <button type="button" onClick={() => removeInactiveDate(d)} className="font-black cursor-pointer">✕</button>
-              </span>
-            ))}
           </div>
         </div>
 
@@ -681,23 +614,23 @@ export default function DailyVotingAdminPanel() {
           </div>
 
           {/* Add Custom Category Box */}
-          <div className="border-2 border-dashed border-ink/50 rounded-xl bg-paper p-3.5 flex flex-col gap-2">
-            <span className="font-mono text-xs font-extrabold uppercase">+ Add Custom Category</span>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <div className="border-2 border-dashed border-ink/50 rounded-xl bg-paper p-2.5 sm:p-3 flex flex-col gap-1.5">
+            <span className="font-mono text-[11px] font-extrabold uppercase">+ Add Custom Category</span>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-1.5">
               <input
-                className="input !py-1.5 text-xs"
+                className="input !py-1 !px-2 text-[11px]"
                 placeholder="Category name *"
                 value={newCatTitle}
                 onChange={(e) => setNewCatTitle(e.target.value)}
               />
               <input
-                className="input !py-1.5 text-xs"
+                className="input !py-1 !px-2 text-[11px]"
                 placeholder="Role (e.g. Best Helper)"
                 value={newCatRole}
                 onChange={(e) => setNewCatRole(e.target.value)}
               />
               <select
-                className="input !py-1.5 text-xs font-mono"
+                className="input !py-1 !px-2 text-[11px] font-mono"
                 value={newCatSticker}
                 onChange={(e) => setNewCatSticker(e.target.value)}
               >
@@ -708,13 +641,13 @@ export default function DailyVotingAdminPanel() {
               <button
                 type="button"
                 onClick={() => addCustomCategory()}
-                className="btn bg-sun text-ink !py-1.5 text-xs"
+                className="btn bg-sun text-ink !py-1 !px-2.5 text-[11px]"
               >
                 + Add category
               </button>
             </div>
             <input
-              className="input !py-1.5 text-xs"
+              className="input !py-1 !px-2 text-[11px]"
               placeholder="Explanation shown in info modal…"
               value={newCatDesc}
               onChange={(e) => setNewCatDesc(e.target.value)}
@@ -733,20 +666,12 @@ export default function DailyVotingAdminPanel() {
         {reviewLaunch && (
           <div className="border-[3px] border-ink rounded-2xl bg-[#FFF6B8] p-4 shadow-b6 flex flex-col gap-3">
             <div className="font-extrabold uppercase text-sm sm:text-base">
-              Pre-Launch Summary — Confirm All Settings
+              Confirm Opening Daily Voting
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs">
               <div><b>Title:</b> {form.title}</div>
-              <div><b>Reward:</b> +{form.rewardPoints} PTS per category winner</div>
-              <div><b>Dates:</b> {form.startDate} to {form.endDate} ({form.daysCount} days)</div>
-              <div><b>Daily Kyiv window:</b> Open {form.openTime} · Close {form.closeTime} · Results {form.resultsTime}</div>
-              <div>
-                <b>Inactive days:</b>{' '}
-                {[
-                  ...(form.inactiveWeekdays || []).map((wd) => WEEKDAYS.find((x) => x.idx === wd)?.label),
-                  ...(form.inactiveDates || []),
-                ].filter(Boolean).join(', ') || 'None'}
-              </div>
+              <div><b>Round Date:</b> {form.activeDay || todayKyiv}</div>
+              <div><b>Default Points:</b> +{form.rewardPoints} PTS per winner (editable before sending)</div>
               <div>
                 <b>Active categories ({form.categories.filter((c) => c.active !== false).length}):</b>{' '}
                 {form.categories.filter((c) => c.active !== false).map((c) => c.title).join(', ')}
@@ -754,10 +679,10 @@ export default function DailyVotingAdminPanel() {
             </div>
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="button" disabled={busy} onClick={confirmLaunch} className="btn bg-neon text-ink text-xs">
-                {busy ? 'Launching…' : 'Confirm & Launch Voting →'}
+                {busy ? 'Opening…' : '✓ Confirm & Open Voting Now'}
               </button>
               <button type="button" onClick={() => setReviewLaunch(false)} className="btn bg-white text-ink text-xs">
-                Back to edit
+                Cancel
               </button>
             </div>
           </div>
@@ -765,15 +690,230 @@ export default function DailyVotingAdminPanel() {
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink/15">
           <button type="submit" disabled={busy} className="btn bg-white text-ink text-xs">
-            {isRunning ? 'Save settings for tomorrow' : 'Save as draft'}
+            Save settings
           </button>
-          {(!isRunning || savedStatus === 'draft') && !reviewLaunch && (
+          {!isOpen && !reviewLaunch && (
             <button type="button" disabled={busy} onClick={openLaunchSummary} className="btn bg-neon text-ink text-xs sm:text-sm">
-              Review summary &amp; launch →
+              Start / Open Voting →
             </button>
           )}
         </div>
       </form>
+
+      {/* WINNER REVIEW, CUSTOM POINTS EDITOR & SEND WITH CONFIRMATION */}
+      <section className="box overflow-hidden bg-white">
+        <div className="bg-ink text-white px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-extrabold uppercase text-sm sm:text-base">
+              Our Winners &amp; Points — {auditDay}
+            </h3>
+            <p className="font-mono text-[11px] text-sun">
+              Organizer-only vote tally ({uniqueParticipantsVoted} voted · {votesForAuditDay.length} votes). Edit winners/points below, confirm &amp; send when ready.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="input !py-1 !px-2 text-xs text-ink font-mono w-auto"
+              value={auditDay}
+              onChange={(e) => setAuditDay(e.target.value)}
+            >
+              {availableAuditDays.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+            {publishedDayResult ? (
+              <span className="tag bg-neon text-ink !text-[10px]">Winners Sent &amp; Published ✓</span>
+            ) : (
+              <button
+                type="button"
+                onClick={applyDefaultPointsToAll}
+                className="btn bg-white text-ink !px-2.5 !py-1 text-[11px]"
+              >
+                Set all to +{defaultPts} PTS
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="p-4 sm:p-5 bg-paper flex flex-col gap-4">
+          {publishedDayResult ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {(publishedDayResult.categories || []).map((c) => (
+                <div key={c.categoryId} className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-1.5">
+                  <div className="flex items-center gap-2 border-b border-ink/15 pb-1.5">
+                    <img
+                      src={CUSTOM_STICKERS[c.stickerKey] || CUSTOM_STICKERS.catCustom}
+                      alt=""
+                      className="w-5 h-5 object-contain shrink-0"
+                      draggable={false}
+                    />
+                    <span className="font-extrabold uppercase text-xs truncate">{c.categoryTitle}</span>
+                  </div>
+                  {(c.winners || []).length > 0 ? (
+                    <ul className="flex flex-col gap-1 text-xs">
+                      {c.winners.map((w) => (
+                        <li key={w.userId} className="flex items-center justify-between gap-2">
+                          <span className="font-extrabold">{nameOf(w.userId, w.name)}</span>
+                          <span className="tag bg-neon text-ink !text-[9px]">+{w.pointsAwarded ?? publishedDayResult.rewardPoints ?? 50} PTS</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <span className="font-mono text-[11px] text-mute">No winner selected</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {resolvedCategoryDrafts.map(({ cat, totalVotes, ranked, winners }) => (
+                  <div key={cat.id} className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 border-b border-ink/15 pb-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <img
+                          src={CUSTOM_STICKERS[cat.stickerKey] || CUSTOM_STICKERS.catCustom}
+                          alt=""
+                          className="w-5 h-5 object-contain shrink-0"
+                          draggable={false}
+                        />
+                        <span className="font-extrabold uppercase text-xs truncate">{cat.title}</span>
+                      </div>
+                      <span className="tag bg-paper text-ink !text-[9px] shrink-0">{totalVotes} votes</span>
+                    </div>
+
+                    {/* Private organizer vote leaders */}
+                    {ranked.length > 0 ? (
+                      <div className="bg-paper/80 rounded-lg px-2 py-1.5 flex flex-col gap-0.5 text-[11px]">
+                        <div className="font-mono text-[9px] font-bold uppercase text-mute">Vote tally (private):</div>
+                        {ranked.slice(0, 3).map((r, i) => (
+                          <div key={r.uid} className="flex items-center justify-between gap-2">
+                            <span className={i === 0 ? 'font-extrabold text-ink truncate' : 'text-mute truncate'}>
+                              {i + 1}. {r.name}
+                            </span>
+                            <span className="font-mono font-bold text-cobalt shrink-0">{r.count}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="font-mono text-[10px] text-mute">No votes cast yet</span>
+                    )}
+
+                    {/* Editable winners & custom points */}
+                    <div className="flex flex-col gap-1.5 pt-1 border-t border-ink/15">
+                      <div className="font-mono text-[9px] font-extrabold uppercase text-ink">
+                        Selected Winner(s) &amp; Points:
+                      </div>
+                      {winners.map((w) => (
+                        <div key={w.userId} className="flex items-center gap-1.5 bg-[#FFF9D6] border border-ink rounded-lg px-2 py-1">
+                          <span className="font-bold text-xs flex-1 min-w-0 truncate">{w.name}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={500}
+                            aria-label={`Points for ${w.name}`}
+                            className="input !py-0.5 !px-1.5 text-xs w-16 text-right font-mono font-bold"
+                            value={w.points}
+                            onChange={(e) => updateWinnerPoints(cat.id, winners, w.userId, e.target.value)}
+                          />
+                          <span className="font-mono text-[9px] font-bold text-mute">PTS</span>
+                          <button
+                            type="button"
+                            onClick={() => removeWinnerFromCategory(cat.id, winners, w.userId)}
+                            className="text-hot font-black text-xs px-1 cursor-pointer"
+                            aria-label={`Remove ${w.name}`}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+
+                      <select
+                        className="input !py-1 !px-2 text-[11px] font-mono"
+                        value=""
+                        onChange={(e) => {
+                          addWinnerToCategory(cat.id, winners, e.target.value);
+                        }}
+                      >
+                        <option value="">+ Add / pick winner…</option>
+                        {participantUsers.map((u) => (
+                          <option key={u.id} value={u.id}>{u.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Confirmation Panel or Action Button */}
+              {confirmSendWinners ? (
+                <div className="border-[3px] border-ink rounded-2xl bg-[#FFF6B8] p-4 shadow-b6 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-extrabold uppercase text-sm sm:text-base">
+                      Confirm Sending Points to All Winners ({auditDay})
+                    </div>
+                    <span className="tag bg-ink text-sun !text-[10px]">
+                      {totalPendingWinners} awards · {totalPendingPoints} PTS total
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {resolvedCategoryDrafts.map(({ cat, winners }) => (
+                      <div key={cat.id} className="border-2 border-ink rounded-xl bg-white p-2.5 text-xs">
+                        <div className="font-extrabold uppercase text-[11px] text-cobalt mb-1">{cat.title}</div>
+                        {winners.length > 0 ? (
+                          winners.map((w) => (
+                            <div key={w.userId} className="flex items-center justify-between gap-2 font-bold">
+                              <span className="truncate">{w.name}</span>
+                              <span className="font-mono text-ink shrink-0">+{Number(w.points) || 0} PTS</span>
+                            </div>
+                          ))
+                        ) : (
+                          <span className="font-mono text-[10px] text-mute">Skipped (no winner)</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="font-mono text-[11px] text-ink/80">
+                    Points will be credited immediately and &ldquo;Our Winners&rdquo; (names &amp; categories only, no vote counts) will be shown to participants.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleConfirmSendWinners}
+                      className="btn bg-neon text-ink text-xs sm:text-sm"
+                    >
+                      {busy ? 'Sending…' : '✓ Confirm & Send to All Winners'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setConfirmSendWinners(false)}
+                      className="btn bg-white text-ink text-xs"
+                    >
+                      Back / Edit points
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink/15">
+                  <span className="font-mono text-xs font-bold text-ink">
+                    Ready: <b>{totalPendingWinners}</b> winner(s) · <b>{totalPendingPoints} PTS</b> total
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busy || totalPendingWinners === 0}
+                    onClick={openConfirmSendWinners}
+                    className="btn bg-sun text-ink text-xs sm:text-sm disabled:opacity-50"
+                  >
+                    Send to all winners →
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </section>
 
       {/* Participant Category Suggestions */}
       <section className="box overflow-hidden bg-white">
@@ -812,129 +952,6 @@ export default function DailyVotingAdminPanel() {
           {pendingSuggestions.length === 0 && (
             <p className="p-4 font-mono text-xs text-mute">No participant category suggestions yet.</p>
           )}
-        </div>
-      </section>
-
-      {/* ADMIN AUDIT: Category Tally + Named Vote Log ("who voted for whom") */}
-      <section className="box overflow-hidden bg-white">
-        <div className="bg-ink text-white px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="font-extrabold uppercase text-sm sm:text-base">
-              Admin Audit — Votes by Name &amp; Tally
-            </h3>
-            <p className="font-mono text-[11px] text-sun">
-              Only organizers can see individual voter names. Participants only see anonymous final winners.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              className="input !py-1 !px-2 text-xs text-ink font-mono w-auto"
-              value={auditDay}
-              onChange={(e) => setAuditDay(e.target.value)}
-            >
-              {availableAuditDays.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
-            {dailyVotingConfig && !dayAlreadyTallied && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleManualTally}
-                className="btn bg-sun text-ink !px-3 !py-1 text-xs"
-              >
-                Tally &amp; award points now
-              </button>
-            )}
-            {dayAlreadyTallied && (
-              <span className="tag bg-neon text-ink !text-[10px]">Tallied &amp; Paid ✓</span>
-            )}
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 bg-paper flex flex-col gap-5">
-          {/* Live Category Leaders Summary for Admin */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {categoryLeaderPreview.map(({ cat, totalVotes, ranked }) => (
-              <div key={cat.id} className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between gap-2 border-b border-ink/15 pb-1.5">
-                  <span className="font-extrabold uppercase text-xs truncate">{cat.title}</span>
-                  <span className="tag bg-paper text-ink !text-[9px]">{totalVotes} votes</span>
-                </div>
-                {ranked.length > 0 ? (
-                  <ul className="flex flex-col gap-1 text-xs">
-                    {ranked.slice(0, 4).map((r, i) => (
-                      <li key={r.uid} className="flex items-center justify-between gap-2">
-                        <span className={i === 0 ? 'font-extrabold text-ink' : 'text-mute'}>
-                          {i + 1}. {r.name}
-                        </span>
-                        <span className="font-mono font-bold text-cobalt">{r.count}</span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <span className="font-mono text-[11px] text-mute">No votes yet</span>
-                )}
-              </div>
-            ))}
-          </div>
-
-          {/* Full Who-Voted-For-Whom Named Table */}
-          <div className="border-[3px] border-ink rounded-xl bg-white overflow-hidden">
-            <div className="bg-paper border-b-2 border-ink px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-xs font-extrabold uppercase">
-                Individual Ballots with Names ({filteredAuditVotes.length})
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  className="input !py-1 !px-2 text-xs font-mono w-auto"
-                  value={auditCatFilter}
-                  onChange={(e) => setAuditCatFilter(e.target.value)}
-                >
-                  <option value="all">All categories</option>
-                  {form.categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.title}</option>
-                  ))}
-                </select>
-                <input
-                  className="input !py-1 !px-2 text-xs w-44"
-                  placeholder="Filter voter or nominee…"
-                  value={auditSearch}
-                  onChange={(e) => setAuditSearch(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="overflow-x-auto max-h-96 overflow-y-auto">
-              <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                <thead className="bg-sun/50 font-mono text-[11px] uppercase border-b-2 border-ink sticky top-0">
-                  <tr>
-                    <th className="px-3.5 py-2">Voter (Who voted)</th>
-                    <th className="px-3.5 py-2">Category</th>
-                    <th className="px-3.5 py-2">Voted For (Winner Pick)</th>
-                    <th className="px-3.5 py-2">Time</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ink/10">
-                  {filteredAuditVotes.map((v) => (
-                    <tr key={v.id} className="hover:bg-paper/70">
-                      <td className="px-3.5 py-2 font-bold">{nameOf(v.voterId, v.voterName)}</td>
-                      <td className="px-3.5 py-2 font-mono text-xs">{v.categoryTitle || v.categoryId}</td>
-                      <td className="px-3.5 py-2 font-extrabold text-cobalt">{nameOf(v.candidateId, v.candidateName)}</td>
-                      <td className="px-3.5 py-2 font-mono text-[11px] text-mute">{fmtVoteTime(v.updatedAt)}</td>
-                    </tr>
-                  ))}
-                  {filteredAuditVotes.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="px-4 py-6 text-center font-mono text-xs text-mute">
-                        No individual votes recorded for {auditDay} matching current filters.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       </section>
     </div>

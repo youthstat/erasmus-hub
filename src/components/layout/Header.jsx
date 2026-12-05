@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import ModalShell from '../modals/ModalShell.jsx';
 import MouseAvatar from '../ui/MouseAvatar.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatScore } from '../../utils/format.js';
 import { ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
-import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 
 function normalizeExternalUrl(raw) {
   const s = String(raw || '').trim();
@@ -14,11 +14,7 @@ function normalizeExternalUrl(raw) {
 }
 
 const UploadCamera = () => (
-  <img src={ERASMUS_STICKERS.camera} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-);
-
-const MsgIcon = () => (
-  <img src={CUSTOM_STICKERS.navChat} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+  <img src={V2_STICKERS.uiCamera} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
 );
 
 export default function Header({ back }) {
@@ -31,36 +27,11 @@ export default function Header({ back }) {
     totalNotificationCount,
     homeHidden,
     hubSettings,
-    unreadSfMessages,
   } = useApp();
   const [mediaNotice, setMediaNotice] = useState(false);
-  const [msgOpen, setMsgOpen] = useState(false);
-  const msgWrapRef = useRef(null);
-  const navigate = useNavigate();
 
   const showAsk = isAdmin || !homeHidden?.ask;
   const mediaUrl = normalizeExternalUrl(hubSettings?.mediaUploadUrl);
-  const unread = unreadSfMessages || [];
-
-  useEffect(() => {
-    if (!msgOpen) return undefined;
-    const onDown = (e) => {
-      if (msgWrapRef.current && !msgWrapRef.current.contains(e.target)) setMsgOpen(false);
-    };
-    const onKey = (e) => {
-      if (e.key === 'Escape') setMsgOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [msgOpen]);
-
-  useEffect(() => {
-    if (unread.length === 0 && msgOpen) setMsgOpen(false);
-  }, [unread.length, msgOpen]);
 
   const iconChipCls = 'btn !p-1.5 sm:!p-2 w-9 h-9 sm:w-10 sm:h-10 shrink-0';
 
@@ -87,54 +58,6 @@ export default function Header({ back }) {
     </button>
   );
 
-  const messageButton = profile && unread.length > 0 ? (
-    <div ref={msgWrapRef} className="relative shrink-0">
-      <button
-        type="button"
-        onClick={() => setMsgOpen((v) => !v)}
-        aria-label={`${unread.length} unread message${unread.length === 1 ? '' : 's'}`}
-        title="Unread messages"
-        className={`${iconChipCls} bg-sun text-ink relative`}
-      >
-        <MsgIcon />
-        <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none shadow-[1px_1px_0_#111] pointer-events-none">
-          {unread.length > 99 ? '99+' : unread.length}
-        </span>
-      </button>
-
-      {msgOpen && (
-        <div className="absolute right-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] border-[3px] border-ink rounded-2xl bg-white shadow-b6 overflow-hidden z-50">
-          <div className="bg-sun border-b-[3px] border-ink px-3.5 py-2 flex items-center justify-between gap-2 font-mono text-xs font-extrabold uppercase">
-            <span>New messages ({unread.length})</span>
-            <button type="button" onClick={() => setMsgOpen(false)} aria-label="Close messages" className="text-ink hover:opacity-70">✕</button>
-          </div>
-          <div className="divide-y-2 divide-ink/15 max-h-72 overflow-y-auto bg-paper">
-            {unread.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  setMsgOpen(false);
-                  navigate(m.to);
-                }}
-                className="w-full text-left px-3.5 py-2.5 bg-white hover:bg-sun/25 transition-colors flex flex-col gap-1 cursor-pointer"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-extrabold uppercase text-ink flex items-center gap-1.5">
-                    <img src={CUSTOM_STICKERS.navChat} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
-                    <span>{m.from}</span>
-                  </span>
-                  <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt shrink-0">Open chat →</span>
-                </div>
-                <p className="text-xs sm:text-sm font-medium text-ink line-clamp-2">“{m.text}”</p>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  ) : null;
-
   const topNotificationButton = totalNotificationCount > 0 ? (
     <button
       type="button"
@@ -143,7 +66,7 @@ export default function Header({ back }) {
       title="Notifications"
       className={`${iconChipCls} bg-white text-ink relative`}
     >
-      <img src={CUSTOM_STICKERS.notifStartingSoon} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+      <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
       <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none shadow-[1px_1px_0_#111] pointer-events-none">
         {totalNotificationCount > 99 ? '99+' : totalNotificationCount}
       </span>
@@ -184,7 +107,7 @@ export default function Header({ back }) {
           )}
         </div>
 
-        {/* Right side: Picture-only Help, Photo & Video, Admin Message + Unread Messages + Account */}
+        {/* Right side: Help, Photo & Video, Notifications (only if unread > 0), Admin Broadcast, Account */}
         <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 min-w-0">
           {isAdmin && (
             <button
@@ -194,7 +117,7 @@ export default function Header({ back }) {
               aria-label="Send message to all participants"
               className={`${iconChipCls} bg-[#FFE200] text-ink`}
             >
-              <img src={ERASMUS_STICKERS.megaphone} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+              <img src={V2_STICKERS.mouseMegaphone} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
             </button>
           )}
           {showAsk && (
@@ -204,7 +127,6 @@ export default function Header({ back }) {
           )}
           {mediaButton}
           {topNotificationButton}
-          {messageButton}
           {profileButton}
         </div>
       </header>

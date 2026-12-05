@@ -9,6 +9,7 @@ import { useApp } from '../context/AppContext.jsx';
 import { useOscar } from '../hooks/useOscar.js';
 import { OSCAR_STAGES, OSCAR_PRIZES } from '../config/settings.js';
 import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
+import { V2_STICKERS } from '../assets/v2_stickers/index.js';
 
 export default function OscarPage() {
   const { profile, accountId, isAdmin, openAccount } = useApp();
@@ -36,27 +37,27 @@ export default function OscarPage() {
         </Banner>
 
         {/* prizes + stages */}
-        <section className="grid grid-cols-3 gap-2 sm:gap-4">
+        <section className="grid grid-cols-3 gap-2 sm:gap-3">
           {OSCAR_PRIZES.map((p, i) => (
-            <div key={p.label} className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-2 sm:p-4 min-w-0 ${['bg-hot text-white', 'bg-cobalt text-white', 'bg-white'][i % 3]}`}>
-              <div className="font-mono text-[9px] sm:text-xs font-bold uppercase leading-tight truncate">{p.label}</div>
-              <div className="text-sm sm:text-2xl font-extrabold leading-tight my-0.5">{p.value}</div>
-              <div className="font-mono text-[9px] sm:text-xs leading-tight opacity-90">{p.note}</div>
+            <div key={p.label} className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-2 sm:p-3 min-w-0 ${['bg-hot text-white', 'bg-cobalt text-white', 'bg-white'][i % 3]}`}>
+              <div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase leading-tight truncate">{p.label}</div>
+              <div className="text-sm sm:text-xl font-extrabold leading-tight my-0.5">{p.value}</div>
+              <div className="font-mono text-[9px] sm:text-[11px] leading-tight opacity-90">{p.note}</div>
             </div>
           ))}
         </section>
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-base sm:text-xl font-extrabold uppercase">The evening in {OSCAR_STAGES.length} stages</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5 sm:gap-3">
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-sm sm:text-lg font-extrabold uppercase">The evening in {OSCAR_STAGES.length} stages</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
             {OSCAR_STAGES.map((s, i) => (
-              <div key={s.title} className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-white p-2.5 sm:p-3.5 flex flex-col gap-1 sm:gap-1.5 min-w-0">
-                <div className="flex items-center justify-between font-mono text-[10px] sm:text-[11px] font-bold uppercase text-cobalt">
+              <div key={s.title} className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-white p-2.5 sm:p-3 flex flex-col gap-1 min-w-0">
+                <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase text-cobalt">
                   <span>Stage {String(i + 1).padStart(2, '0')}</span>
                   {i < OSCAR_STAGES.length - 1 && <span aria-hidden="true" className="font-extrabold text-ink">→</span>}
                 </div>
-                <h3 className="text-xs sm:text-base font-extrabold uppercase leading-tight">{s.title}</h3>
-                <p className="text-[11px] sm:text-sm font-medium leading-snug">{s.text}</p>
+                <h3 className="text-xs sm:text-sm font-extrabold uppercase leading-tight">{s.title}</h3>
+                <p className="text-[11px] sm:text-xs font-medium leading-snug">{s.text}</p>
               </div>
             ))}
           </div>
@@ -64,44 +65,47 @@ export default function OscarPage() {
 
         {/* my crew: hidden for participants while the voting is on */}
         {hideCrew ? (
-          <section className="box shadow-b8 p-5 sm:p-6 bg-ink text-white flex flex-col gap-2">
-            <div className="font-mono text-xs font-bold uppercase text-sun">{status === 'open' ? 'Voting is open' : 'Voting is closed'}</div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold uppercase">🗳 Time to vote!</h2>
-            <p className="text-lg sm:text-xl font-extrabold uppercase text-neon">Who will be the winner?</p>
+          <section className="box shadow-b6 p-3.5 sm:p-4 bg-ink text-white flex flex-col gap-1">
+            <div className="font-mono text-[10px] font-bold uppercase text-sun">{status === 'open' ? 'Voting is open' : 'Voting is closed'}</div>
+            <h2 className="text-base sm:text-lg font-extrabold uppercase flex items-center gap-2">
+              <img src={V2_STICKERS.mouseClapper} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+              <span>Time to vote!</span>
+            </h2>
+            <p className="text-xs sm:text-sm font-bold text-neon">Who will be the winner?</p>
           </section>
         ) : (
-        <section className="box shadow-b8 overflow-hidden">
-          <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs sm:text-sm font-bold uppercase">{myTeam ? 'Your film crew' : 'Create your film crew'}</div>
-          <div className="p-4 sm:p-5 bg-paper flex flex-col gap-3.5">
-            {votingStarted && isAdmin && <p className="border-[3px] border-ink rounded-xl bg-sun px-3 py-2 font-mono text-xs font-bold">Admin view — this block is hidden from participants while the voting is {status === 'open' ? 'open' : 'closed'}.</p>}
+        <section className="box shadow-b6 overflow-hidden">
+          <div className="bg-ink text-white px-3.5 py-2 font-mono text-xs font-bold uppercase">{myTeam ? 'Your film crew' : 'Create your film crew'}</div>
+          <div className="p-3.5 sm:p-4 bg-paper flex flex-col gap-3">
+            {votingStarted && isAdmin && <p className="border-[2.5px] border-ink rounded-xl bg-sun px-3 py-1.5 font-mono text-[11px] font-bold">Admin view — this block is hidden from participants while the voting is {status === 'open' ? 'open' : 'closed'}.</p>}
             {!profile && (
-              <div className="flex flex-col gap-3 items-start">
-                <p className="text-sm font-medium">Sign in to create a crew or to see yours.</p>
-                <button className="btn bg-neon text-xs" onClick={() => openAccount(null)}>Sign in / Register</button>
+              <div className="flex flex-col gap-2.5 items-start">
+                <p className="text-xs sm:text-sm font-medium">Sign in to create a crew or to see yours.</p>
+                <button className="btn bg-neon !px-3 !py-1.5 text-xs" onClick={() => openAccount(null)}>Sign in / Register</button>
               </div>
             )}
             {profile && !myTeam && (
-              <div className="flex flex-col gap-3 items-start">
-                <p className="text-sm font-medium">You are not in a crew yet. Press the button, fill in the form and press “Register crew” — all selected people will see the crew in their profile.</p>
-                <button className="btn bg-sun text-xs flex items-center gap-2" onClick={() => setModal({ type: 'team', team: null })}>
-                  <img src={ERASMUS_STICKERS.clapper} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+              <div className="flex flex-col gap-2.5 items-start">
+                <p className="text-xs sm:text-sm font-medium">You are not in a crew yet. Press the button, fill in the form and press “Register crew” — all selected people will see the crew in their profile.</p>
+                <button className="btn bg-sun !px-3 !py-1.5 text-xs flex items-center gap-2" onClick={() => setModal({ type: 'team', team: null })}>
+                  <img src={ERASMUS_STICKERS.clapper} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
                   <span>Create film crew</span>
                 </button>
               </div>
             )}
             {profile && myTeam && (
-              <div className="flex flex-col gap-3.5">
+              <div className="flex flex-col gap-3">
                 <div>
-                  <div className="font-mono text-xs font-bold uppercase text-mute">Film / team</div>
-                  <h2 className="text-xl sm:text-2xl font-extrabold uppercase break-words">{myTeam.title}</h2>
-                  <div className="mt-1.5 font-mono text-xs sm:text-sm"><b>Director:</b> {nameOf(myTeam.directorId)}</div>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {(myTeam.memberIds || []).map((u) => <span key={u} className={`tag ${u === myTeam.directorId ? 'bg-sun' : 'bg-white'}`}>{nameOf(u)}{u === myTeam.directorId ? ' · DIR' : ''}</span>)}
+                  <div className="font-mono text-[11px] font-bold uppercase text-mute">Film / team</div>
+                  <h2 className="text-base sm:text-xl font-extrabold uppercase break-words">{myTeam.title}</h2>
+                  <div className="mt-1 font-mono text-xs"><b>Director:</b> {nameOf(myTeam.directorId)}</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {(myTeam.memberIds || []).map((u) => <span key={u} className={`tag !text-[10px] ${u === myTeam.directorId ? 'bg-sun' : 'bg-white'}`}>{nameOf(u)}{u === myTeam.directorId ? ' · DIR' : ''}</span>)}
                   </div>
                 </div>
-                <div className="border-[3px] border-ink rounded-xl bg-white p-3.5 flex flex-col gap-2.5">
-                  <div className="font-mono text-xs font-bold uppercase">Voting nominations</div>
-                  <p className="text-xs sm:text-sm font-medium">
+                <div className="border-[2.5px] border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
+                  <div className="font-mono text-[11px] font-bold uppercase">Voting nominations</div>
+                  <p className="text-xs font-medium">
                     {frozen
                       ? `✓ ${NOMINATED_MSG}`
                       : myTeam.nominated
@@ -111,12 +115,12 @@ export default function OscarPage() {
                     {!myTeam.nominated && !locked && config.expectedTeams > 0 && ` Crews sent: ${sentCount} of ${config.expectedTeams}.`}
                   </p>
                   {!frozen && (
-                    <div className="flex flex-wrap gap-2.5">
-                      <button className="btn bg-neon text-xs disabled:opacity-50 flex items-center gap-2" disabled={locked && !isAdmin} onClick={() => setModal({ type: 'nominate', team: myTeam })}>
-                        <img src={ERASMUS_STICKERS.oscar} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+                    <div className="flex flex-wrap gap-2">
+                      <button className="btn bg-neon !px-3 !py-1.5 text-xs disabled:opacity-50 flex items-center gap-1.5" disabled={locked && !isAdmin} onClick={() => setModal({ type: 'nominate', team: myTeam })}>
+                        <img src={ERASMUS_STICKERS.oscar} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
                         <span>{myTeam.nominated ? 'Change nominations' : 'Send to voting'}</span>
                       </button>
-                      {canManage && <button className="btn bg-white text-xs" onClick={() => setModal({ type: 'team', team: myTeam })}>Edit crew</button>}
+                      {canManage && <button className="btn bg-white !px-3 !py-1.5 text-xs" onClick={() => setModal({ type: 'team', team: myTeam })}>Edit crew</button>}
                     </div>
                   )}
                 </div>
@@ -127,32 +131,32 @@ export default function OscarPage() {
         )}
 
         {/* voting */}
-        <section className={`box shadow-b8 p-4 sm:p-5 flex flex-col gap-2.5 items-start ${status === 'open' ? 'bg-neon' : 'bg-white'}`}>
-          <h2 className="text-lg sm:text-xl font-extrabold uppercase">The Oscar ballot</h2>
-          {status === 'draft' && <p className="text-sm font-bold">{myTeam?.nominated ? NOMINATED_MSG : 'The voting is not open yet. The organizers will open it after the screening.'}</p>}
-          {status === 'closed' && <p className="text-sm font-bold">The voting is closed. The winners will be announced at the gala.</p>}
+        <section className={`box shadow-b6 p-3.5 sm:p-4 flex flex-col gap-2 items-start ${status === 'open' ? 'bg-neon' : 'bg-white'}`}>
+          <h2 className="text-sm sm:text-lg font-extrabold uppercase">The Oscar ballot</h2>
+          {status === 'draft' && <p className="text-xs sm:text-sm font-bold">{myTeam?.nominated ? NOMINATED_MSG : 'The voting is not open yet. The organizers will open it after the screening.'}</p>}
+          {status === 'closed' && <p className="text-xs sm:text-sm font-bold">The voting is closed. The winners will be announced at the gala.</p>}
           {status === 'open' && (hasVoted
-            ? <p className="text-sm font-bold">✓ You have already voted. Thank you for filling in the form!</p>
-            : <><p className="text-sm font-bold">The voting is open! Each participant has one ballot.</p><Link to="/oscar/vote" className="btn bg-ink text-neon text-xs">Open the ballot →</Link></>)}
-          {isAdmin && status !== 'open' && <Link to="/oscar/vote" className="btn bg-sun text-xs">Preview the ballot (admin)</Link>}
+            ? <p className="text-xs sm:text-sm font-bold">✓ You have already voted. Thank you for filling in the form!</p>
+            : <><p className="text-xs sm:text-sm font-bold">The voting is open! Each participant has one ballot.</p><Link to="/oscar/vote" className="btn bg-ink text-neon !px-3 !py-1.5 text-xs">Open the ballot →</Link></>)}
+          {isAdmin && status !== 'open' && <Link to="/oscar/vote" className="btn bg-sun !px-3 !py-1.5 text-xs">Preview the ballot (admin)</Link>}
         </section>
 
         {/* all crews */}
-        <section className="flex flex-col gap-3">
-          <h2 className="text-base sm:text-xl font-extrabold uppercase">Registered crews · {teams.length}</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3.5">
+        <section className="flex flex-col gap-2.5">
+          <h2 className="text-sm sm:text-lg font-extrabold uppercase">Registered crews · {teams.length}</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
             {teams.map((t) => (
-              <div key={t.id} className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-2.5 sm:p-3.5 flex flex-col gap-1.5 sm:gap-2 min-w-0 ${t.id === myTeam?.id ? 'bg-sun/40' : 'bg-white'}`}>
-                {t.cover && <img src={t.cover} alt={t.title} className="w-full aspect-video object-cover border-[2.5px] sm:border-[3px] border-ink rounded-lg" />}
+              <div key={t.id} className={`border-[2.5px] border-ink rounded-xl shadow-b4 p-2.5 sm:p-3 flex flex-col gap-1 min-w-0 ${t.id === myTeam?.id ? 'bg-sun/40' : 'bg-white'}`}>
+                {t.cover && <img src={t.cover} alt={t.title} className="w-full aspect-video object-cover border-[2.5px] border-ink rounded-lg" />}
                 <div className="flex flex-wrap justify-between gap-1 items-start">
-                  <h3 className="text-xs sm:text-base font-extrabold uppercase break-words leading-tight">{t.title}</h3>
-                  <span className={`tag !text-[9px] sm:!text-[11px] shrink-0 ${t.nominated ? 'bg-neon' : 'bg-paper'}`}>{t.nominated ? 'IN VOTING' : 'IN PROGRESS'}</span>
+                  <h3 className="text-xs sm:text-sm font-extrabold uppercase break-words leading-tight">{t.title}</h3>
+                  <span className={`tag !text-[9px] shrink-0 ${t.nominated ? 'bg-neon' : 'bg-paper'}`}>{t.nominated ? 'IN VOTING' : 'IN PROGRESS'}</span>
                 </div>
-                <div className="font-mono text-[10px] sm:text-xs"><b>Dir:</b> {nameOf(t.directorId)} · {(t.memberIds || []).length} members</div>
-                <div className="font-mono text-[10px] sm:text-xs text-mute break-words">{(t.memberIds || []).map(nameOf).join(', ')}</div>
+                <div className="font-mono text-[10px] sm:text-[11px]"><b>Dir:</b> {nameOf(t.directorId)} · {(t.memberIds || []).length} members</div>
+                <div className="font-mono text-[10px] sm:text-[11px] text-mute break-words">{(t.memberIds || []).map(nameOf).join(', ')}</div>
               </div>
             ))}
-            {teams.length === 0 && <p className="font-mono text-sm col-span-full">No crews yet. Be the first!</p>}
+            {teams.length === 0 && <p className="font-mono text-xs col-span-full">No crews yet. Be the first!</p>}
           </div>
         </section>
       </div>

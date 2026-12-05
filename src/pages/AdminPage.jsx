@@ -20,10 +20,11 @@ import AnnouncementsAdminPanel from '../components/admin/AnnouncementsAdminPanel
 import DailyVotingAdminPanel from '../components/admin/DailyVotingAdminPanel.jsx';
 import LeaderboardTable from '../components/leaderboard/LeaderboardTable.jsx';
 import { useApp } from '../context/AppContext.jsx';
-import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
+import { V2_STICKERS } from '../assets/v2_stickers/index.js';
+import kawaiiDragon from '../assets/costumes/kawaii_dragon.png';
 
 export default function AdminPage() {
   const {
@@ -74,21 +75,23 @@ export default function AdminPage() {
     {
       group: 'Submissions, Points & Management',
       items: [
-        { id: 'announcements', icon: CUSTOM_STICKERS.announceMegaphone, label: 'Message All Participants', badge: allAnnouncements.length, cls: 'bg-[#FFE200] text-ink', node: <AnnouncementsAdminPanel /> },
+        { id: 'announcements', icon: V2_STICKERS.mouseMegaphone, label: 'Notifications', labelDesktop: 'Message All Participants', badge: allAnnouncements.length, cls: 'bg-[#FFE200] text-ink', node: <AnnouncementsAdminPanel /> },
         {
           id: 'daily-voting',
-          icon: CUSTOM_STICKERS.dailyVoting,
-          label: 'Daily Voting & Results',
+          icon: V2_STICKERS.mouseStarcard,
+          label: 'Daily Voting',
+          labelDesktop: 'Daily Voting & Results',
           badge: (dailySuggestions || []).filter((s) => s.status === 'pending').length || dailyVotes.length,
           cls: 'bg-[#CBE6FF] text-ink',
           node: <DailyVotingAdminPanel />,
         },
-        { id: 'activity', icon: CUSTOM_STICKERS.badgeCheck, label: 'Submissions & All Activity', badge: totalPending, cls: 'bg-sun text-ink', node: <ActivityCenterPanel /> },
-        { id: 'points', icon: CUSTOM_STICKERS.awardStar, label: 'Batch & Manual Points', cls: 'bg-neon text-ink', node: <ManualPoints /> },
+        { id: 'activity', icon: V2_STICKERS.mouseChecklist, label: 'Activity', labelDesktop: 'Submissions & All Activity', badge: totalPending, cls: 'bg-sun text-ink', node: <ActivityCenterPanel /> },
+        { id: 'points', icon: V2_STICKERS.mousePlus, label: 'Points', labelDesktop: 'Batch & Manual Points', cls: 'bg-neon text-ink', node: <ManualPoints /> },
         {
           id: 'missions',
-          icon: ERASMUS_STICKERS.coin,
+          icon: V2_STICKERS.mouseTarget,
           label: 'Missions',
+          labelDesktop: 'Missions',
           badge: allMissions.length,
           cls: 'bg-[#FFE200] text-ink',
           node: (
@@ -100,25 +103,25 @@ export default function AdminPage() {
             </div>
           ),
         },
-        { id: 'leaderboard', icon: MOUSE_STICKERS.mousePodium, label: 'Participants & Leaderboard', badge: users.length, cls: 'bg-white text-ink', node: <LeaderboardTable /> },
-        { id: 'media', icon: ERASMUS_STICKERS.camera, label: 'Photo & Video Link', cls: 'bg-[#00E676] text-ink', node: <MediaLinkAdminPanel /> },
-        { id: 'help', icon: ERASMUS_STICKERS.lifebuoy, label: 'Ask the Team & Contacts', badge: openHelpCount, cls: 'bg-hot text-white', node: <HelpAdminPanel /> },
-        { id: 'home', icon: CUSTOM_STICKERS.navHome, label: 'Home Screen', cls: 'bg-[#B89CFF] text-ink', node: <HomeControlPanel /> },
+        { id: 'leaderboard', icon: V2_STICKERS.mousePodium, label: 'Leaderboard', labelDesktop: 'Participants & Leaderboard', badge: users.length, cls: 'bg-white text-ink', node: <LeaderboardTable /> },
+        { id: 'media', icon: V2_STICKERS.uiCamera, label: 'Media Link', labelDesktop: 'Photo & Video Link', cls: 'bg-[#00E676] text-ink', node: <MediaLinkAdminPanel /> },
+        { id: 'help', icon: V2_STICKERS.mouseAlert, label: 'Help Desk', labelDesktop: 'Ask the Team & Contacts', badge: openHelpCount, cls: 'bg-hot text-white', node: <HelpAdminPanel /> },
+        { id: 'home', icon: V2_STICKERS.uiGear, label: 'Home Screen', labelDesktop: 'Home Screen', cls: 'bg-[#B89CFF] text-ink', node: <HomeControlPanel /> },
       ],
     },
     {
       group: 'Games & Activities (open window)',
       items: [
-        { id: 'sf', icon: MOUSE_STICKERS.mouseGift, label: 'Secret Friend', cls: 'bg-neon text-ink', node: <GamesAdminPanel mode="sf" /> },
-        { id: 'kg', icon: MOUSE_STICKERS.mouseSkull, label: 'Killer Game', cls: 'bg-hot text-white', node: <GamesAdminPanel mode="kg" /> },
-        { id: 'oscar', icon: MOUSE_STICKERS.mouseOscar, label: 'Oscar Night', cls: 'bg-ink text-white', node: <OscarAdminPanel /> },
-        { id: 'punishment', icon: MOUSE_STICKERS.mouseViolator, label: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
-        { id: 'game2048', icon: ERASMUS_STICKERS.cheese, label: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
-        { id: 'heists', icon: MOUSE_STICKERS.mouseThief, label: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
-        { id: 'reflection', icon: ERASMUS_STICKERS.campfire, label: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel /> },
-        { id: 'crocodile', icon: HUB_STICKERS.crocodileMascot, label: 'Crocodile Phrases', cls: 'bg-[#00E676] text-ink', node: <CrocodileAdminPanel /> },
-        { id: 'erasmus', icon: HUB_STICKERS.erasmusBadge, label: 'Erasmus+ Claims', cls: 'bg-[#FFE200] text-ink', node: <ErasmusAdminPanel /> },
-        { id: 'gossips', icon: MOUSE_STICKERS.mouseMegaphone, label: 'Gossips & Board', cls: 'bg-[#FF6E2D] text-ink', node: <GossipsPanel /> },
+        { id: 'sf', icon: V2_STICKERS.mouseGift, label: 'Secret Friend', labelDesktop: 'Secret Friend', cls: 'bg-neon text-ink', node: <GamesAdminPanel mode="sf" /> },
+        { id: 'kg', icon: MOUSE_STICKERS.mouseSkull, label: 'Killer Game', labelDesktop: 'Killer Game', cls: 'bg-hot text-white', node: <GamesAdminPanel mode="kg" /> },
+        { id: 'oscar', icon: V2_STICKERS.mouseClapper, label: 'Oscar Night', labelDesktop: 'Oscar Night', cls: 'bg-ink text-white', node: <OscarAdminPanel /> },
+        { id: 'punishment', icon: V2_STICKERS.mouseBox, label: 'Punish Box', labelDesktop: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
+        { id: 'game2048', icon: V2_STICKERS.mouseGamepad, label: 'Rattie 2048', labelDesktop: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
+        { id: 'heists', icon: MOUSE_STICKERS.mouseThief, label: 'Heists', labelDesktop: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
+        { id: 'reflection', icon: V2_STICKERS.mouseHeart, label: 'Reflection', labelDesktop: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel /> },
+        { id: 'crocodile', icon: kawaiiDragon, label: 'Crocodile', labelDesktop: 'Crocodile Phrases', cls: 'bg-[#00E676] text-ink', node: <CrocodileAdminPanel /> },
+        { id: 'erasmus', icon: HUB_STICKERS.erasmusBadge, label: 'Erasmus+', labelDesktop: 'Erasmus+ Claims', cls: 'bg-[#FFE200] text-ink', node: <ErasmusAdminPanel /> },
+        { id: 'gossips', icon: V2_STICKERS.mouseChat, label: 'Gossips', labelDesktop: 'Gossips & Board', cls: 'bg-[#FF6E2D] text-ink', node: <GossipsPanel /> },
       ],
     },
   ];
@@ -142,7 +145,7 @@ export default function AdminPage() {
           <h1 className="text-2xl sm:text-3xl font-extrabold uppercase">Admin panel</h1>
           <p className="font-mono text-xs text-mute mt-0.5">
             {current
-              ? `Open window: ${current.label}`
+              ? `Open window: ${current.labelDesktop || current.label}`
               : 'Click any colored button below to open its own full window.'}
           </p>
         </div>
@@ -151,11 +154,11 @@ export default function AdminPage() {
           <span className="tag bg-neon">{allMissions.length} missions</span>
           {totalPending > 0 && <span className="tag bg-hot text-white">{totalPending} waiting</span>}
           <button type="button" className="tag bg-sun text-ink cursor-pointer inline-flex items-center gap-1" onClick={() => openWindow('announcements')}>
-            <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <img src={V2_STICKERS.mouseMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
             <span className="hidden sm:inline">Message everyone</span>
           </button>
           <button type="button" className="tag bg-[#B89CFF] text-ink inline-flex items-center gap-1 cursor-pointer" onClick={handleSyncDemo}>
-            <img src={MOUSE_STICKERS.mouseCool} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <img src={V2_STICKERS.mouseCool} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
             <span className="hidden sm:inline">Sync Demo</span>
           </button>
           <button type="button" className="tag bg-hot text-white cursor-pointer" onClick={logoutAdmin}>Exit admin</button>
@@ -168,7 +171,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {/* Dedicated Full-Page Window View (normal page scroll on laptop — no cramped modal trap) */}
+      {/* Dedicated Full-Page Window View */}
       {current ? (
         <div className="flex flex-col gap-4">
           {/* Window Switcher Bar */}
@@ -180,7 +183,7 @@ export default function AdminPage() {
             >
               ← All windows
             </button>
-            <div className="flex flex-wrap gap-2.5 min-w-0">
+            <div className="flex flex-wrap gap-2 min-w-0">
               {allItems.map((item) => {
                 const isActive = item.id === current.id;
                 const isUrgent = ['activity', 'help', 'heists', 'reflection'].includes(item.id);
@@ -198,7 +201,9 @@ export default function AdminPage() {
                       isActive ? `${item.cls} shadow-b2 ring-2 ring-ink ring-offset-1` : 'bg-paper text-ink hover:bg-sun/35'
                     }`}
                   >
-                    <span>{item.label}</span>
+                    <img src={item.icon || ERASMUS_STICKERS.coin} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+                    <span className="hidden sm:inline">{item.labelDesktop || item.label}</span>
+                    <span className="sm:hidden">{item.label}</span>
                     {typeof item.badge === 'number' && item.badge > 0 && (
                       <span className={`absolute -top-2 -right-2 min-w-[18px] h-[18px] px-1 rounded-full border-2 border-ink font-mono text-[9px] font-extrabold inline-flex items-center justify-center leading-none shadow-[1px_1px_0_#111] pointer-events-none ${badgeCls}`}>
                         {item.badge > 99 ? '99+' : item.badge}
@@ -214,9 +219,9 @@ export default function AdminPage() {
           <section className="box shadow-b8 overflow-hidden bg-white">
             <div className="bg-[#FFE200] px-4 sm:px-6 py-3 border-b-[3px] border-ink flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="inline-block w-3 h-3 bg-ink shrink-0" />
+                <img src={current.icon} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
                 <h2 className="font-mono font-extrabold text-sm sm:text-base tracking-wider uppercase truncate">
-                  {current.label}
+                  {current.labelDesktop || current.label}
                 </h2>
               </div>
               <button
@@ -254,13 +259,13 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* Colored Window Launcher Buttons (Submissions FIRST) */}
+          {/* Colored Window Launcher Buttons: sticker-first compact tiles on mobile, full sticker + title on desktop */}
           {SECTIONS.map((section) => (
             <section key={section.group} className="box shadow-b6 overflow-hidden">
               <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-bold uppercase">
                 {section.group}
               </div>
-              <div className="p-3 sm:p-5 bg-paper grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="p-3 sm:p-5 bg-paper grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                 {section.items.map((item) => {
                   const isUrgent = ['activity', 'help', 'heists', 'reflection'].includes(item.id);
                   const badgeCls = isUrgent && !item.cls.includes('bg-hot') && !item.cls.includes('bg-[#FF4B72]')
@@ -273,21 +278,24 @@ export default function AdminPage() {
                       key={item.id}
                       type="button"
                       onClick={() => openWindow(item.id)}
-                      className={`relative border-[3px] border-ink rounded-2xl px-3 py-3 sm:px-4 sm:py-3.5 shadow-b4 hover:-translate-y-0.5 hover:shadow-b6 active:translate-y-0 active:shadow-b2 transition-all flex items-center justify-start gap-2 text-left cursor-pointer ${item.cls}`}
+                      className={`relative border-[2.5px] sm:border-[3px] border-ink rounded-2xl px-2 py-2.5 sm:px-4 sm:py-3.5 shadow-b4 hover:-translate-y-0.5 hover:shadow-b6 active:translate-y-0 active:shadow-b2 transition-all flex flex-col sm:flex-row items-center sm:justify-start justify-center gap-1.5 sm:gap-2.5 text-center sm:text-left cursor-pointer ${item.cls}`}
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {item.icon && (
-                          <img
-                            src={item.icon}
-                            alt=""
-                            className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0 drop-shadow-[0_1px_0_rgba(17,17,17,0.2)]"
-                            draggable={false}
-                          />
-                        )}
-                        <span className="font-extrabold uppercase text-xs sm:text-sm leading-tight break-words">{item.label}</span>
-                      </div>
+                      {item.icon && (
+                        <img
+                          src={item.icon}
+                          alt=""
+                          className="w-10 h-10 sm:w-9 sm:h-9 object-contain shrink-0 drop-shadow-[0_1px_0_rgba(17,17,17,0.2)]"
+                          draggable={false}
+                        />
+                      )}
+                      <span className="sm:hidden font-extrabold uppercase text-[10px] leading-tight line-clamp-1">
+                        {item.label}
+                      </span>
+                      <span className="hidden sm:inline font-extrabold uppercase text-xs sm:text-sm leading-tight break-words">
+                        {item.labelDesktop || item.label}
+                      </span>
                       {typeof item.badge === 'number' && item.badge > 0 && (
-                        <span className={`absolute -top-2 -right-2 min-w-[24px] h-[24px] px-1.5 rounded-full border-[2.5px] border-ink font-mono text-[11px] font-extrabold inline-flex items-center justify-center leading-none shadow-b2 pointer-events-none ${badgeCls}`}>
+                        <span className={`absolute -top-2 -right-2 min-w-[22px] sm:min-w-[24px] h-[22px] sm:h-[24px] px-1 sm:px-1.5 rounded-full border-[2px] sm:border-[2.5px] border-ink font-mono text-[10px] sm:text-[11px] font-extrabold inline-flex items-center justify-center leading-none shadow-b2 pointer-events-none ${badgeCls}`}>
                           {item.badge > 99 ? '99+' : item.badge}
                         </span>
                       )}

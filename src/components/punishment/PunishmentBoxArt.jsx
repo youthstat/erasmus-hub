@@ -43,8 +43,8 @@ function Lid({ frame }) {
 export default function PunishmentBoxArt({ lid = 0, flight = null, flightKey = 0, pulse = 0, onClick, disabled, label = 'Open the box' }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled} aria-label={label}
-      className="block w-full max-w-md mx-auto bg-transparent border-0 p-0 cursor-pointer disabled:cursor-wait focus:outline-none focus-visible:ring-4 focus-visible:ring-sun rounded-xl">
-      <svg viewBox="-20 -20 340 290" className="w-full h-auto overflow-visible" role="img" aria-hidden="true">
+      className="block w-full max-w-[215px] sm:max-w-[270px] mx-auto bg-transparent border-0 p-0 cursor-pointer disabled:cursor-wait focus:outline-none focus-visible:ring-4 focus-visible:ring-sun rounded-xl">
+      <svg viewBox="-10 38 320 218" className="w-full h-auto overflow-visible" role="img" aria-hidden="true">
         {/* shadow on the floor */}
         <polygon points="40,244 210,244 300,214 140,214" fill="rgba(0,0,0,.16)" />
 

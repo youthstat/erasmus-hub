@@ -39,14 +39,15 @@ export default function AnnouncementBanner() {
   const navigate = useNavigate();
 
   const popupsEnabled = wheelPrefs?.livePopups !== false;
+  const isUrgent = Boolean(liveAnnouncementAlert && (liveAnnouncementAlert.urgent === true || liveAnnouncementAlert.type === 'urgent'));
 
   useEffect(() => {
-    if (liveAnnouncementAlert && popupsEnabled) {
+    if (isUrgent && popupsEnabled) {
       playSoftChime();
     }
-  }, [liveAnnouncementAlert?.id, popupsEnabled]);
+  }, [liveAnnouncementAlert?.id, isUrgent, popupsEnabled]);
 
-  if (!liveAnnouncementAlert || !popupsEnabled) return null;
+  if (!liveAnnouncementAlert || !popupsEnabled || !isUrgent) return null;
 
   const isWinner = Boolean(
     profile?.id &&
@@ -54,7 +55,6 @@ export default function AnnouncementBanner() {
     liveAnnouncementAlert.winnerUserIds.includes(profile.id),
   );
 
-  const isUrgent = liveAnnouncementAlert.type === 'urgent';
   const isCeleb = liveAnnouncementAlert.type === 'celebration' || isWinner;
   const boxCls = isWinner
     ? 'bg-gradient-to-br from-[#FFE200] via-[#FFF6B8] to-[#D6FF6B] text-ink'
@@ -92,11 +92,11 @@ export default function AnnouncementBanner() {
         <NotificationTemplateCard
           item={liveAnnouncementAlert}
           compact
-          onOpenResults={liveAnnouncementAlert.kind === 'daily_voting_results' ? () => {
+          onOpenRoute={(route) => {
             markOneAnnouncementRead(liveAnnouncementAlert.id);
             dismissLiveAnnouncementAlert();
-            navigate('/daily-voting');
-          } : null}
+            navigate(route);
+          }}
         />
 
         <div className="flex flex-wrap gap-1">

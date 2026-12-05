@@ -2,7 +2,7 @@ import { SF_PROFILE_FIELDS } from '../../config/settings.js';
 import MouseAvatar from '../ui/MouseAvatar.jsx';
 
 // customized mouse avatar in a framed square with a piece of tape, like on the dossier
-export function Avatar({ user = null, costumeId = null, bgColor = null, photo, photoSprite, name, size = 'w-24 h-24' }) {
+export function Avatar({ user = null, costumeId = null, bgColor = null, photo, photoSprite, name, size = 'w-20 h-20 sm:w-24 sm:h-24' }) {
   return (
     <div className="relative shrink-0">
       <div className="absolute -top-2 left-3 w-10 h-3 bg-cobalt/70 -rotate-6 z-10" />
@@ -21,7 +21,7 @@ export function Avatar({ user = null, costumeId = null, bgColor = null, photo, p
   );
 }
 
-// a window with a dark title bar (like the dossier terminal)
+// a window with a dark title bar
 export function Win({ title, children, right }) {
   return (
     <div className="box shadow-b8 overflow-hidden bg-white">
@@ -34,9 +34,20 @@ export function Win({ title, children, right }) {
 }
 
 export const FieldCard = ({ f, value, empty }) => (
-  <div className={`border-[3px] border-ink rounded-xl shadow-b4 p-4 flex flex-col gap-2 ${f.danger ? 'bg-hot/15' : 'bg-white'}`}>
-    <div className="font-mono text-xs font-bold uppercase flex items-center gap-2"><span aria-hidden="true">{f.icon}</span>{f.title}</div>
-    {value ? <p className="font-medium whitespace-pre-line break-words">{value}</p> : <p className="font-medium text-mute italic">{empty}</p>}
+  <div className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-3 sm:p-3.5 flex flex-col gap-1.5 ${f.danger ? 'bg-hot/12' : 'bg-white'}`}>
+    <div className="font-mono text-[11px] font-bold uppercase flex items-center gap-2 leading-tight">
+      {f.sticker ? (
+        <img src={f.sticker} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+      ) : (
+        <span aria-hidden="true">{f.icon}</span>
+      )}
+      <span>{f.title}</span>
+    </div>
+    {value ? (
+      <p className="text-xs sm:text-sm font-medium whitespace-pre-line break-words leading-snug">{value}</p>
+    ) : (
+      <p className="text-xs sm:text-sm font-medium text-mute italic leading-snug">{empty}</p>
+    )}
   </div>
 );
 
