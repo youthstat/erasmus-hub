@@ -1,8 +1,10 @@
 import { PROOF_TYPES } from '../data/categories.js';
+import { coinsForPoints } from '../firebase/wallet.js';
 
 // old missions only have a free-text `proof` field
 export const proofTypeOf = (m) => (PROOF_TYPES[m?.proofType] ? m.proofType : m?.proof ? 'comment' : 'confirm');
 export const proofHintOf = (m) => m?.proofHint ?? m?.proof ?? '';
+export const coinsForMission = (m) => coinsForPoints(m?.points, m?.coins);
 
 export const isHttp = (s) => /^https?:\/\//i.test(String(s || '').trim());
 export function normalizeUrl(s) {

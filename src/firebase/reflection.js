@@ -5,7 +5,7 @@ import {
 import { db } from './config.js';
 import { ADMIN_NOTIFY_EMAIL, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../config/settings.js';
 import { todayKey } from './punishment.js';
-import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
+import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 import { dispatchAdminAlert } from './notify.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -94,6 +94,7 @@ export async function confirmReflectionDone(
         tx.set(doc(collection(db, 'pointsLog')), {
           userId: id,
           delta: pts,
+          coinsDelta: coinsForPoints(pts),
           reason: `🪞 Daily reflection · ${team.name} (${day})`,
           createdAt: serverTimestamp(),
         });
@@ -193,6 +194,7 @@ export async function approveReflectionLog(log) {
       tx.set(doc(collection(db, 'pointsLog')), {
         userId: id,
         delta: pts,
+        coinsDelta: coinsForPoints(pts),
         reason: `🪞 Daily reflection · ${cur.teamName || 'Team'} (${day})`,
         createdAt: serverTimestamp(),
       });

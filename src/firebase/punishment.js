@@ -1,7 +1,7 @@
 import { collection, doc, getDocs, onSnapshot, query, runTransaction, where, increment, serverTimestamp, writeBatch, updateDoc, deleteDoc } from 'firebase/firestore';
 import { db } from './config.js';
 import { PUNISHMENT_COST, PUNISHMENT_REWARD, PUNISHMENT_MIN_LENGTH, PUNISHMENT_MAX_LENGTH, PUNISHMENT_DAILY_LIMIT } from '../config/settings.js';
-import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
+import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 
 /*
   Punishment box — Firestore
@@ -44,7 +44,7 @@ export async function writePunishment(user, rawText) {
     tx.set(pRef, { text, userId: user.id, userName: user.name, drawn: false, createdAt: serverTimestamp() });
     tx.set(dRef, { userId: user.id, day: todayKey(), count: count + 1 });
     tx.update(uRef, buildUserRewardPatch(u.data(), s2048Snap, PUNISHMENT_REWARD));
-    tx.set(doc(collection(db, 'pointsLog')), { userId: user.id, delta: PUNISHMENT_REWARD, reason: 'Punishment box: wrote a punishment', createdAt: serverTimestamp() });
+    tx.set(doc(collection(db, 'pointsLog')), { userId: user.id, delta: PUNISHMENT_REWARD, coinsDelta: coinsForPoints(PUNISHMENT_REWARD), reason: 'Punishment box: wrote a punishment', createdAt: serverTimestamp() });
   });
   return PUNISHMENT_REWARD;
 }

@@ -14,7 +14,7 @@ function SfProfileCard({ me }) {
     <div className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-3.5 sm:p-4 flex flex-col items-start gap-2.5 sm:gap-3 ${got ? 'bg-white' : 'bg-sun'}`}>
       <div className="min-w-0 w-full">
         <div className="font-mono text-[10px] sm:text-xs font-bold uppercase">Your profile for your secret friend</div>
-        <p className="font-bold text-xs sm:text-base leading-snug mt-0.5">{got ? `✓ Profile saved — +${SF_PROFILE_BONUS} points received.` : `Fill in your profile — get +${SF_PROFILE_BONUS} points.`}</p>
+        <p className="font-bold text-xs sm:text-base leading-snug mt-0.5">{got ? `✓ Profile saved — +${SF_PROFILE_BONUS} PTS received.` : `Fill in your profile — get +${SF_PROFILE_BONUS} PTS.`}</p>
         <p className="text-[11px] sm:text-sm font-medium leading-snug mt-0.5">What you like, hobbies, allergies, a photo — plus your secret chat with the person giving you gifts.</p>
       </div>
       <Link to="/secret-friend/my-profile" className="btn bg-ink text-white !px-3.5 !py-1.5 text-[11px] sm:text-xs self-start">{got ? 'Edit my profile' : 'Fill in my profile'} →</Link>
@@ -126,7 +126,7 @@ export default function GamePanel({ game }) {
                 <span className="normal-case font-normal text-mute">This object will be given to ANOTHER player to “kill” their victim with — objects are mixed randomly, you will never get your own, and it has nothing to do with the victim’s name. No knives or dangerous things!</span>
               </label>
             )}
-            {game === 'sf' && <p className="border-[3px] border-ink rounded-xl bg-white px-4 py-3 text-sm font-bold shadow-b2 text-center">After joining you can fill in your own profile for your secret friend (optional) — a detailed profile gives +{SF_PROFILE_BONUS} points.</p>}
+            {game === 'sf' && <p className="border-[3px] border-ink rounded-xl bg-white px-4 py-3 text-sm font-bold shadow-b2 text-center">After joining you can fill in your own profile for your secret friend (optional) — a detailed profile gives +{SF_PROFILE_BONUS} PTS.</p>}
             <Err />
             <button type="submit" disabled={busy} className="btn bg-neon self-center !px-3.5 !py-1.5 text-xs sm:text-sm disabled:opacity-50">{busy ? '…' : c.joinBtn}</button>
           </form>

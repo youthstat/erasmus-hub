@@ -2,7 +2,7 @@ import {
   collection, doc, onSnapshot, runTransaction, serverTimestamp, increment,
 } from 'firebase/firestore';
 import { db } from './config.js';
-import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
+import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 
 const noop = () => {};
 
@@ -135,6 +135,7 @@ export async function recordErasmusGameScore({
       tx.set(doc(collection(db, 'pointsLog')), {
         userId,
         delta: improved,
+        coinsDelta: coinsForPoints(improved),
         reason: `Erasmus+: ${title}`,
         createdAt: serverTimestamp(),
       });
@@ -240,10 +241,11 @@ export async function awardStop5ExtraReward({
     if (cleanHub > 0) userPatch.score = newScore;
     if (Object.keys(userPatch).length > 0) tx.update(uRef, userPatch);
 
-    if (cleanHub > 0 && reason) {
+    if ((cleanHub > 0 || cleanCoins > 0) && reason) {
       tx.set(doc(collection(db, 'pointsLog')), {
         userId,
         delta: cleanHub,
+        ...(cleanCoins > 0 ? { coinsDelta: cleanCoins } : {}),
         reason,
         createdAt: serverTimestamp(),
       });
@@ -322,6 +324,7 @@ export async function completeStop5Challenge({
       tx.set(doc(collection(db, 'pointsLog')), {
         userId,
         delta: improved,
+        coinsDelta: coinsForPoints(improved),
         reason: `Erasmus+: ${title}`,
         createdAt: serverTimestamp(),
       });

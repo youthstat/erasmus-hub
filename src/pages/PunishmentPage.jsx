@@ -76,7 +76,7 @@ export default function PunishmentPage() {
     later(t, () => { setFlight('in'); setFlightKey((k) => k + 1); });
     later(t + 950, () => setFlight(null));
     const end = closeLid(t + 950);
-    later(end + 150, () => { setBusy(false); setOkMsg(`Thrown into the box! +${PUNISHMENT_REWARD} ${PUNISHMENT_REWARD === 1 ? 'point' : 'points'} (+${PUNISHMENT_REWARD * 100} Outfit Coins) added!`); });
+    later(end + 150, () => { setBusy(false); setOkMsg(`Thrown into the box! +${PUNISHMENT_REWARD} ${PUNISHMENT_REWARD === 1 ? 'point' : 'points'} added!`); });
   };
 
   /* ---- draw: warning first, then the lid opens and one paper comes out and unfolds ---- */
@@ -111,7 +111,7 @@ export default function PunishmentPage() {
         </Banner>
 
         <section className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-neon p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Write one</div><div className="text-sm sm:text-xl font-extrabold my-0.5">+{PUNISHMENT_REWARD} {PUNISHMENT_REWARD === 1 ? 'PT' : 'PTS'}</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">max {PUNISHMENT_DAILY_LIMIT}/day</div></div>
+          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-neon p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Write one</div><div className="text-sm sm:text-xl font-extrabold my-0.5">+{PUNISHMENT_REWARD} PTS</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">max {PUNISHMENT_DAILY_LIMIT}/day</div></div>
           <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-hot text-white p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Draw one</div><div className="text-sm sm:text-xl font-extrabold my-0.5">−{PUNISHMENT_COST} PTS</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">per paper</div></div>
           <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-white p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Anonymous</div><div className="text-sm sm:text-xl font-extrabold my-0.5">Secret</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">hidden author</div></div>
         </section>
@@ -140,7 +140,7 @@ export default function PunishmentPage() {
             {okMsg && <p className="border-[2.5px] border-ink rounded-xl bg-neon px-3 py-2 text-xs font-bold shadow-b4">✓ {okMsg}</p>}
             <button type="submit" disabled={busy || !profile || !text.trim() || today >= PUNISHMENT_DAILY_LIMIT} className="btn bg-neon !px-3 !py-1.5 text-xs self-start disabled:opacity-50 inline-flex items-center gap-1.5">
               <img src={CUSTOM_STICKERS.badgeEnvelope} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
-              <span>Fold &amp; throw into the box (+{PUNISHMENT_REWARD})</span>
+              <span>Fold &amp; throw into the box (+{PUNISHMENT_REWARD} PTS)</span>
             </button>
             {profile && <p className="font-mono text-[11px] font-bold">Written today: {Math.min(today, PUNISHMENT_DAILY_LIMIT)} of {PUNISHMENT_DAILY_LIMIT}{today >= PUNISHMENT_DAILY_LIMIT ? ' — the limit is reached, come back tomorrow' : ''} · in total: {mine}</p>}
           </form>

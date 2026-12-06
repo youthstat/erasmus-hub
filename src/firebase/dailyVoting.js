@@ -1,9 +1,9 @@
 import {
   collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot,
-  query, orderBy, limit, runTransaction, serverTimestamp, getDocs, where,
+  query, orderBy, limit, runTransaction, writeBatch, serverTimestamp, getDocs, where,
 } from 'firebase/firestore';
 import { db } from './config.js';
-import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
+import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 import {
   addDaysToDateKey,
   computeDailyWindowState,
@@ -239,9 +239,10 @@ export async function submitDailyBallot({
     }
   }
 
+  const batch = writeBatch(db);
   for (const [catId, cand] of entries) {
     const voteId = `${config.campaignId}__${day}__${catId}__${voter.id}`;
-    await setDoc(
+    batch.set(
       doc(db, 'dailyVotes', voteId),
       {
         campaignId: config.campaignId,
@@ -255,6 +256,7 @@ export async function submitDailyBallot({
       },
     );
   }
+  await batch.commit();
   return { count: entries.length, day };
 }
 
@@ -426,6 +428,7 @@ export async function tallySingleVotingDay(config, day, usersList = [], preloade
       tx.set(doc(collection(db, 'pointsLog')), {
         userId: j.winner.userId,
         delta: j.winner.pointsAwarded,
+        coinsDelta: coinsForPoints(j.winner.pointsAwarded),
         reason: `Daily Voting Winner: ${j.cat.categoryTitle} (${day})`,
         createdAt: serverTimestamp(),
       });
@@ -564,6 +567,7 @@ export async function publishManualDailyResults({
       tx.set(doc(collection(db, 'pointsLog')), {
         userId: j.winner.userId,
         delta: j.winner.pointsAwarded,
+        coinsDelta: coinsForPoints(j.winner.pointsAwarded),
         reason: `Our Winners: ${j.cat.categoryTitle} (${day})`,
         createdAt: serverTimestamp(),
       });

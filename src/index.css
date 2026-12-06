@@ -33,6 +33,7 @@
     active:translate-x-[3px] active:translate-y-[3px] active:shadow-[1px_1px_0_#111] hover:brightness-105 hover:shadow-b6 inline-flex items-center justify-center gap-2; }
   .tag { @apply border-2 border-ink rounded-md font-mono font-extrabold uppercase text-[11px] px-2 py-0.5 shadow-[1.5px_1.5px_0_#111] inline-block; }
   .input { @apply w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-xs sm:text-sm bg-white shadow-b4 focus:outline-none focus:bg-sun/20; }
+  .admin-window .input { @apply !text-[11px] sm:!text-xs !px-2.5 !py-1.5; }
 }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

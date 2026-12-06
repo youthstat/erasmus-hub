@@ -16,9 +16,9 @@ export default function OscarPage() {
   const { teams, myTeam, status, nameOf, hasVoted, questions, config } = useOscar();
   const [modal, setModal] = useState(null);                       // { type: 'team' | 'nominate', team }
   const canManage = myTeam && (isAdmin || myTeam.directorId === accountId || myTeam.createdBy === accountId);
-  // once the admin opens the voting the crew block is hidden from participants; once a crew is sent, it is frozen
+  // once the admin closes crew intake or closes the voting, the crew block is hidden from participants; once a crew is sent, it is frozen
   const votingStarted = status !== 'draft';
-  const hideCrew = votingStarted && !isAdmin;
+  const hideCrew = (status === 'closed' || config.intake === 'closed') && !isAdmin;
   const frozen = !!myTeam?.nominated && !isAdmin;
   // crews may be sent to the voting while the admin keeps the intake open (also while the voting is open)
   const sentCount = teams.filter((t) => t.nominated).length;
@@ -63,7 +63,7 @@ export default function OscarPage() {
           </div>
         </section>
 
-        {/* my crew: hidden for participants while the voting is on */}
+        {/* my crew: visible whenever crew intake is open and voting is not closed */}
         {hideCrew ? (
           <section className="box shadow-b6 p-3.5 sm:p-4 bg-ink text-white flex flex-col gap-1">
             <div className="font-mono text-[10px] font-bold uppercase text-sun">{status === 'open' ? 'Voting is open' : 'Voting is closed'}</div>
@@ -75,9 +75,12 @@ export default function OscarPage() {
           </section>
         ) : (
         <section className="box shadow-b6 overflow-hidden">
-          <div className="bg-ink text-white px-3.5 py-2 font-mono text-xs font-bold uppercase">{myTeam ? 'Your film crew' : 'Create your film crew'}</div>
+          <div className="bg-ink text-white px-3.5 py-2 font-mono text-xs font-bold uppercase flex items-center justify-between gap-2">
+            <span>{myTeam ? 'Your film crew' : 'Create your film crew'}</span>
+            <span className="tag !text-[9px] bg-neon text-ink">INTAKE OPEN</span>
+          </div>
           <div className="p-3.5 sm:p-4 bg-paper flex flex-col gap-3">
-            {votingStarted && isAdmin && <p className="border-[2.5px] border-ink rounded-xl bg-sun px-3 py-1.5 font-mono text-[11px] font-bold">Admin view — this block is hidden from participants while the voting is {status === 'open' ? 'open' : 'closed'}.</p>}
+            {votingStarted && isAdmin && config.intake === 'closed' && <p className="border-[2.5px] border-ink rounded-xl bg-sun px-3 py-1.5 font-mono text-[11px] font-bold">Admin view — crew intake is closed for participants.</p>}
             {!profile && (
               <div className="flex flex-col gap-2.5 items-start">
                 <p className="text-xs sm:text-sm font-medium">Sign in to create a crew or to see yours.</p>

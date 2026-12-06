@@ -73,7 +73,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
       <Header back />
       <Banner title="Reflection Space" cls="bg-cobalt text-white" frames={['reflect1', 'reflect2', 'reflect3', 'reflect4']}>
-        Share evening reflections with your team for +{ptsPerDay} PTS after Padlet review, or open your private personal Self-Reflection — seen only by you.
+        Share evening reflections with your team for +{ptsPerDay} PTS after Padlet review, or open your private Diary — seen only by you.
       </Banner>
 
       {/* Window / Mode Switcher */}
@@ -121,7 +121,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
               </p>
             </Step>
             <div className="col-span-2 md:col-span-1">
-              <Step n="03" tag="Reward" title={`+${ptsPerDay} PTS after review`} cls="bg-[#B89CFF]">
+              <Step n="03" tag="Reward" title={`+${ptsPerDay} PTS per day`} cls="bg-[#B89CFF]">
                 <p>
                   The administrator will review your team’s Padlet board, and once everything is filled in, every member receives <b>+{ptsPerDay} PTS</b>!
                 </p>

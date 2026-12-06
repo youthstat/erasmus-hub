@@ -4,8 +4,8 @@ import {
 import { db } from './config.js';
 import { buildUserRewardPatch, OUTFIT_COINS_PER_HUB_PT, s2048DocRef } from './wallet.js';
 
-export const CROCODILE_TEAM_BONUS_PTS = 8;
-export const CROCODILE_TEAM_BONUS_COINS = CROCODILE_TEAM_BONUS_PTS * OUTFIT_COINS_PER_HUB_PT; // 800
+export const CROCODILE_TEAM_BONUS_PTS = 15;
+export const CROCODILE_TEAM_BONUS_COINS = CROCODILE_TEAM_BONUS_PTS * OUTFIT_COINS_PER_HUB_PT; // 150
 export const CROCODILE_ACTOR_BONUS_PTS = CROCODILE_TEAM_BONUS_PTS;
 export const CROCODILE_ACTOR_BONUS_COINS = CROCODILE_TEAM_BONUS_COINS;
 
@@ -28,7 +28,7 @@ export async function addCrocodilePhrase({ text, categoryId }) {
 export const deleteCrocodilePhrase = (id) => deleteDoc(doc(db, 'crocodilePhrases', id));
 
 /**
- * Automatically awards +8 Hub PTS (+800 Outfit Coins) ONCE per participant
+ * Automatically awards +15 Hub PTS (+150 Outfit Coins) ONCE per participant
  * listed in the Crocodile team roster. Participants who already claimed
  * their Crocodile bonus earlier are skipped and returned in `alreadyClaimedNames`.
  */
@@ -82,6 +82,7 @@ export async function awardCrocodileTeamBonus(userIds) {
       tx.set(doc(collection(db, 'pointsLog')), {
         userId: uid,
         delta: CROCODILE_TEAM_BONUS_PTS,
+        coinsDelta: CROCODILE_TEAM_BONUS_COINS,
         reason: '🐊 Crocodile team game (one-time bonus)',
         createdAt: serverTimestamp(),
       });
@@ -101,7 +102,7 @@ export async function awardCrocodileTeamBonus(userIds) {
 }
 
 /**
- * Automatically awards +8 Hub PTS (+800 Outfit Coins) ONCE to a single participant.
+ * Automatically awards +15 Hub PTS (+150 Outfit Coins) ONCE to a single participant.
  */
 export async function awardCrocodileActorBonus(userId) {
   if (!userId) return { awarded: false, alreadyClaimed: false, pts: 0, coins: 0 };

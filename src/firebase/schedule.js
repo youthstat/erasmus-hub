@@ -1,12 +1,57 @@
 import {
-  doc, setDoc, onSnapshot, runTransaction, serverTimestamp, getDoc,
+  collection, doc, setDoc, onSnapshot, runTransaction, serverTimestamp, getDoc,
 } from 'firebase/firestore';
 import { db } from './config.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
+import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 
 const SCHEDULE_DOC_REF = () => doc(db, 'settings', 'schedule');
+const ATTENDANCE_DOC_REF = () => doc(db, 'settings', 'scheduleAttendance');
 const noop = () => {};
+
+export const ACTIVITY_CHALLENGE_PRESETS = [
+  {
+    id: 'ai_buddy_checkin',
+    title: 'Cross-Country Buddy Spark',
+    prompt: 'Pair up with someone from another country during this session, share 1 surprise takeaway, and submit their name + your shared thought.',
+    points: 10,
+    proofType: 'comment',
+    autoClaim: false,
+  },
+  {
+    id: 'session_snapshot',
+    title: 'Session Snapshot -> Google Drive',
+    prompt: 'Snap 2 candid photos of this activity, upload them to the shared Google Drive folder, and paste the link.',
+    points: 15,
+    proofType: 'link',
+    autoClaim: false,
+  },
+  {
+    id: 'world_cafe_idea',
+    title: 'Bold Idea Pitch',
+    prompt: 'Write down the strongest rule, question, or AI myth-buster your table came up with during this activity.',
+    points: 10,
+    proofType: 'comment',
+    autoClaim: false,
+  },
+  {
+    id: 'energizer_highfive',
+    title: 'Full-Energy Participation',
+    prompt: 'Join the full energizer/session from start to finish and confirm you brought your best vibe!',
+    points: 5,
+    proofType: 'confirm',
+    autoClaim: true,
+  },
+  {
+    id: 'dissemination_clip',
+    title: 'Mini Story / Promo Clip',
+    prompt: 'Film a 15-second reaction or highlight from this session, post a Story or upload to Drive, and share the link.',
+    points: 20,
+    proofType: 'link',
+    autoClaim: false,
+  },
+];
 
 export const SCHEDULE_CATEGORIES = {
   energizer: {
@@ -92,6 +137,10 @@ const slot = (id, time, title, category, overrides = {}) => ({
   location: overrides.location || '',
   notes: overrides.notes || '',
   culturalGroups: Array.isArray(overrides.culturalGroups) ? overrides.culturalGroups : [],
+  attendanceEnabled: Boolean(overrides.attendanceEnabled),
+  attendancePts: Number(overrides.attendancePts) || 10,
+  checkInCode: overrides.checkInCode || '',
+  challenge: overrides.challenge || null,
 });
 
 export function buildDefaultSchedule() {
@@ -361,12 +410,37 @@ export async function ensureScheduleSeeded() {
 export async function saveScheduleConfig({ programTitle, subtitle, days }) {
   const cleanTitle = String(programTitle || 'AI and Young People').trim().slice(0, 100);
   const cleanSub = String(subtitle || '').trim().slice(0, 140);
-  const cleanDays = Array.isArray(days) ? days : [];
-  await setDoc(SCHEDULE_DOC_REF(), {
-    programTitle: cleanTitle || 'Schedule & Timeline',
-    subtitle: cleanSub,
-    days: cleanDays,
-    updatedAt: serverTimestamp(),
+  const incomingDays = Array.isArray(days) ? days : [];
+
+  await runTransaction(db, async (tx) => {
+    const ref = SCHEDULE_DOC_REF();
+    const snap = await tx.get(ref);
+    const liveGroupsMap = new Map();
+    if (snap.exists() && Array.isArray(snap.data()?.days)) {
+      snap.data().days.forEach((d) => {
+        (d.slots || []).forEach((s) => {
+          liveGroupsMap.set(`${d.id}__${s.id}`, Array.isArray(s.culturalGroups) ? s.culturalGroups : []);
+        });
+      });
+    }
+
+    const mergedDays = incomingDays.map((d) => ({
+      ...d,
+      slots: (d.slots || []).map((s) => {
+        const key = `${d.id}__${s.id}`;
+        const liveGroups = liveGroupsMap.has(key)
+          ? liveGroupsMap.get(key)
+          : (Array.isArray(s.culturalGroups) ? s.culturalGroups : []);
+        return { ...s, culturalGroups: liveGroups };
+      }),
+    }));
+
+    tx.set(ref, {
+      programTitle: cleanTitle || 'Schedule & Timeline',
+      subtitle: cleanSub,
+      days: mergedDays,
+      updatedAt: serverTimestamp(),
+    });
   });
 }
 
@@ -499,3 +573,226 @@ export async function removeCulturalGroup({ dayId, slotId, groupId }) {
     });
   });
 }
+
+/* ---------- Activity Attendance Roll Call & Self Check-In ----------
+   Stored in `settings/scheduleAttendance` -> { slots: { [`${dayId}__${slotId}`]: { [userId]: { status, rewarded, pts, coins, updatedAtMs } } } }
+   Idempotently awards Hub PTS + Outfit Coins (10x) on first 'present' check-in for each slot! */
+export const scheduleSlotKey = (dayId, slotId) => `${dayId}__${slotId}`;
+
+export function subscribeScheduleAttendance(cb, onErr = noop) {
+  return onSnapshot(
+    ATTENDANCE_DOC_REF(),
+    (snap) => {
+      const data = snap.exists() ? snap.data() : {};
+      cb(data?.slots && typeof data.slots === 'object' ? data.slots : {});
+    },
+    onErr,
+  );
+}
+
+export async function markSlotAttendance({
+  dayId,
+  dayLabel = '',
+  slotId,
+  slotTitle = 'Activity',
+  userId,
+  status, // 'present' | 'late' | 'absent' | null
+  pts = 10,
+  coins = null,
+}) {
+  if (!dayId || !slotId || !userId) return { rewardedNow: false };
+  const key = scheduleSlotKey(dayId, slotId);
+  const cleanPts = Math.max(0, Math.round(Number(pts) || 0));
+  const cleanCoins = coinsForPoints(cleanPts, coins);
+
+  return runTransaction(db, async (tx) => {
+    const aRef = ATTENDANCE_DOC_REF();
+    const uRef = doc(db, 'users', userId);
+    const sRef = s2048DocRef(userId);
+    const [aSnap, uSnap, sSnap] = await Promise.all([
+      tx.get(aRef),
+      tx.get(uRef),
+      status === 'present' ? tx.get(sRef) : null,
+    ]);
+
+    const slots = aSnap.exists() && aSnap.data()?.slots && typeof aSnap.data().slots === 'object'
+      ? { ...aSnap.data().slots }
+      : {};
+    const slotMap = slots[key] && typeof slots[key] === 'object' ? { ...slots[key] } : {};
+    const prevRec = slotMap[userId] || null;
+    const alreadyRewarded = Boolean(prevRec?.rewarded);
+
+    let rewardedNow = false;
+    if (!status) {
+      if (alreadyRewarded) {
+        slotMap[userId] = { ...prevRec, status: null, updatedAtMs: Date.now() };
+      } else {
+        delete slotMap[userId];
+      }
+    } else {
+      const shouldReward = status === 'present' && !alreadyRewarded && (cleanPts > 0 || cleanCoins > 0) && uSnap.exists();
+      if (shouldReward) {
+        tx.update(uRef, buildUserRewardPatch(uSnap.data(), sSnap, cleanPts, cleanCoins));
+        tx.set(doc(collection(db, 'pointsLog')), {
+          userId,
+          delta: cleanPts,
+          ...(cleanCoins > 0 ? { coinsDelta: cleanCoins } : {}),
+          reason: `✓ Attendance: ${dayLabel ? `${dayLabel} · ` : ''}${slotTitle}`,
+          createdAt: serverTimestamp(),
+        });
+        rewardedNow = true;
+      }
+      slotMap[userId] = {
+        status,
+        rewarded: alreadyRewarded || rewardedNow,
+        pts: alreadyRewarded ? (prevRec?.pts || cleanPts) : (rewardedNow ? cleanPts : 0),
+        coins: alreadyRewarded ? (prevRec?.coins || cleanCoins) : (rewardedNow ? cleanCoins : 0),
+        updatedAtMs: Date.now(),
+      };
+    }
+
+    slots[key] = slotMap;
+    tx.set(aRef, { slots, updatedAt: serverTimestamp() }, { merge: true });
+    return { rewardedNow, pts: rewardedNow ? cleanPts : 0, coins: rewardedNow ? cleanCoins : 0 };
+  });
+}
+
+export async function markSlotAttendanceBatch({
+  dayId,
+  dayLabel = '',
+  slotId,
+  slotTitle = 'Activity',
+  userIds = [],
+  pts = 10,
+  coins = null,
+}) {
+  const uniqueIds = [...new Set((userIds || []).filter(Boolean))];
+  if (!dayId || !slotId || !uniqueIds.length) return { count: 0 };
+  const key = scheduleSlotKey(dayId, slotId);
+  const cleanPts = Math.max(0, Math.round(Number(pts) || 0));
+  const cleanCoins = coinsForPoints(cleanPts, coins);
+  let newlyRewarded = 0;
+
+  for (let i = 0; i < uniqueIds.length; i += 25) {
+    const chunk = uniqueIds.slice(i, i + 25);
+    await runTransaction(db, async (tx) => {
+      const aRef = ATTENDANCE_DOC_REF();
+      const [aSnap, uSnaps, sSnaps] = await Promise.all([
+        tx.get(aRef),
+        Promise.all(chunk.map((uid) => tx.get(doc(db, 'users', uid)))),
+        Promise.all(chunk.map((uid) => tx.get(s2048DocRef(uid)))),
+      ]);
+
+      const slots = aSnap.exists() && aSnap.data()?.slots && typeof aSnap.data().slots === 'object'
+        ? { ...aSnap.data().slots }
+        : {};
+      const slotMap = slots[key] && typeof slots[key] === 'object' ? { ...slots[key] } : {};
+
+      chunk.forEach((uid, idx) => {
+        const prevRec = slotMap[uid] || null;
+        if (prevRec?.status === 'present') return;
+        const uSnap = uSnaps[idx];
+        const sSnap = sSnaps[idx];
+        const alreadyRewarded = Boolean(prevRec?.rewarded);
+        let rewardedNow = false;
+        if (!alreadyRewarded && (cleanPts > 0 || cleanCoins > 0) && uSnap?.exists()) {
+          tx.update(doc(db, 'users', uid), buildUserRewardPatch(uSnap.data(), sSnap, cleanPts, cleanCoins));
+          tx.set(doc(collection(db, 'pointsLog')), {
+            userId: uid,
+            delta: cleanPts,
+            ...(cleanCoins > 0 ? { coinsDelta: cleanCoins } : {}),
+            reason: `✓ Attendance: ${dayLabel ? `${dayLabel} · ` : ''}${slotTitle}`,
+            createdAt: serverTimestamp(),
+          });
+          rewardedNow = true;
+          newlyRewarded += 1;
+        }
+        slotMap[uid] = {
+          status: 'present',
+          rewarded: alreadyRewarded || rewardedNow,
+          pts: alreadyRewarded ? (prevRec?.pts || cleanPts) : (rewardedNow ? cleanPts : 0),
+          coins: alreadyRewarded ? (prevRec?.coins || cleanCoins) : (rewardedNow ? cleanCoins : 0),
+          updatedAtMs: Date.now(),
+        };
+      });
+
+      slots[key] = slotMap;
+      tx.set(aRef, { slots, updatedAt: serverTimestamp() }, { merge: true });
+    });
+  }
+
+  return { count: newlyRewarded };
+}
+
+export async function selfCheckInSlot({ dayId, dayLabel = '', slotId, slotTitle = '', code, user }) {
+  if (!user?.id) throw new Error('Sign in first to check in.');
+  const entered = String(code || '').trim().toUpperCase();
+  if (!entered) throw new Error('Enter the check-in code from your organizer.');
+  const key = scheduleSlotKey(dayId, slotId);
+
+  return runTransaction(db, async (tx) => {
+    const schedRef = SCHEDULE_DOC_REF();
+    const aRef = ATTENDANCE_DOC_REF();
+    const uRef = doc(db, 'users', user.id);
+    const sRef = s2048DocRef(user.id);
+    const [schedSnap, aSnap, uSnap, sSnap] = await Promise.all([
+      tx.get(schedRef),
+      tx.get(aRef),
+      tx.get(uRef),
+      tx.get(sRef),
+    ]);
+
+    const days = schedSnap.exists() && Array.isArray(schedSnap.data()?.days)
+      ? schedSnap.data().days
+      : buildDefaultSchedule().days;
+    const foundDay = days.find((d) => d.id === dayId);
+    const foundSlot = foundDay?.slots?.find((s) => s.id === slotId);
+    if (!foundSlot || !foundSlot.attendanceEnabled) {
+      throw new Error('Attendance check-in is not open for this activity.');
+    }
+    const expectedCode = String(foundSlot.checkInCode || '').trim().toUpperCase();
+    if (!expectedCode) {
+      throw new Error('Self check-in code is not active — ask an organizer to mark you on the roll call.');
+    }
+    if (entered !== expectedCode) {
+      throw new Error('Wrong check-in code. Double-check with the organizer in the room.');
+    }
+
+    const slots = aSnap.exists() && aSnap.data()?.slots && typeof aSnap.data().slots === 'object'
+      ? { ...aSnap.data().slots }
+      : {};
+    const slotMap = slots[key] && typeof slots[key] === 'object' ? { ...slots[key] } : {};
+    const prevRec = slotMap[user.id] || null;
+    if (prevRec?.status === 'present') {
+      throw new Error('You are already checked in for this activity!');
+    }
+
+    const pts = Math.max(0, Math.round(Number(foundSlot.attendancePts) || 0));
+    const coins = coinsForPoints(pts);
+    const alreadyRewarded = Boolean(prevRec?.rewarded);
+    let rewardedNow = false;
+    if (!alreadyRewarded && (pts > 0 || coins > 0) && uSnap.exists()) {
+      tx.update(uRef, buildUserRewardPatch(uSnap.data(), sSnap, pts, coins));
+      tx.set(doc(collection(db, 'pointsLog')), {
+        userId: user.id,
+        delta: pts,
+        ...(coins > 0 ? { coinsDelta: coins } : {}),
+        reason: `✓ Check-in: ${dayLabel || foundDay?.dayLabel || ''} · ${slotTitle || foundSlot.title}`.trim(),
+        createdAt: serverTimestamp(),
+      });
+      rewardedNow = true;
+    }
+
+    slotMap[user.id] = {
+      status: 'present',
+      rewarded: alreadyRewarded || rewardedNow,
+      pts: alreadyRewarded ? (prevRec?.pts || pts) : (rewardedNow ? pts : 0),
+      coins: alreadyRewarded ? (prevRec?.coins || coins) : (rewardedNow ? coins : 0),
+      updatedAtMs: Date.now(),
+    };
+    slots[key] = slotMap;
+    tx.set(aRef, { slots, updatedAt: serverTimestamp() }, { merge: true });
+    return { rewardedNow, pts: rewardedNow ? pts : 0, coins: rewardedNow ? coins : 0 };
+  });
+}
+

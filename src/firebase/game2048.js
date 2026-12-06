@@ -3,12 +3,12 @@ import {
   runTransaction, serverTimestamp, writeBatch, increment, setDoc,
 } from 'firebase/firestore';
 import { db } from './config.js';
-import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
+import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 const noop = () => {};
 
-export const PRIZES_2048 = [500, 200, 100];
+export const PRIZES_2048 = [200, 100, 50];
 
 export const subscribe2048Scores = (cb, onErr = noop) =>
   onSnapshot(query(collection(db, 'game2048Scores'), orderBy('bestScore', 'desc')), (s) => cb(list(s)), onErr);
@@ -75,6 +75,7 @@ export async function awardTop3Prizes() {
       tx.set(doc(collection(db, 'pointsLog')), {
         userId: entry.userId,
         delta: prize,
+        coinsDelta: coinsForPoints(prize),
         reason: `🏆 Rattie 2048: #${idx + 1} place`,
         createdAt: serverTimestamp(),
       });

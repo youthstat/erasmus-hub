@@ -34,12 +34,12 @@ function WhisperForm() {
   );
   return (
     <form onSubmit={submit} className="box shadow-b8 overflow-hidden">
-      <div className="bg-[#FF6E2D] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-extrabold uppercase flex flex-wrap items-center justify-between gap-2">
-        <span>Write a gossip · anonymous</span>
-        <span className="tag bg-white text-ink">+{GOSSIP_POINTS} {GOSSIP_POINTS === 1 ? 'PT' : 'PTS'} for every gossip</span>
+      <div className="bg-[#FF6E2D] text-ink border-b-[3px] border-ink px-3 sm:px-4 py-2 sm:py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase flex flex-wrap items-center justify-between gap-2">
+        <span>Write a gossip</span>
+        <span className="tag bg-white text-ink !text-[10px] !px-1.5 !py-0.5">+{GOSSIP_POINTS} PTS</span>
       </div>
-      <div className="p-4 sm:p-6 bg-paper flex flex-col gap-3">
-        <p className="text-sm font-medium">Every gossip of {GOSSIP_MIN_WORDS}+ words pays {GOSSIP_POINTS} {GOSSIP_POINTS === 1 ? 'point' : 'points'} — here or when you whisper to Rattie Patty, no difference. Nobody sees who wrote it.</p>
+      <div className="p-3.5 sm:p-5 bg-paper flex flex-col gap-3">
+        <p className="text-xs font-medium leading-snug">Every gossip of {GOSSIP_MIN_WORDS}+ words pays {GOSSIP_POINTS} {GOSSIP_POINTS === 1 ? 'point' : 'points'} — here or when you whisper to Rattie Patty, no difference. Nobody sees who wrote it.</p>
         {profile ? (
           <>
             <textarea className="input" rows={4} maxLength={MAX_GOSSIP_LENGTH} placeholder="What have you heard?" value={text} onChange={(e) => { setText(e.target.value); setMsg(''); }} />

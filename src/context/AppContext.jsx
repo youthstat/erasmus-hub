@@ -12,6 +12,8 @@ import * as mouseAvatar from '../firebase/mouseAvatar.js';
 import * as announcementsApi from '../firebase/announcements.js';
 import * as dailyVotingApi from '../firebase/dailyVoting.js';
 import * as scheduleApi from '../firebase/schedule.js';
+import * as mouseChallengesApi from '../firebase/mouseChallenges.js';
+import { coinsForPoints } from '../firebase/wallet.js';
 import { subscribeTickets } from '../firebase/help.js';
 import { ADMIN_PASSWORD, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../config/settings.js';
 import { DEFAULT_WHEEL_PREFS, loadWheelPrefs, saveWheelPrefs } from '../utils/wheelItems.js';
@@ -106,6 +108,13 @@ export function AppProvider({ children }) {
   const [dailyResults, setDailyResults] = useState([]);
   const [dailySuggestions, setDailySuggestions] = useState([]);
   const [schedule, setSchedule] = useState(() => scheduleApi.buildDefaultSchedule());
+  const [scheduleAttendance, setScheduleAttendance] = useState({});
+  const [mouseChallengesConfig, setMouseChallengesConfig] = useState({
+    rewardPts: mouseChallengesApi.MOUSE_CHALLENGE_PTS,
+    dailyMaxDraws: mouseChallengesApi.MOUSE_CHALLENGE_MAX_DAILY_DRAWS,
+    tasks: mouseChallengesApi.SEED_MOUSE_CHALLENGES,
+  });
+  const [myMouseChallenge, setMyMouseChallenge] = useState(null);
   const [wheelPrefs, setWheelPrefs] = useState(() => loadWheelPrefs(store.get()));
   const [error, setError] = useState('');
 
@@ -146,6 +155,7 @@ export function AppProvider({ children }) {
     rattie.ensureDefaultHeistTasks().catch(() => {});
     api.ensureDemoAccounts().catch(() => {});
     api.ensureOnboardingMissions().catch(() => {});
+    mouseChallengesApi.ensureMouseChallengesSeeded().catch(() => {});
     const offs = [
       api.subscribeMissions(setMissions, onErr),
       api.subscribeUsers(setUsers, onErr),
@@ -171,6 +181,8 @@ export function AppProvider({ children }) {
       dailyVotingApi.subscribeDailyVotingConfig(setDailyVotingConfig, onErr),
       dailyVotingApi.subscribeDailyResults(setDailyResults, onErr),
       scheduleApi.subscribeSchedule(setSchedule, onErr),
+      scheduleApi.subscribeScheduleAttendance(setScheduleAttendance, onErr),
+      mouseChallengesApi.subscribeMouseChallenges(setMouseChallengesConfig, onErr),
     ];
     if (isAdmin) {
       offs.push(
@@ -246,6 +258,7 @@ export function AppProvider({ children }) {
       offs.push(games.subscribePlayer('sf', accountId, setMySfPlayer, onErr));
       offs.push(chat.subscribeReceived(accountId, setSfReceived, onErr));
       offs.push(dailyVotingApi.subscribeMyDailyVotes(accountId, setMyDailyVotes, onErr));
+      offs.push(mouseChallengesApi.subscribeMyMouseChallengeState(accountId, setMyMouseChallenge, onErr));
       offs.push(
         onSnapshot(
           doc(db, 'game2048Scores', accountId),
@@ -258,6 +271,7 @@ export function AppProvider({ children }) {
       setMySfPlayer(null);
       setSfReceived([]);
       setMyDailyVotes([]);
+      setMyMouseChallenge(null);
       setMy2048Best(0);
     }
     if (!isAdmin) {
@@ -505,12 +519,14 @@ export function AppProvider({ children }) {
     dismissNotice: (id) => run(() => rattie.dismissNotice(id)),
     submitMission: async (m, proof) => {
       try {
+        const pts = Number(m.points) || 0;
         return await api.sendSubmission(
           submissionIdFor(m),
           {
             missionId: m.id,
             missionTitle: m.title,
-            points: Number(m.points),
+            points: pts,
+            coins: coinsForPoints(pts, m.coins),
             userId: accountId,
             userName: profile.name,
             proofType: proof.type,
@@ -585,6 +601,42 @@ export function AppProvider({ children }) {
     joinCulturalGroup: (payload) => scheduleApi.joinCulturalGroup(payload),
     leaveCulturalGroup: (payload) => scheduleApi.leaveCulturalGroup(payload),
     removeCulturalGroup: (payload) => scheduleApi.removeCulturalGroup(payload),
+    markSlotAttendance: (payload) => scheduleApi.markSlotAttendance(payload),
+    markSlotAttendanceBatch: (payload) => scheduleApi.markSlotAttendanceBatch(payload),
+    selfCheckInSlot: (payload) => scheduleApi.selfCheckInSlot({ ...payload, user: profile }),
+    submitActivityChallenge: async ({ dayId, dayLabel, slot, proofType, proofValue }) => {
+      if (!accountId || !profile?.name || !slot?.challenge) return null;
+      const pts = Number(slot.challenge.points) || 10;
+      return api.sendSubmission(
+        `${accountId}__act_${dayId}_${slot.id}`,
+        {
+          kind: 'activity_challenge',
+          dayId,
+          slotId: slot.id,
+          missionId: `act_${dayId}_${slot.id}`,
+          missionTitle: `📅 ${dayLabel ? `${dayLabel}: ` : ''}${slot.challenge.title || slot.title}`,
+          points: pts,
+          coins: coinsForPoints(pts, slot.challenge.coins),
+          userId: accountId,
+          userName: profile.name,
+          proofType: proofType || slot.challenge.proofType || 'comment',
+          proofValue: proofValue || 'Completed activity challenge',
+        },
+        {
+          autoClaim: Boolean(slot.challenge.autoClaim),
+          webhookUrl: hubSettings?.notifyWebhookUrl,
+        },
+      );
+    },
+    drawMouseChallenge: (isSkip = false) => mouseChallengesApi.drawMouseChallenge({ userId: accountId, isSkip }),
+    submitMouseChallengeProof: (payload) => mouseChallengesApi.submitMouseChallengeProof({
+      user: profile,
+      ...payload,
+      webhookUrl: hubSettings?.notifyWebhookUrl,
+    }),
+    saveMouseChallengeTask: (data, id) => mouseChallengesApi.saveMouseChallengeTask(data, id),
+    deleteMouseChallengeTask: (id) => mouseChallengesApi.deleteMouseChallengeTask(id),
+    resetMouseChallengesToSeed: () => mouseChallengesApi.resetMouseChallengesToSeed(),
   };
 
   return (
@@ -594,7 +646,8 @@ export function AppProvider({ children }) {
       liveAnnouncementAlert, dismissLiveAnnouncementAlert: () => setLiveAnnouncementAlert(null),
       markAnnouncementsRead, markOneAnnouncementRead, clearMyNotificationsHistory, clearAllAnnouncementsHistory,
       dailyVotingConfig, dailyVotes, myDailyVotes, dailyResults, dailySuggestions,
-      schedule,
+      schedule, scheduleAttendance,
+      mouseChallengesConfig, myMouseChallenge,
       punishments, helpTickets, openHelpCount, passwordResets, pendingPasswordResetCount, pendingReflectionCount,
       helpTicketAlert, dismissHelpAlert: () => setHelpTicketAlert(null),
       missionAlert, dismissMissionAlert: () => setMissionAlert(null),

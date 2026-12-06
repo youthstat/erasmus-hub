@@ -48,7 +48,7 @@ export default function SfProfilePage() {
     setBusy(true); setMsg(''); setOk('');
     try {
       const { bonus } = await saveSfProfile(profile.id, form);
-      setOk(bonus ? `Saved! +${SF_PROFILE_BONUS} points added to your rating!` : 'Saved. Your secret friend sees it now.');
+      setOk(bonus ? `Saved! +${SF_PROFILE_BONUS} PTS added!` : 'Saved. Your secret friend sees it now.');
     } catch (err) { setMsg(err.message); }
     setBusy(false);
   };
@@ -89,11 +89,11 @@ export default function SfProfilePage() {
                 <div className={`border-[3px] border-ink rounded-xl shadow-b6 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 ${got ? 'bg-neon' : 'bg-sun'}`}>
                   <div>
                     <div className="font-mono text-[11px] font-bold uppercase">{got ? 'Profile saved' : 'Bonus'}</div>
-                    <h1 className="text-base sm:text-xl font-extrabold uppercase leading-tight">{got ? `✓ You got +${SF_PROFILE_BONUS} points` : `Fill in your profile — get +${SF_PROFILE_BONUS} points`}</h1>
+                    <h1 className="text-base sm:text-xl font-extrabold uppercase leading-tight">{got ? `✓ You got +${SF_PROFILE_BONUS} PTS` : `Fill in your profile — get +${SF_PROFILE_BONUS} PTS`}</h1>
                     <p className="text-xs sm:text-sm font-bold mt-1 max-w-2xl">
                       {got
                         ? 'Thank you! Your secret friend can now surprise you the right way. You can still edit everything.'
-                        : `Fill in your profile and press “Save profile” — you automatically get +${SF_PROFILE_BONUS} points once!`}
+                        : `Fill in your profile and press “Save profile” — you automatically get +${SF_PROFILE_BONUS} PTS once!`}
                     </p>
                   </div>
                 </div>

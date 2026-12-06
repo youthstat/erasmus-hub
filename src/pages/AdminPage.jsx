@@ -187,29 +187,31 @@ export default function AdminPage() {
             </button>
           </div>
 
-          {/* Open Window Container */}
-          <section className="box shadow-b8 overflow-hidden bg-white">
-            <div className="bg-[#FFE200] px-4 sm:px-6 py-3 border-b-[3px] border-ink flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <img src={current.icon} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
-                <h2 className="font-mono font-extrabold text-sm sm:text-base tracking-wider uppercase truncate">
-                  {current.labelDesktop || current.label}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => openWindow(null)}
-                aria-label="Close window"
-                className="w-8 h-8 shrink-0 bg-[#FF4766] border-2 border-ink rounded-md text-white font-black text-sm flex items-center justify-center shadow-b2 cursor-pointer"
-              >
-                ✕
-              </button>
+      <div className="admin-window">
+        {/* Open Window Container */}
+        <section className="box shadow-b8 overflow-hidden bg-white">
+          <div className="bg-[#FFE200] px-3 sm:px-6 py-2.5 sm:py-3 border-b-[3px] border-ink flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <img src={current.icon} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
+              <h2 className="font-mono font-extrabold text-xs sm:text-base tracking-wider uppercase truncate">
+                {current.labelDesktop || current.label}
+              </h2>
             </div>
-            <div className="p-4 sm:p-6 bg-paper">
-              {current.node}
-            </div>
-          </section>
-        </div>
+            <button
+              type="button"
+              onClick={() => openWindow(null)}
+              aria-label="Close window"
+              className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 bg-[#FF4766] border-2 border-ink rounded-md text-white font-black text-sm flex items-center justify-center shadow-b2 cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+          <div className="p-2.5 sm:p-5 bg-paper">
+            {current.node}
+          </div>
+        </section>
+      </div>
+    </div>
       ) : (
         <>
           {/* Pending Action Alert */}

@@ -77,9 +77,9 @@ export default function MissionModal({ mission, returnToList = false }) {
   return (
     <ModalShell title="Mission briefing" onClose={closeModal} maxW="max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink">
-        <div className="flex flex-wrap gap-2">
-          <span className={`tag shadow-b2 ${categoryColor(mission.category)}`}>{mission.category}</span>
-          <span className="tag bg-sun shadow-b2">+{mission.points} PTS</span>
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+          <span className={`tag shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs ${categoryColor(mission.category)}`}>{mission.category}</span>
+          <span className="tag bg-sun shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs whitespace-nowrap">+{mission.points} PTS</span>
         </div>
         <span className={`font-mono text-xs font-bold ${expired ? 'text-hot' : 'text-[#4b4731]'}`}>
           {mission.recurrence}{deadlineText(mission) && ` // ${expired ? 'CLOSED' : 'UNTIL'} ${deadlineText(mission)}`}
@@ -114,7 +114,7 @@ export default function MissionModal({ mission, returnToList = false }) {
           <p className="font-mono text-[11px] font-bold text-[#4b4731] mt-0.5">
             {mission.autoClaim
               ? `Instant points: tap Done to collect +${mission.points} PTS.`
-              : 'Submit your proof below — moderators review it and credit points.'}
+              : `Submit your proof below — moderators review it and credit +${mission.points} PTS.`}
           </p>
         </div>
 

@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { CATEGORIES, PROOF_TYPES } from '../../data/categories.js';
 import { proofTypeOf, proofHintOf } from '../../utils/mission.js';
+import { coinsForPoints } from '../../firebase/wallet.js';
 import ModalShell from './ModalShell.jsx';
 
 // NB: defined OUTSIDE the modal. Inside it, React re-creates the component on every keystroke,
 // the input loses focus and you can type only one letter at a time.
 const L = ({ t, children }) => <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">{t}{children}</label>;
 
-const EMPTY = { title: '', category: '', points: 100, short: '', details: '', proofType: 'confirm', proofHint: '', tabPath: '', tabLabel: '', autoClaim: false, deadlineAt: '', recurrence: 'ONE-OFF', active: true };
+const EMPTY = { title: '', category: '', points: 100, coins: 1000, short: '', details: '', proofType: 'confirm', proofHint: '', tabPath: '', tabLabel: '', autoClaim: false, deadlineAt: '', recurrence: 'ONE-OFF', active: true };
 
 export default function MissionEditorModal({ mission }) {
   const { closeModal, saveMission, allMissions } = useApp();
@@ -16,7 +17,10 @@ export default function MissionEditorModal({ mission }) {
     ? { ...EMPTY, ...mission, proofType: proofTypeOf(mission), proofHint: proofHintOf(mission), deadlineAt: String(mission.deadlineAt || '').slice(0, 10) }
     : EMPTY);
   const [custom, setCustom] = useState(false);
-  const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  const set = (k) => (e) => {
+    const val = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    setF((p) => ({ ...p, [k]: val }));
+  };
   const categories = [...new Set([...CATEGORIES, ...allMissions.map((m) => m.category).filter(Boolean)])];
 
   const pickCategory = (e) => {
@@ -27,9 +31,11 @@ export default function MissionEditorModal({ mission }) {
   const submit = async (e) => {
     e.preventDefault();
     const { id, createdAt, ...data } = f;
+    const pts = Number(data.points) || 0;
     await saveMission({
       ...data,
-      points: Number(data.points),
+      points: pts,
+      coins: coinsForPoints(pts),
       category: data.category.trim().toUpperCase(),
       autoClaim: data.proofType === 'confirm' ? Boolean(data.autoClaim) : false,
     }, mission?.id);

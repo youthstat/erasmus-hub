@@ -10,7 +10,7 @@ import {
 import { auth, db, getSecondaryAuth } from './config.js';
 import { SEED_MISSIONS, LEGACY_SEED_TITLES } from '../data/missions.js';
 import { parseScoreValue } from '../utils/format.js';
-import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
+import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 import { dispatchAdminAlert, sendBrandedEmail } from './notify.js';
 import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl, getRattieEmailBase64 } from '../utils/passwordResetEmail.js';
 
@@ -530,14 +530,21 @@ export async function removeUser(uid) {
 /* ---------- бали: нарахування / віднімання адміном ---------- */
 export async function adjustPoints(userId, delta, reason = 'Manual') {
   const amt = Number(delta) || 0;
+  const coinsDelta = amt > 0 ? coinsForPoints(amt) : 0;
   const uRef = doc(db, 'users', userId);
   const sRef = s2048DocRef(userId);
   await runTransaction(db, async (tx) => {
     const [uSnap, sSnap] = await Promise.all([tx.get(uRef), amt > 0 ? tx.get(sRef) : null]);
     if (!uSnap.exists()) throw new Error('Account not found.');
-    const patch = buildUserRewardPatch(uSnap.data(), sSnap, amt);
+    const patch = buildUserRewardPatch(uSnap.data(), sSnap, amt, coinsDelta);
     tx.update(uRef, patch);
-    tx.set(doc(collection(db, 'pointsLog')), { userId, delta: amt, reason, createdAt: serverTimestamp() });
+    tx.set(doc(collection(db, 'pointsLog')), {
+      userId,
+      delta: amt,
+      ...(coinsDelta > 0 ? { coinsDelta } : {}),
+      reason,
+      createdAt: serverTimestamp(),
+    });
   });
 }
 
@@ -545,6 +552,7 @@ export async function adjustPointsBatch(userIds, delta, reason = 'Manual') {
   const clean = [...new Set((userIds || []).filter(Boolean))];
   const amt = Number(delta);
   if (!clean.length || !amt) return 0;
+  const coinsDelta = amt > 0 ? coinsForPoints(amt) : 0;
   for (let i = 0; i < clean.length; i += 100) {
     const chunk = clean.slice(i, i + 100);
     const [uSnaps, sSnaps] = await Promise.all([
@@ -555,9 +563,15 @@ export async function adjustPointsBatch(userIds, delta, reason = 'Manual') {
     chunk.forEach((userId, idx) => {
       const uSnap = uSnaps[idx];
       if (!uSnap?.exists()) return;
-      const patch = buildUserRewardPatch(uSnap.data(), sSnaps[idx], amt);
+      const patch = buildUserRewardPatch(uSnap.data(), sSnaps[idx], amt, coinsDelta);
       batch.update(doc(db, 'users', userId), patch);
-      batch.set(doc(collection(db, 'pointsLog')), { userId, delta: amt, reason, createdAt: serverTimestamp() });
+      batch.set(doc(collection(db, 'pointsLog')), {
+        userId,
+        delta: amt,
+        ...(coinsDelta > 0 ? { coinsDelta } : {}),
+        reason,
+        createdAt: serverTimestamp(),
+      });
     });
     await batch.commit();
   }
@@ -744,7 +758,7 @@ export async function ensureOnboardingMissions(force = false) {
     }
   });
 
-  const needsSeed = force || !seedSnap.exists() || !seedSnap.data()?.onboardingV2;
+  const needsSeed = force || !seedSnap.exists() || !seedSnap.data()?.onboardingV4;
   if (needsSeed) {
     SEED_MISSIONS.forEach((m) => {
       const key = m.title.trim().toLowerCase();
@@ -752,7 +766,13 @@ export async function ensureOnboardingMissions(force = false) {
       if (!found) {
         batch.set(doc(collection(db, 'missions')), { ...m, createdAt: serverTimestamp() });
         changes++;
-      } else if (found.data.short !== m.short || found.data.details !== m.details || found.data.tabPath !== m.tabPath || !found.data.autoClaim) {
+      } else if (
+        found.data.short !== m.short ||
+        found.data.details !== m.details ||
+        found.data.tabPath !== m.tabPath ||
+        !found.data.autoClaim ||
+        typeof found.data.coins !== 'number'
+      ) {
         batch.update(found.ref, {
           short: m.short,
           details: m.details,
@@ -760,11 +780,18 @@ export async function ensureOnboardingMissions(force = false) {
           tabLabel: m.tabLabel,
           autoClaim: m.autoClaim,
           proofType: m.proofType,
+          coins: coinsForPoints(found.data.points ?? m.points, m.coins),
         });
         changes++;
       }
     });
-    batch.set(seedRef, { onboardingV1: true, onboardingV2: true, updatedAt: serverTimestamp() }, { merge: true });
+    remaining.forEach(({ ref, data }) => {
+      if (typeof data.coins !== 'number') {
+        batch.update(ref, { coins: coinsForPoints(data.points) });
+        changes++;
+      }
+    });
+    batch.set(seedRef, { onboardingV1: true, onboardingV2: true, onboardingV3: true, onboardingV4: true, updatedAt: serverTimestamp() }, { merge: true });
     changes++;
   }
 
@@ -782,35 +809,41 @@ export const removeMission = (id) => deleteDoc(doc(db, 'missions', id));
 export async function sendSubmission(id, data, options = {}) {
   const autoClaim = Boolean(options?.autoClaim);
   const webhookUrl = options?.webhookUrl;
+  const ptsAmount = Number(data.points) || 0;
+  const coinsAmount = coinsForPoints(ptsAmount, data.coins);
 
   if (autoClaim) {
-    const ptsAmount = Number(data.points) || 0;
     let resultStatus = 'approved';
     await runTransaction(db, async (tx) => {
       const sRef = doc(db, 'submissions', id);
       const uRef = doc(db, 'users', data.userId);
       const s2048Ref = s2048DocRef(data.userId);
-      const [sSnap, uSnap, s2048Snap] = await Promise.all([tx.get(sRef), tx.get(uRef), ptsAmount > 0 ? tx.get(s2048Ref) : null]);
+      const [sSnap, uSnap, s2048Snap] = await Promise.all([
+        tx.get(sRef),
+        tx.get(uRef),
+        (ptsAmount > 0 || coinsAmount > 0) ? tx.get(s2048Ref) : null,
+      ]);
       if (!uSnap.exists()) throw new Error('Account not found. Please sign in again.');
       if (sSnap.exists() && (sSnap.data()?.status === 'approved' || sSnap.data()?.status === 'pending')) {
         resultStatus = sSnap.data().status;
         return;
       }
-      tx.set(sRef, { ...data, status: 'approved', autoClaim: true, createdAt: serverTimestamp() });
-      if (ptsAmount !== 0) {
-        tx.update(uRef, buildUserRewardPatch(uSnap.data(), s2048Snap, ptsAmount));
+      tx.set(sRef, { ...data, coins: coinsAmount, status: 'approved', autoClaim: true, createdAt: serverTimestamp() });
+      if (ptsAmount !== 0 || coinsAmount > 0) {
+        tx.update(uRef, buildUserRewardPatch(uSnap.data(), s2048Snap, ptsAmount, coinsAmount));
         tx.set(doc(collection(db, 'pointsLog')), {
           userId: data.userId,
           delta: ptsAmount,
+          ...(coinsAmount > 0 ? { coinsDelta: coinsAmount } : {}),
           reason: `Mission: ${data.missionTitle}`,
           createdAt: serverTimestamp(),
         });
       }
     });
-    return { status: resultStatus, autoClaim: true, points: ptsAmount };
+    return { status: resultStatus, autoClaim: true, points: ptsAmount, coins: coinsAmount };
   }
 
-  await setDoc(doc(db, 'submissions', id), { ...data, status: 'pending', createdAt: serverTimestamp() });
+  await setDoc(doc(db, 'submissions', id), { ...data, coins: coinsAmount, status: 'pending', createdAt: serverTimestamp() });
   const proofSummary =
     data.proofType === 'link'
       ? `🔗 Link: ${data.proofValue}`
@@ -820,13 +853,14 @@ export async function sendSubmission(id, data, options = {}) {
   dispatchAdminAlert(
     {
       event: 'mission_submission',
-      title: `🎯 Mission Submission · +${data.points || 0} PTS`,
-      caseNo: `M-${data.points || 0}`,
+      title: `🎯 Submission · +${ptsAmount} PTS`,
+      caseNo: `M-${ptsAmount}`,
       missionTitle: data.missionTitle || 'Mission',
-      points: data.points || 0,
+      points: ptsAmount,
+      coins: coinsAmount,
       proofType: data.proofType || 'confirm',
       proofValue: data.proofValue || '',
-      category: `Mission: ${data.missionTitle || 'Mission'} (+${data.points || 0} PTS)`,
+      category: `Mission: ${data.missionTitle || 'Mission'} (+${ptsAmount} PTS)`,
       priority: data.proofType === 'comment' ? 'message' : (data.proofType || 'confirm'),
       from: data.userName || 'Participant',
       message: proofSummary,
@@ -835,23 +869,38 @@ export async function sendSubmission(id, data, options = {}) {
     },
     webhookUrl,
   );
-  return { status: 'pending', autoClaim: false, points: Number(data.points) || 0 };
+  return { status: 'pending', autoClaim: false, points: ptsAmount, coins: coinsAmount };
 }
 
 export async function approveSubmission(s) {
   const subRef = doc(db, 'submissions', s.id);
   const uRef = doc(db, 'users', s.userId);
   const sRef = s2048DocRef(s.userId);
+  const isMouseChallenge = s.kind === 'mouse_challenge' && s.taskId;
+  const mcRef = isMouseChallenge ? doc(db, 'settings', `mcUser_${s.userId}`) : null;
+
   await runTransaction(db, async (tx) => {
     const [subSnap, uSnap, s2048Snap] = await Promise.all([tx.get(subRef), tx.get(uRef), tx.get(sRef)]);
     if (subSnap.exists() && subSnap.data()?.status === 'approved') return;
-    tx.update(subRef, { status: 'approved' });
+    const ptsAmount = Number(s.points) || 0;
+    const coinsAmount = coinsForPoints(ptsAmount, s.coins);
+    tx.update(subRef, { status: 'approved', coins: coinsAmount });
     if (uSnap.exists()) {
-      const patch = buildUserRewardPatch(uSnap.data(), s2048Snap, s.points);
+      const patch = buildUserRewardPatch(uSnap.data(), s2048Snap, ptsAmount, coinsAmount);
       tx.update(uRef, patch);
     }
+    if (mcRef) {
+      tx.set(mcRef, {
+        completedTaskIds: arrayUnion(s.taskId),
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+    }
     tx.set(doc(collection(db, 'pointsLog')), {
-      userId: s.userId, delta: s.points, reason: `Mission: ${s.missionTitle}`, createdAt: serverTimestamp(),
+      userId: s.userId,
+      delta: ptsAmount,
+      ...(coinsAmount > 0 ? { coinsDelta: coinsAmount } : {}),
+      reason: s.kind === 'mouse_challenge' ? s.missionTitle : `Mission: ${s.missionTitle}`,
+      createdAt: serverTimestamp(),
     });
   });
 }
@@ -926,6 +975,7 @@ export async function sendGossip(user, rawText, _showName = false, via = null) {
   const fail = (code, message) => Object.assign(new Error(message), { code });
   if (words < GOSSIP_MIN_WORDS) throw fail('short', 'Too short.');
   const gRef = doc(db, 'gossips', await gossipId(user.id, text));
+  const coinsDelta = coinsForPoints(GOSSIP_POINTS);
   await runTransaction(db, async (tx) => {
     const uRef = doc(db, 'users', user.id);
     const sRef = s2048DocRef(user.id);
@@ -934,9 +984,15 @@ export async function sendGossip(user, rawText, _showName = false, via = null) {
     if (g.exists()) throw fail('duplicate', 'Already told.');
     // all gossips are strictly anonymous: no author identity is stored
     tx.set(gRef, { anonymous: true, text, words, points: GOSSIP_POINTS, ...(via ? { via } : {}), createdAt: serverTimestamp() });
-    tx.update(uRef, buildUserRewardPatch(u.data(), s2048Snap, GOSSIP_POINTS));
+    tx.update(uRef, buildUserRewardPatch(u.data(), s2048Snap, GOSSIP_POINTS, coinsDelta));
     // generic reason on purpose: the points log is visible to everybody, the gossip itself is not
-    tx.set(doc(collection(db, 'pointsLog')), { userId: user.id, delta: GOSSIP_POINTS, reason: 'Gift from Rattie Patty', createdAt: serverTimestamp() });
+    tx.set(doc(collection(db, 'pointsLog')), {
+      userId: user.id,
+      delta: GOSSIP_POINTS,
+      coinsDelta,
+      reason: 'Gift from Rattie Patty',
+      createdAt: serverTimestamp(),
+    });
   });
   return GOSSIP_POINTS;
 }

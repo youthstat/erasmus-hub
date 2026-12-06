@@ -100,8 +100,7 @@ export default function Header({ back }) {
               <span className="hidden sm:inline">Home</span>
             </Link>
           ) : (
-            <span className="inline-flex items-center gap-1.5 border-[3px] border-ink bg-cobalt text-white rounded-xl px-3 py-1.5 shadow-b4 font-mono font-extrabold uppercase text-xs shrink-0">
-              <span className="inline-block w-2 h-2 bg-sun border border-ink" />
+            <span className="inline-flex items-center border-[3px] border-ink bg-cobalt text-white rounded-xl px-3 py-1.5 shadow-b4 font-mono font-extrabold uppercase text-xs shrink-0">
               <span>Home</span>
             </span>
           )}

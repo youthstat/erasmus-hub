@@ -3,18 +3,41 @@ import { useApp } from '../../context/AppContext.jsx';
 import {
   SCHEDULE_CATEGORIES,
   SCHEDULE_STICKER_OPTIONS,
+  ACTIVITY_CHALLENGE_PRESETS,
   resolveScheduleSticker,
+  scheduleSlotKey,
 } from '../../firebase/schedule.js';
 
 const newId = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 
+const genCheckInCode = () => {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let out = '';
+  for (let i = 0; i < 4; i += 1) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+};
+
 export default function ScheduleAdminPanel() {
-  const { schedule, saveScheduleConfig, resetScheduleToTemplate, removeCulturalGroup } = useApp();
+  const {
+    schedule,
+    scheduleAttendance,
+    users,
+    saveScheduleConfig,
+    resetScheduleToTemplate,
+    removeCulturalGroup,
+    markSlotAttendance,
+    markSlotAttendanceBatch,
+  } = useApp();
 
   const [programTitle, setProgramTitle] = useState(schedule?.programTitle || 'AI and Young People');
   const [subtitle, setSubtitle] = useState(schedule?.subtitle || '');
   const [days, setDays] = useState(() => (Array.isArray(schedule?.days) ? schedule.days : []));
   const [selectedDayId, setSelectedDayId] = useState(() => schedule?.days?.[0]?.id || null);
+
+  const [rollCallTarget, setRollCallTarget] = useState(null); // { dayId, dayLabel, slotId }
+  const [rcSearch, setRcSearch] = useState('');
+  const [rcBusyId, setRcBusyId] = useState(null);
+  const [rcMsg, setRcMsg] = useState('');
 
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState('');
@@ -92,6 +115,10 @@ export default function ScheduleAdminPanel() {
       location: '',
       notes: '',
       culturalGroups: [],
+      attendanceEnabled: false,
+      attendancePts: 10,
+      checkInCode: '',
+      challenge: null,
     };
     setDays((prev) => prev.map((d) => (d.id === dayId ? { ...d, slots: [...(d.slots || []), created] } : d)));
   };
@@ -172,6 +199,63 @@ export default function ScheduleAdminPanel() {
       setErr(e2?.message || 'Could not reset schedule.');
     } finally {
       setBusy(false);
+    }
+  };
+
+  const realUsers = (users || [])
+    .filter((u) => !u.isDemo)
+    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+  const liveRollCallDay = rollCallTarget ? days.find((d) => d.id === rollCallTarget.dayId) : null;
+  const liveRollCallSlot = liveRollCallDay?.slots?.find((s) => s.id === rollCallTarget?.slotId) || null;
+  const savedRollCallSlot = rollCallTarget
+    ? schedule?.days?.find((d) => d.id === rollCallTarget.dayId)?.slots?.find((s) => s.id === rollCallTarget.slotId) || null
+    : null;
+
+  const handleSetAttendance = async (userId, status) => {
+    if (!rollCallTarget || !liveRollCallSlot) return;
+    setRcBusyId(userId);
+    setRcMsg('');
+    const pts = Math.max(0, Math.round(Number(liveRollCallSlot.attendancePts) || 0));
+    try {
+      const res = await markSlotAttendance({
+        dayId: rollCallTarget.dayId,
+        dayLabel: rollCallTarget.dayLabel,
+        slotId: liveRollCallSlot.id,
+        slotTitle: liveRollCallSlot.title,
+        userId,
+        status,
+        pts,
+      });
+      if (res?.rewardedNow) {
+        setRcMsg(`✓ Credited +${res.pts} PTS`);
+      }
+    } catch (err) {
+      setRcMsg(err?.message || 'Could not update attendance.');
+    } finally {
+      setRcBusyId(null);
+    }
+  };
+
+  const handleMarkAllUnmarkedPresent = async (unmarkedIds) => {
+    if (!rollCallTarget || !liveRollCallSlot || !unmarkedIds.length) return;
+    setRcBusyId('__batch__');
+    setRcMsg('');
+    const pts = Math.max(0, Math.round(Number(liveRollCallSlot.attendancePts) || 0));
+    try {
+      const res = await markSlotAttendanceBatch({
+        dayId: rollCallTarget.dayId,
+        dayLabel: rollCallTarget.dayLabel,
+        slotId: liveRollCallSlot.id,
+        slotTitle: liveRollCallSlot.title,
+        userIds: unmarkedIds,
+        pts,
+      });
+      setRcMsg(`✓ Marked ${unmarkedIds.length} present · ${res?.count || 0} newly rewarded (+${pts} PTS).`);
+    } catch (err) {
+      setRcMsg(err?.message || 'Batch roll call failed.');
+    } finally {
+      setRcBusyId(null);
     }
   };
 
@@ -570,7 +654,207 @@ export default function ScheduleAdminPanel() {
                         />
                         <span>Enable Cultural Night participant team signup</span>
                       </label>
+                      <label className="inline-flex items-center gap-1.5 bg-white border-2 border-ink rounded-lg px-2 py-0.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="w-3 h-3 accent-ink"
+                          checked={Boolean(s.attendanceEnabled)}
+                          onChange={(e) => updateSlot(activeDay.id, s.id, {
+                            attendanceEnabled: e.target.checked,
+                            attendancePts: s.attendancePts ?? 10,
+                          })}
+                        />
+                        <span>📋 Attendance check</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 bg-white border-2 border-ink rounded-lg px-2 py-0.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="w-3 h-3 accent-ink"
+                          checked={Boolean(s.challenge?.enabled)}
+                          onChange={(e) => {
+                            const on = e.target.checked;
+                            updateSlot(activeDay.id, s.id, {
+                              challenge: on
+                                ? {
+                                    enabled: true,
+                                    title: s.challenge?.title || ACTIVITY_CHALLENGE_PRESETS[0].title,
+                                    prompt: s.challenge?.prompt || ACTIVITY_CHALLENGE_PRESETS[0].prompt,
+                                    points: Number(s.challenge?.points) || ACTIVITY_CHALLENGE_PRESETS[0].points,
+                                    proofType: s.challenge?.proofType || ACTIVITY_CHALLENGE_PRESETS[0].proofType,
+                                    autoClaim: Boolean(s.challenge?.autoClaim),
+                                  }
+                                : { ...(s.challenge || {}), enabled: false },
+                            });
+                          }}
+                        />
+                        <span>★ Bonus activity challenge</span>
+                      </label>
                     </div>
+
+                    {s.attendanceEnabled && (() => {
+                      const attMap = scheduleAttendance?.[scheduleSlotKey(activeDay.id, s.id)] || {};
+                      const presentCount = realUsers.filter((u) => attMap[u.id]?.status === 'present').length;
+                      const attPts = Math.max(0, Math.round(Number(s.attendancePts ?? 10) || 0));
+                      return (
+                        <div className="bg-white/95 border-2 border-ink rounded-lg p-2 flex flex-col gap-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-[9.5px] font-extrabold uppercase text-cobalt">
+                              📋 Attendance &amp; Check-In (+{attPts} PTS)
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRcSearch('');
+                                setRcMsg('');
+                                setRollCallTarget({ dayId: activeDay.id, dayLabel: activeDay.dayLabel, slotId: s.id });
+                              }}
+                              className="tag bg-[#5CE1E6] text-ink cursor-pointer !text-[9.5px]"
+                            >
+                              📋 Roll Call ({presentCount}/{realUsers.length})
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-end">
+                            <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[9px] font-bold uppercase">
+                              Attendance PTS
+                              <input
+                                type="number"
+                                min={0}
+                                max={200}
+                                className="input !font-mono !py-1 !px-2 text-[11px]"
+                                value={s.attendancePts ?? 10}
+                                onChange={(e) => updateSlot(activeDay.id, s.id, { attendancePts: Number(e.target.value) })}
+                              />
+                            </label>
+                            <label className="sm:col-span-5 flex flex-col gap-0.5 font-mono text-[9px] font-bold uppercase">
+                              Self check-in code (optional)
+                              <input
+                                type="text"
+                                maxLength={12}
+                                placeholder="e.g. AI25 (blank = Roll Call only)"
+                                className="input !font-mono uppercase !py-1 !px-2 text-[11px]"
+                                value={s.checkInCode || ''}
+                                onChange={(e) => updateSlot(activeDay.id, s.id, { checkInCode: e.target.value.toUpperCase() })}
+                              />
+                            </label>
+                            <div className="sm:col-span-3 flex gap-1">
+                              <button
+                                type="button"
+                                onClick={() => updateSlot(activeDay.id, s.id, { checkInCode: genCheckInCode() })}
+                                className="btn bg-sun text-ink !py-1 !px-2 text-[10px] flex-1"
+                              >
+                                Generate code
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    {s.challenge?.enabled && (() => {
+                      const ch = s.challenge;
+                      const chPts = Math.max(1, Math.round(Number(ch.points) || 10));
+                      return (
+                        <div className="bg-[#F4FCE3] border-2 border-ink rounded-lg p-2 flex flex-col gap-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-mono text-[9.5px] font-extrabold uppercase text-[#15803D]">
+                              ★ Activity Bonus Challenge (+{chPts} PTS)
+                            </span>
+                            <select
+                              aria-label="Apply activity challenge preset"
+                              value=""
+                              onChange={(e) => {
+                                const preset = ACTIVITY_CHALLENGE_PRESETS.find((p) => p.id === e.target.value);
+                                if (!preset) return;
+                                updateSlot(activeDay.id, s.id, {
+                                  challenge: {
+                                    enabled: true,
+                                    title: preset.title,
+                                    prompt: preset.prompt,
+                                    points: preset.points,
+                                    proofType: preset.proofType,
+                                    autoClaim: Boolean(preset.autoClaim),
+                                  },
+                                });
+                              }}
+                              className="border-2 border-ink rounded-md bg-white px-1.5 py-0.5 font-mono text-[9.5px] font-bold cursor-pointer"
+                            >
+                              <option value="">Apply preset challenge…</option>
+                              {ACTIVITY_CHALLENGE_PRESETS.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.title} (+{p.points} PTS)
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                            <label className="sm:col-span-5 flex flex-col gap-0.5 font-mono text-[9px] font-bold uppercase">
+                              Challenge title
+                              <input
+                                className="input !font-sans !py-1 !px-2 text-[10.5px] font-medium"
+                                maxLength={90}
+                                value={ch.title || ''}
+                                onChange={(e) => updateSlot(activeDay.id, s.id, { challenge: { ...ch, title: e.target.value } })}
+                              />
+                            </label>
+                            <label className="sm:col-span-3 flex flex-col gap-0.5 font-mono text-[9px] font-bold uppercase">
+                              Bonus PTS
+                              <input
+                                type="number"
+                                min={1}
+                                max={200}
+                                className="input !font-mono !py-1 !px-2 text-[11px]"
+                                value={ch.points ?? 10}
+                                onChange={(e) => updateSlot(activeDay.id, s.id, { challenge: { ...ch, points: Number(e.target.value) } })}
+                              />
+                            </label>
+                            <label className="sm:col-span-4 flex flex-col gap-0.5 font-mono text-[9px] font-bold uppercase">
+                              Proof type
+                              <select
+                                className="input !font-sans !py-1 !px-2 text-[10.5px] font-medium"
+                                value={ch.proofType || 'comment'}
+                                onChange={(e) => {
+                                  const nextType = e.target.value;
+                                  updateSlot(activeDay.id, s.id, {
+                                    challenge: {
+                                      ...ch,
+                                      proofType: nextType,
+                                      autoClaim: nextType === 'confirm' ? Boolean(ch.autoClaim) : false,
+                                    },
+                                  });
+                                }}
+                              >
+                                <option value="comment">Short text answer</option>
+                                <option value="link">Google Drive / Post link</option>
+                                <option value="confirm">1-tap self confirmation</option>
+                              </select>
+                            </label>
+                          </div>
+
+                          <label className="flex flex-col gap-0.5 font-mono text-[9px] font-bold uppercase">
+                            Instructions for participant
+                            <input
+                              className="input !font-sans !py-1 !px-2 text-[10.5px] font-medium"
+                              maxLength={280}
+                              value={ch.prompt || ''}
+                              onChange={(e) => updateSlot(activeDay.id, s.id, { challenge: { ...ch, prompt: e.target.value } })}
+                            />
+                          </label>
+
+                          {ch.proofType === 'confirm' && (
+                            <label className="inline-flex items-center gap-1.5 font-mono text-[9.5px] font-bold cursor-pointer self-start">
+                              <input
+                                type="checkbox"
+                                className="w-3 h-3 accent-ink"
+                                checked={Boolean(ch.autoClaim)}
+                                onChange={(e) => updateSlot(activeDay.id, s.id, { challenge: { ...ch, autoClaim: e.target.checked } })}
+                              />
+                              <span>Instant points (no admin review needed)</span>
+                            </label>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {s.culturalNight && groups.length > 0 && (
                       <div className="bg-white/90 border-2 border-ink rounded-lg p-2 flex flex-col gap-1">
@@ -620,6 +904,160 @@ export default function ScheduleAdminPanel() {
           </div>
         </section>
       )}
+
+      {/* Live Attendance Roll Call Modal */}
+      {rollCallTarget && liveRollCallSlot && (() => {
+        const slotKey = scheduleSlotKey(rollCallTarget.dayId, liveRollCallSlot.id);
+        const slotAttMap = scheduleAttendance?.[slotKey] || {};
+        const attPts = Math.max(0, Math.round(Number(liveRollCallSlot.attendancePts ?? 10) || 0));
+
+        const presentN = realUsers.filter((u) => slotAttMap[u.id]?.status === 'present').length;
+        const lateN = realUsers.filter((u) => slotAttMap[u.id]?.status === 'late').length;
+        const absentN = realUsers.filter((u) => slotAttMap[u.id]?.status === 'absent').length;
+        const unmarkedIds = realUsers.filter((u) => !slotAttMap[u.id]?.status).map((u) => u.id);
+        const visibleUsers = realUsers.filter((u) => {
+          const q = rcSearch.trim().toLowerCase();
+          if (!q) return true;
+          return (u.name || '').toLowerCase().includes(q) || (u.country || '').toLowerCase().includes(q);
+        });
+        const unsavedNotice = !savedRollCallSlot?.attendanceEnabled
+          || (liveRollCallSlot.checkInCode || '') !== (savedRollCallSlot?.checkInCode || '');
+
+        return (
+          <div
+            className="fixed inset-0 z-[80] bg-ink/80 flex items-center justify-center p-3 sm:p-4"
+            onClick={() => setRollCallTarget(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              className="w-full max-w-2xl bg-white border-4 border-ink rounded-2xl shadow-b8 overflow-hidden flex flex-col max-h-[86vh]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="bg-[#5CE1E6] border-b-[3px] border-ink px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+                <div className="min-w-0">
+                  <div className="font-mono text-[10px] font-black uppercase text-ink/80">
+                    📋 Live Attendance Roll Call · {rollCallTarget.dayLabel}
+                  </div>
+                  <div className="font-extrabold text-sm sm:text-base truncate">
+                    {liveRollCallSlot.title} (+{attPts} PTS)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRollCallTarget(null)}
+                  className="w-7 h-7 border-2 border-ink rounded-md bg-white font-black text-sm shrink-0 cursor-pointer"
+                  aria-label="Close Roll Call"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="p-3 sm:p-4 flex flex-col gap-2.5 overflow-y-auto">
+                {unsavedNotice && (
+                  <div className="border-2 border-ink rounded-lg bg-sun/60 px-2.5 py-1.5 font-mono text-[10px] font-bold">
+                    Reminder: click <b>Save all changes</b> on the schedule page so participants see self check-in &amp; codes live.
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap gap-1.5 font-mono text-[10px] font-extrabold">
+                    <span className="tag bg-neon">✓ Present: {presentN}</span>
+                    <span className="tag bg-sun">⏰ Late: {lateN}</span>
+                    <span className="tag bg-hot text-white">✕ Absent: {absentN}</span>
+                    <span className="tag bg-paper">Unmarked: {unmarkedIds.length}</span>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={rcBusyId !== null || unmarkedIds.length === 0}
+                    onClick={() => handleMarkAllUnmarkedPresent(unmarkedIds)}
+                    className="btn bg-neon text-ink !px-2.5 !py-1 text-[11px] disabled:opacity-45"
+                  >
+                    {rcBusyId === '__batch__' ? 'Awarding…' : `✓ Mark ${unmarkedIds.length} unmarked Present`}
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  value={rcSearch}
+                  onChange={(e) => setRcSearch(e.target.value)}
+                  placeholder="Filter participants by name or country…"
+                  className="input !py-1.5 !px-2.5 text-xs"
+                />
+
+                {rcMsg && (
+                  <div className="border-2 border-ink rounded-lg bg-neon/40 px-2.5 py-1 font-mono text-[11px] font-bold">
+                    {rcMsg}
+                  </div>
+                )}
+
+                <div className="divide-y-2 divide-ink/15 border-2 border-ink rounded-xl bg-paper overflow-hidden">
+                  {visibleUsers.map((u) => {
+                    const rec = slotAttMap[u.id] || null;
+                    const st = rec?.status || null;
+                    const rowBusy = rcBusyId === u.id || rcBusyId === '__batch__';
+                    return (
+                      <div key={u.id} className="px-3 py-2 flex flex-wrap items-center justify-between gap-2 bg-white">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-bold text-xs sm:text-sm truncate">{u.name}</span>
+                            {u.country && <span className="tag bg-paper !text-[9px] !py-0">{u.country}</span>}
+                            {rec?.rewarded && (
+                              <span className="tag bg-neon !text-[9px] !py-0">
+                                +{rec.pts} PTS
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={rowBusy}
+                            onClick={() => handleSetAttendance(u.id, 'present')}
+                            className={`tag cursor-pointer !text-[10px] ${st === 'present' ? 'bg-neon text-ink ring-2 ring-ink' : 'bg-paper text-ink'}`}
+                          >
+                            ✓ Present
+                          </button>
+                          <button
+                            type="button"
+                            disabled={rowBusy}
+                            onClick={() => handleSetAttendance(u.id, 'late')}
+                            className={`tag cursor-pointer !text-[10px] ${st === 'late' ? 'bg-sun text-ink ring-2 ring-ink' : 'bg-paper text-ink'}`}
+                          >
+                            ⏰ Late
+                          </button>
+                          <button
+                            type="button"
+                            disabled={rowBusy}
+                            onClick={() => handleSetAttendance(u.id, 'absent')}
+                            className={`tag cursor-pointer !text-[10px] ${st === 'absent' ? 'bg-hot text-white ring-2 ring-ink' : 'bg-paper text-ink'}`}
+                          >
+                            ✕ Absent
+                          </button>
+                          {st && (
+                            <button
+                              type="button"
+                              disabled={rowBusy}
+                              onClick={() => handleSetAttendance(u.id, null)}
+                              className="tag bg-white text-mute cursor-pointer !text-[10px]"
+                              title="Clear mark"
+                            >
+                              Clear
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {visibleUsers.length === 0 && (
+                    <div className="p-4 text-center font-mono text-xs text-mute">No matching participants.</div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

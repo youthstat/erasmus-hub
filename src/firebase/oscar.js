@@ -47,7 +47,6 @@ const prune = (nominations, memberIds) => {
    - as soon as the admin opens the voting nobody can create or change a crew any more;
    - as soon as a crew has been sent to the voting, it cannot be changed or taken back by the crew.
      Only the admin can return it to editing (returnToEditing). */
-const VOTING_STARTED = 'The voting has started — crews can no longer be changed.';
 const SENT_LOCKED = 'Your crew has been sent to the voting. Nothing can be changed now — only the organizers can return it to editing.';
 
 /* create or edit a crew. Everybody can be in only one crew (teamLocks). */
@@ -65,7 +64,11 @@ export async function saveTeam({ title, directorId, memberIds }, id, creatorId, 
     const prev = old?.exists() ? old.data() : null;
     if (id && !prev) throw fail('missing', 'This crew no longer exists.');
     if (!isAdmin) {
-      if (cfgSnap.exists() && cfgSnap.data().status && cfgSnap.data().status !== 'draft') throw fail('locked', VOTING_STARTED);
+      if (cfgSnap.exists()) {
+        const cfg = cfgSnap.data();
+        if (cfg.status === 'closed') throw fail('locked', 'The voting is closed — crews can no longer be changed.');
+        if (cfg.intake === 'closed') throw fail('locked', 'The organizers have closed the intake of crews.');
+      }
       if (prev?.nominated) throw fail('locked', SENT_LOCKED);
     }
     const locks = await Promise.all(members.map((u) => tx.get(doc(db, 'teamLocks', u))));
@@ -95,7 +98,7 @@ export async function nominateTeam(teamId, nominations, cover, isAdmin = false) 
     const cfg = cfgSnap.exists() ? cfgSnap.data() : {};
     const me = all.find((t) => t.id === teamId);
     if (!isAdmin) {
-      if (cfg.status && cfg.status !== 'draft') throw fail('locked', VOTING_STARTED);
+      if (cfg.status === 'closed') throw fail('locked', 'The voting is closed — crews can no longer be nominated.');
       if (me?.nominated) throw fail('locked', SENT_LOCKED);
     }
     if (cfg.intake === 'closed') throw fail('locked', 'The organizers have closed the intake of crews.');

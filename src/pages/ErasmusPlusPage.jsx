@@ -217,7 +217,7 @@ export default function ErasmusPlusPage() {
             {!profile && (
               <div className="box px-4 py-3 bg-sun/35 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs sm:text-sm font-bold">
-                  Sign in with your participant name so points credit automatically to your Hub Rating &amp; Wardrobe Coins!
+                  Sign in with your participant name so points credit automatically to your Hub Rating!
                 </span>
                 <button type="button" onClick={() => openAccount(null)} className="btn bg-ink text-sun text-xs">
                   Sign in / Register

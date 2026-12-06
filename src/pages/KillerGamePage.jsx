@@ -65,7 +65,7 @@ export default function KillerGamePage() {
               <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
               <span>Grand prize</span>
             </h2>
-            <p className="mt-1.5 text-sm sm:text-base font-bold">The last surviving agent becomes MASTER KILLER: the cup, an official merch box and +500 points on the leaderboard.</p>
+            <p className="mt-1.5 text-sm sm:text-base font-bold">The last surviving agent becomes MASTER KILLER: the cup, an official merch box and +200 points on the leaderboard.</p>
             <p className="mt-1.5 text-xs sm:text-sm font-medium">Never show your victim and item to anyone. If you reveal your weapon, your victim will never touch it!</p>
           </div>
           <img src={ERASMUS_STICKERS.folderLock} alt="" className="hidden sm:block w-14 h-14 object-contain shrink-0" draggable={false} />

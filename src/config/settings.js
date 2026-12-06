@@ -10,7 +10,7 @@ import { V2_STICKERS } from '../assets/v2_stickers/index.js';
 export const ADMIN_PASSWORD = '1234';                           // пароль адміністратора
 export const PADLET_URL = 'https://padlet.com/auth/login';      // посилання на Padlet (Daily reflection)
 export const MEDIA_UPLOAD_URL = '';                             // посилання на папку для завантаження фото та відео
-export const REFLECTION_POINTS_PER_DAY = 50;                    // скільки балів щодня отримує кожен учасник команди за рефлексію
+export const REFLECTION_POINTS_PER_DAY = 25;                    // скільки балів щодня отримує кожен учасник команди за рефлексію
 export const REFLECTION_PROMPTS = [
   'Add a picture of your family.',
   'How do you feel right now?',
@@ -34,20 +34,20 @@ export const HELP_NOTIFY_WEBHOOK_URL = '';                 // URL Google Apps Sc
 export const RESET_EMAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzRIWNbjQw5cyGjHhaBt-gTw4FDwUM6A0PLxX3N6_TJjossIMauhlOwORG8Ix8Oni8rrA/exec'; // URL скрипта для листів скидання пароля HUB FOR YOUTH
 
 /* ---------- Rattie Patty (мишка) ---------- */
-export const GOSSIP_POINTS = 2;          // балів за один госіп
+export const GOSSIP_POINTS = 5;          // балів за один госіп
 export const GOSSIP_MIN_WORDS = 4;       // мінімум слів (більше трьох = 4+)
 export const MAX_GOSSIP_LENGTH = 500;    // максимум символів
 
 /* Категорії звернень. kind: 'absence' = окрема форма "запізнитись / відсутній на сесії"; решта мають однакові поля */
 export const HELP_CATEGORIES = [
-  { id: 'absence',  icon: '🏃', sticker: HUB_STICKERS.helpAbsence, glyph: HUB_STICKERS.iconAlarm, title: 'Late / absent notice', kind: 'absence', hint: 'Tell the organizers that you will be late or absent and why. Write in the comment anything they should know.' },
-  { id: 'medical',  icon: '🏥', sticker: HUB_STICKERS.helpMedical, glyph: HUB_STICKERS.iconHeart, title: 'Medical & wellbeing', hint: 'Symptoms, medication, first aid. In an emergency call the number on the right first.' },
-  { id: 'room',     icon: '🏠', sticker: HUB_STICKERS.helpRoom, glyph: HUB_STICKERS.iconBed, title: 'Accommodation & room', hint: 'Lost key, heating, noise, linen, Wi-Fi in the room.' },
-  { id: 'conflict', icon: '🛡️', sticker: HUB_STICKERS.helpConflict, glyph: HUB_STICKERS.iconShield, title: 'Conflict & safeguarding', hint: 'Any uncomfortable or unsafe situation. You can stay anonymous.' },
-  { id: 'mental',   icon: '🧠', sticker: HUB_STICKERS.helpMental, glyph: HUB_STICKERS.iconHeart, title: 'Mental & emotional support', hint: 'Stress, homesickness, burnout. A facilitator will talk to you privately.' },
-  { id: 'food',     icon: '🍽️', sticker: HUB_STICKERS.helpFood, glyph: HUB_STICKERS.iconFood, title: 'Food & allergies', hint: 'Dietary restrictions, allergies, meal problems.' },
-  { id: 'logistics', icon: '📄', sticker: HUB_STICKERS.helpLogistics, glyph: HUB_STICKERS.iconPassport, title: 'Logistics, passport & travel', hint: 'Tickets, transfers, documents, schedule changes.' },
-  { id: 'other',    icon: '💬', sticker: HUB_STICKERS.helpOther, glyph: HUB_STICKERS.iconChat, title: 'Other question', hint: 'Anything else for the organizers and facilitators.' },
+  { id: 'absence',  icon: '🏃', sticker: HUB_STICKERS.helpAbsence, glyph: HUB_STICKERS.iconAlarm, shortTitle: 'Absence', title: 'Late / absent notice', kind: 'absence', hint: 'Tell the organizers that you will be late or absent and why. Write in the comment anything they should know.' },
+  { id: 'medical',  icon: '🏥', sticker: HUB_STICKERS.helpMedical, glyph: HUB_STICKERS.iconHeart, shortTitle: 'Medical', title: 'Medical & wellbeing', hint: 'Symptoms, medication, first aid. In an emergency call the number on the right first.' },
+  { id: 'room',     icon: '🏠', sticker: HUB_STICKERS.helpRoom, glyph: HUB_STICKERS.iconBed, shortTitle: 'Room', title: 'Accommodation & room', hint: 'Lost key, heating, noise, linen, Wi-Fi in the room.' },
+  { id: 'conflict', icon: '🛡️', sticker: HUB_STICKERS.helpConflict, glyph: HUB_STICKERS.iconShield, shortTitle: 'Conflict', title: 'Conflict & safeguarding', hint: 'Any uncomfortable or unsafe situation. You can stay anonymous.' },
+  { id: 'mental',   icon: '🧠', sticker: HUB_STICKERS.helpMental, glyph: HUB_STICKERS.iconHeart, shortTitle: 'Mental', title: 'Mental & emotional support', hint: 'Stress, homesickness, burnout. A facilitator will talk to you privately.' },
+  { id: 'food',     icon: '🍽️', sticker: HUB_STICKERS.helpFood, glyph: HUB_STICKERS.iconFood, shortTitle: 'Food', title: 'Food & allergies', hint: 'Dietary restrictions, allergies, meal problems.' },
+  { id: 'logistics', icon: '📄', sticker: HUB_STICKERS.helpLogistics, glyph: HUB_STICKERS.iconPassport, shortTitle: 'Travel', title: 'Logistics, passport & travel', hint: 'Tickets, transfers, documents, schedule changes.' },
+  { id: 'other',    icon: '💬', sticker: HUB_STICKERS.helpOther, glyph: HUB_STICKERS.iconChat, shortTitle: 'Other', title: 'Other question', hint: 'Anything else for the organizers and facilitators.' },
 ];
 export const PRIORITIES = [
   { id: 'normal', label: 'Normal' },
@@ -72,9 +72,9 @@ export const OSCAR_STAGES = [            // етапи вечора (сторі�
   { title: 'Voting & awards ceremony', text: 'Everybody votes once. The winners are announced live.' },
 ];
 export const OSCAR_PRIZES = [
-  { label: 'Grand jury prize', value: '+2,000 PTS', note: 'Best Movie' },
-  { label: 'Category winners', value: '+1,000 PTS', note: 'Acting / sound / camera…' },
-  { label: 'Official selection', value: '+500 PTS', note: 'All validated entries' },
+  { label: 'Grand jury prize', value: '+1,000 PTS', note: 'Best Movie' },
+  { label: 'Category winners', value: '+400 PTS', note: 'Acting / sound / camera…' },
+  { label: 'Official selection', value: '+150 PTS', note: 'All validated entries' },
 ];
 /* Питання голосування за замовчуванням (адмін може змінювати їх в Admin panel → Oscar Night).
    target: 'person' = учасники команд, яких висунули  ·  'film' = фільм (команда)  ·  'text' = вільний текст.
@@ -100,7 +100,7 @@ export const HOME_MARQUEE_BOTTOM = ['TERMINAL ACTIVE', 'NEXT SECRET GATHERING: A
 
 /* ---------- Punishment box ---------- */
 export const PUNISHMENT_COST = 4;          // скільки балів віднімається за кожен витягнутий панішмент
-export const PUNISHMENT_REWARD = 2;        // скільки балів додається за кожен написаний панішмент
+export const PUNISHMENT_REWARD = 3;        // скільки балів додається за кожен написаний панішмент
 export const PUNISHMENT_DAILY_LIMIT = 5;   // скільки панішментів одна людина може написати за день
 export const PUNISHMENT_MIN_LENGTH = 5;    // мінімум символів
 export const PUNISHMENT_MAX_LENGTH = 200;  // максимум символів
@@ -144,7 +144,7 @@ export const KILL_MOODS = [
 ];
 
 /* ---------- Secret friend: profile (all fields optional, photo optional) ---------- */
-export const SF_PROFILE_BONUS = 50;     // одноразово за детально заповнений профіль
+export const SF_PROFILE_BONUS = 30;     // одноразово за детально заповнений профіль
 export const SF_PROFILE_MIN = 15;       // скільки символів у кожному текстовому полі вважається «детально»
 export const SF_PROFILE_MAX = 300;
 export const SF_PROFILE_FIELDS = [

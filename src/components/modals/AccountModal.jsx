@@ -540,7 +540,7 @@ function Account() {
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3.5 min-w-0">
-          <Link to="/mouse-avatar" onClick={closeModal} title="Customize my mouse" className="shrink-0 hover:scale-105 transition-transform">
+          <Link to="/mouse-avatar" onClick={closeModal} title="Wardrobe" className="shrink-0 hover:scale-105 transition-transform">
             <MouseAvatar user={profile} size="w-16 h-16 sm:w-20 sm:h-20" />
           </Link>
           <div className="min-w-0">
@@ -569,7 +569,7 @@ function Account() {
             className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-2.5 !py-1.5 text-[11px] inline-flex items-center justify-end gap-1.5"
           >
             <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
-            <span>Customize mouse</span>
+            <span>Wardrobe</span>
           </Link>
           <Link
             to="/reflection?tab=diary"

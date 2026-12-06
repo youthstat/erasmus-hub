@@ -302,17 +302,16 @@ export const COSTUME_CATEGORIES = [
 
 /**
  * Escalating outfit unlock pricing:
- * Increases linearly by +20 PTS (+2,000 Outfit Coins) each purchase:
- * 1st purchase (boughtCount = 0): 20 PTS  or  2,000 Outfit Coins
- * 2nd purchase (boughtCount = 1): 40 PTS  or  4,000 Outfit Coins
- * 3rd purchase (boughtCount = 2): 60 PTS  or  6,000 Outfit Coins
- * 4th purchase (boughtCount = 3): 80 PTS  or  8,000 Outfit Coins...
+ * Increases linearly by +5 PTS (+500 Outfit Coins) each purchase:
+ * 1st purchase (boughtCount = 0): 30 PTS  or  3,000 Outfit Coins
+ * 2nd purchase (boughtCount = 1): 35 PTS  or  3,500 Outfit Coins
+ * 3rd purchase (boughtCount = 2): 40 PTS  or  4,000 Outfit Coins
+ * 4th purchase (boughtCount = 3): 45 PTS  or  4,500 Outfit Coins...
  */
 export function nextCostumePrice(boughtCount = 0) {
   const n = Math.max(0, Math.floor(Number(boughtCount) || 0));
-  const pts = (n + 1) * 20;
   return {
-    pts,
-    game2048: pts * 100,
+    pts: 30 + n * 5,
+    game2048: 3000 + n * 500,
   };
 }

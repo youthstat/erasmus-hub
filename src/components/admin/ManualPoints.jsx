@@ -52,7 +52,7 @@ export default function ManualPoints() {
   return (
     <section className="box overflow-hidden">
       <div className="bg-sun border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-        <span>🪙 Batch &amp; manual points · {selectedIds.length} selected</span>
+        <span>Batch &amp; manual points · {selectedIds.length} selected</span>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className="tag bg-neon text-ink" onClick={selectAllVisible}>Select all</button>
           <button type="button" className="tag bg-white text-ink" onClick={clearSelection}>Clear</button>

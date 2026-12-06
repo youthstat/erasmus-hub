@@ -18,9 +18,9 @@ export default function MissionCard({ mission, className = '', returnToList = fa
     <div onClick={() => openMission(mission, { returnToList })}
       className={`border-[3px] border-ink p-3.5 sm:p-4 rounded-xl shadow-b4 hover:shadow-b6 transition-all flex flex-col justify-between cursor-pointer ${completed ? 'bg-[#ebe7e7] opacity-75' : 'bg-white'} ${mission.active === false ? 'opacity-60' : ''} ${className}`}>
       <div className="space-y-1.5 sm:space-y-2 min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <span className={`tag !text-[10px] sm:!text-[11px] ${categoryColor(mission.category)}`}>{mission.category}</span>
-          <span className="tag !text-[10px] sm:!text-[11px] bg-neon shrink-0">+{mission.points} PTS</span>
+        <div className="flex flex-nowrap items-center justify-between gap-1.5 min-w-0">
+          <span className={`tag truncate min-w-0 max-w-[60%] sm:max-w-none !px-1.5 sm:!px-2.5 !py-0.5 !text-[9.5px] sm:!text-[11px] ${categoryColor(mission.category)}`}>{mission.category}</span>
+          <span className="tag !px-1.5 sm:!px-2.5 !py-0.5 !text-[9.5px] sm:!text-[11px] bg-neon whitespace-nowrap shrink-0">+{mission.points} PTS</span>
         </div>
         <h4 className="text-sm sm:text-base font-bold uppercase leading-tight mt-1">{mission.title}</h4>
         <p className="text-[11px] sm:text-xs text-mute leading-snug">{mission.short}</p>

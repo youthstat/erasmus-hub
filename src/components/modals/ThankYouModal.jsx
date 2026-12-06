@@ -18,12 +18,12 @@ export default function ThankYouModal({ info }) {
         {instant ? (
           <>
             Your confirmation for <b className="text-ink">{info?.title || 'this mission'}</b> is complete,
-            and <b className="text-ink">+{info?.points || 0} PTS</b> have been credited straight to your leaderboard score.
+            and <b className="text-ink">+{info?.points || 0} PTS</b> have been credited straight to your score.
           </>
         ) : (
           <>
-            Your mission has been logged into the <b className="text-ink">Erasmus+ verification queue</b>.
-            Moderators will check it and credit your points on the leaderboard shortly.
+            Your submission has been logged into the <b className="text-ink">Erasmus+ verification queue</b>.
+            Moderators will check it and credit your points shortly.
           </>
         )}
       </p>

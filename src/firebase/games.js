@@ -1,7 +1,7 @@
 import { collection, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, runTransaction, writeBatch, serverTimestamp, increment } from 'firebase/firestore';
 import { db } from './config.js';
 import { KILL_STORY_MAX, SF_PROFILE_BONUS, SF_PROFILE_MIN, SF_PROFILE_MAX, SF_PROFILE_FIELDS } from '../config/settings.js';
-import { buildUserRewardPatch, s2048DocRef } from './wallet.js';
+import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 
 /*
   Firestore collections
@@ -77,7 +77,7 @@ export async function saveSfProfile(userId, input) {
       bonus = true;
       patch.profileBonus = true;
       tx.update(uRef, buildUserRewardPatch(u.data(), s2048Snap, SF_PROFILE_BONUS));
-      tx.set(doc(collection(db, 'pointsLog')), { userId, delta: SF_PROFILE_BONUS, reason: 'Secret friend: filled in the profile', createdAt: serverTimestamp() });
+      tx.set(doc(collection(db, 'pointsLog')), { userId, delta: SF_PROFILE_BONUS, coinsDelta: coinsForPoints(SF_PROFILE_BONUS), reason: 'Secret friend: filled in the profile', createdAt: serverTimestamp() });
     }
     tx.update(pRef, patch);
     return { bonus };

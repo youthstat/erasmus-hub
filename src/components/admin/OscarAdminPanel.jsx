@@ -34,104 +34,197 @@ export default function OscarAdminPanel() {
   const reset = () => { if (confirm('Replace all questions with the defaults from settings.js?')) { setDraft(OSCAR_QUESTIONS); setDirty(true); } };
   const delTeam = (t) => { if (confirm(`Remove the crew “${t.title}”? Its members become free.`)) run(() => removeTeam(t.id)); };
   const backToEdit = (t) => { if (confirm(`Return “${t.title}” to editing? It is removed from the ballot and the crew can change everything and send again.${status === 'open' ? ' The voting is open right now — existing votes for this crew stay in the results.' : ''}`)) run(() => returnToEditing(t.id)); };
-  const startVoting = () => { if (confirm('Open the voting? The crew block becomes hidden for participants (they see “Time to vote”) and NO crew can be created, edited or sent any more.')) setStatus('open'); };
-  const stopVoting = () => { if (confirm('Close the voting? Nobody can vote after that.')) setStatus('closed'); };
 
   const results = tally(questions, teams, votes, nameOf);
-  const st = STATUS[status];
+  const st = STATUS[status] || STATUS.draft;
+  const nominatedCount = teams.filter((t) => t.nominated).length;
 
   return (
     <section className="box overflow-hidden">
-      <div className="bg-ink text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
-        <span>🏆 Oscar Night · {teams.length} crews · {teams.filter((t) => t.nominated).length} in voting</span>
-        <span className={`tag text-ink ${st.cls}`}>VOTING {st.label}</span>
+      <div className="bg-ink text-white border-b-[3px] border-ink px-3 py-2 sm:px-4 sm:py-2.5 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2 text-[10.5px] sm:text-xs">
+        <span className="truncate min-w-0">🏆 Oscar Night · {teams.length} crews · {nominatedCount} in voting</span>
+        <span className={`tag text-ink !px-1.5 !py-0.5 !text-[9.5px] sm:!text-[11px] shrink-0 ${st.cls}`}>VOTING {st.label}</span>
       </div>
 
       {/* voting switch */}
-      <div className="p-4 border-b-[3px] border-ink flex flex-wrap items-center gap-3">
-        <button className="btn bg-neon text-xs" disabled={status === 'open'} onClick={startVoting}>▶ Open voting</button>
-        <button className="btn bg-hot text-white text-xs" disabled={status !== 'open'} onClick={stopVoting}>■ Close voting</button>
-        <button className="btn bg-white text-xs" disabled={status === 'draft'} onClick={() => confirm('Hide the voting again? Existing ballots stay.') && setStatus('draft')}>Hide</button>
-        <span className="font-mono text-sm font-bold ml-auto">{votes.length} of {users.length} participants voted</span>
-        <button className="btn bg-hot text-white text-xs disabled:opacity-50" disabled={!votes.length} onClick={wipeVotes}>🗑 Clear all votes</button>
+      <div className="p-2.5 sm:p-4 border-b-[3px] border-ink flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-mute">Voting phase</span>
+          <span className="font-mono text-[10.5px] sm:text-xs font-bold">{votes.length} / {users.length} voted</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button
+            type="button"
+            onClick={() => setStatus('open')}
+            className={`btn !px-2.5 !py-1.5 text-[10px] sm:text-xs transition ${
+              status === 'open'
+                ? 'bg-neon text-ink ring-2 ring-ink shadow-b4'
+                : 'bg-white text-ink/70 hover:bg-neon/30 !shadow-b2'
+            }`}
+          >
+            {status === 'open' ? '✓ Voting Open' : '▶ Open voting'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatus('closed')}
+            className={`btn !px-2.5 !py-1.5 text-[10px] sm:text-xs transition ${
+              status === 'closed'
+                ? 'bg-hot text-white ring-2 ring-ink shadow-b4'
+                : 'bg-white text-ink/70 hover:bg-hot/20 !shadow-b2'
+            }`}
+          >
+            {status === 'closed' ? '✓ Voting Closed' : '■ Close voting'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatus('draft')}
+            className={`btn !px-2.5 !py-1.5 text-[10px] sm:text-xs transition ${
+              status === 'draft'
+                ? 'bg-ink text-[#FFE200] ring-2 ring-ink shadow-b4'
+                : 'bg-white text-ink/70 hover:bg-paper !shadow-b2'
+            }`}
+          >
+            {status === 'draft' ? '✓ Hidden (Prep)' : 'Hide (Prep)'}
+          </button>
+          <button
+            type="button"
+            className="btn bg-hot/15 text-hot border-hot !px-2.5 !py-1.5 text-[10px] sm:text-xs ml-auto disabled:opacity-40 !shadow-none"
+            disabled={!votes.length}
+            onClick={wipeVotes}
+          >
+            Clear votes
+          </button>
+        </div>
       </div>
 
-      {/* crew intake: crews can still be sent to the voting (also while the voting is open) */}
-      <div className="p-4 border-b-[3px] border-ink bg-paper flex flex-wrap items-center gap-3">
-        <span className="font-mono text-xs font-bold uppercase">Crew intake</span>
-        <span className={`tag ${config.intake === 'closed' ? 'bg-hot text-white' : 'bg-neon'}`}>{config.intake === 'closed' ? 'CLOSED' : 'OPEN'}</span>
-        <button className="btn bg-neon text-xs" disabled={config.intake !== 'closed'} onClick={() => setIntake('open')}>Open intake</button>
-        <button className="btn bg-white text-xs" disabled={config.intake === 'closed'} onClick={() => setIntake('closed')}>Close intake</button>
-        <label className="flex items-center gap-2 font-mono text-xs font-bold uppercase ml-auto">Expected crews
-          <input key={config.expectedTeams} type="number" min="0" className="input !py-1 !shadow-none w-20" defaultValue={config.expectedTeams} onBlur={(e) => Number(e.target.value) !== config.expectedTeams && setExpected(e.target.value)} />
-        </label>
-        <span className="font-mono text-sm font-bold">{teams.filter((t) => t.nominated).length} of {config.expectedTeams || '∞'} crews sent</span>
-        <p className="w-full font-mono text-[11px] text-mute">Crews can send themselves to the voting while the intake is open and the voting has not started. A crew that has been sent is frozen — only you can return it to editing (Crews list below). When you open the voting, every crew is locked and the crew block is hidden from participants. Set the expected number of crews and the intake closes by itself when they are all in (0 = no limit).</p>
+      {/* crew intake */}
+      <div className="p-2.5 sm:p-4 border-b-[3px] border-ink bg-paper flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-[10px] sm:text-xs font-extrabold uppercase mr-1">Crew intake:</span>
+            <button
+              type="button"
+              onClick={() => setIntake('open')}
+              className={`btn !px-2.5 !py-1 text-[10px] sm:text-xs transition ${
+                config.intake !== 'closed'
+                  ? 'bg-neon text-ink ring-2 ring-ink shadow-b4'
+                  : 'bg-white text-ink/70 hover:bg-neon/30 !shadow-b2'
+              }`}
+            >
+              {config.intake !== 'closed' ? '✓ Open' : 'Open intake'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setIntake('closed')}
+              className={`btn !px-2.5 !py-1 text-[10px] sm:text-xs transition ${
+                config.intake === 'closed'
+                  ? 'bg-hot text-white ring-2 ring-ink shadow-b4'
+                  : 'bg-white text-ink/70 hover:bg-hot/20 !shadow-b2'
+              }`}
+            >
+              {config.intake === 'closed' ? '✓ Closed' : 'Close intake'}
+            </button>
+          </div>
+          <div className="flex items-center gap-2 font-mono text-[10.5px] sm:text-xs font-bold">
+            <label className="flex items-center gap-1.5 uppercase">
+              <span>Max crews</span>
+              <input
+                key={config.expectedTeams}
+                type="number"
+                min="0"
+                className="input !py-1 !px-2 !text-xs !shadow-none w-16"
+                defaultValue={config.expectedTeams}
+                onBlur={(e) => Number(e.target.value) !== config.expectedTeams && setExpected(e.target.value)}
+              />
+            </label>
+            <span className="text-mute">{nominatedCount}/{config.expectedTeams || '∞'}</span>
+          </div>
+        </div>
+        <p className="font-mono text-[10px] sm:text-[11px] text-mute leading-snug">
+          While Crew intake is Open (and voting is not Closed), participants can create, edit, and send their film crews. Close intake anytime to lock crew forms.
+        </p>
       </div>
 
       {/* crews */}
-      <div className="p-4 border-b-[3px] border-ink">
-        <h3 className="font-mono text-xs font-bold uppercase mb-2">Crews</h3>
+      <div className="p-2.5 sm:p-4 border-b-[3px] border-ink">
+        <h3 className="font-mono text-[10.5px] sm:text-xs font-extrabold uppercase mb-1.5">Crews</h3>
         <div className="flex flex-col divide-y-2 divide-ink/10">
           {teams.map((t) => (
-            <div key={t.id} className="py-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-              <div className="min-w-0"><b>{t.title}</b> <span className={`tag ${t.nominated ? 'bg-neon' : 'bg-paper'}`}>{t.nominated ? 'IN VOTING' : 'NOT SENT'}</span>
-                <div className="font-mono text-xs text-mute">Dir: {nameOf(t.directorId)} · {(t.memberIds || []).map(nameOf).join(', ')}</div></div>
-              <span className="flex gap-2">
-                {t.nominated && <button className="tag bg-sun" onClick={() => backToEdit(t)} title="Give the crew back so it can edit and send again">↩ RETURN TO EDITING</button>}
-                <button className="tag bg-white" onClick={() => delTeam(t)}>REMOVE</button>
+            <div key={t.id} className="py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <b className="truncate">{t.title}</b>
+                  <span className={`tag !text-[9px] !px-1.5 !py-0.5 ${t.nominated ? 'bg-neon' : 'bg-paper'}`}>{t.nominated ? 'IN VOTING' : 'NOT SENT'}</span>
+                </div>
+                <div className="font-mono text-[10.5px] text-mute truncate">Dir: {nameOf(t.directorId)} · {(t.memberIds || []).map(nameOf).join(', ')}</div>
+              </div>
+              <span className="flex gap-1.5 shrink-0">
+                {t.nominated && <button type="button" className="tag !text-[9.5px] bg-sun cursor-pointer" onClick={() => backToEdit(t)} title="Return to editing">↩ EDIT</button>}
+                <button type="button" className="tag !text-[9.5px] bg-white cursor-pointer" onClick={() => delTeam(t)}>REMOVE</button>
               </span>
             </div>
           ))}
-          {teams.length === 0 && <p className="font-mono text-sm">No crews yet.</p>}
+          {teams.length === 0 && <p className="font-mono text-xs text-mute">No crews yet.</p>}
         </div>
       </div>
 
       {/* questions */}
-      <div className="p-4 border-b-[3px] border-ink bg-paper flex flex-col gap-3">
+      <div className="p-2.5 sm:p-4 border-b-[3px] border-ink bg-paper flex flex-col gap-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-mono text-xs font-bold uppercase">Ballot questions (edit the text and who is chosen)</h3>
-          <div className="flex gap-2"><button className="tag bg-white" onClick={reset}>DEFAULTS</button><button className="tag bg-white" onClick={add}>+ ADD QUESTION</button></div>
+          <h3 className="font-mono text-[10.5px] sm:text-xs font-extrabold uppercase">Ballot questions</h3>
+          <div className="flex gap-1.5">
+            <button type="button" className="tag !text-[9.5px] bg-white cursor-pointer" onClick={reset}>DEFAULTS</button>
+            <button type="button" className="tag !text-[9.5px] bg-neon cursor-pointer" onClick={add}>+ ADD</button>
+          </div>
         </div>
         {draft.map((q, i) => (
-          <div key={q.id} className="border-[3px] border-ink rounded-xl bg-white p-3 grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
-            <input className="input !py-2 !shadow-none md:col-span-4 !text-sm font-bold" value={q.title} onChange={(e) => edit(i, { title: e.target.value })} placeholder="Title" />
-            <input className="input !py-2 !shadow-none md:col-span-4 !text-sm" value={q.text || ''} onChange={(e) => edit(i, { text: e.target.value })} placeholder="Description" />
-            <select className="input !py-2 !shadow-none md:col-span-2 !text-xs" value={q.target} onChange={(e) => edit(i, { target: e.target.value })}>
+          <div key={q.id} className="border-2 sm:border-[3px] border-ink rounded-xl bg-white p-2 sm:p-2.5 grid grid-cols-1 md:grid-cols-12 gap-1.5 sm:gap-2 items-center">
+            <input className="input !py-1.5 !px-2 !shadow-none md:col-span-4 !text-xs font-bold" value={q.title} onChange={(e) => edit(i, { title: e.target.value })} placeholder="Title" />
+            <input className="input !py-1.5 !px-2 !shadow-none md:col-span-4 !text-xs" value={q.text || ''} onChange={(e) => edit(i, { text: e.target.value })} placeholder="Description" />
+            <select className="input !py-1.5 !px-2 !shadow-none md:col-span-2 !text-[11px]" value={q.target} onChange={(e) => edit(i, { target: e.target.value })}>
               {TARGETS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
-            <div className="md:col-span-2 flex items-center justify-between gap-2 font-mono text-xs">
+            <div className="md:col-span-2 flex items-center justify-between gap-2 font-mono text-[10.5px]">
               <label className="flex items-center gap-1"><input type="checkbox" className="accent-ink" checked={q.required !== false && q.target !== 'text'} disabled={q.target === 'text'} onChange={(e) => edit(i, { required: e.target.checked })} />req.</label>
-              <span className="flex gap-1"><button className="tag bg-white" onClick={() => move(i, -1)}>↑</button><button className="tag bg-white" onClick={() => move(i, 1)}>↓</button><button className="tag bg-hot text-white" onClick={() => del(i)}>✕</button></span>
+              <span className="flex gap-1"><button type="button" className="tag !text-[9.5px] !px-1.5 bg-white" onClick={() => move(i, -1)}>↑</button><button type="button" className="tag !text-[9.5px] !px-1.5 bg-white" onClick={() => move(i, 1)}>↓</button><button type="button" className="tag !text-[9.5px] !px-1.5 bg-hot text-white" onClick={() => del(i)}>✕</button></span>
             </div>
           </div>
         ))}
-        <div className="flex items-center gap-3">
-          <button className="btn bg-neon text-xs disabled:opacity-50" disabled={!dirty} onClick={saveQuestions}>Save questions</button>
-          {dirty && <span className="font-mono text-xs font-bold text-hot">Unsaved changes</span>}
-          <span className="font-mono text-[11px] text-mute">“Person” = crew members the crews nominated (shown with the film title); “Film” = a crew; “Free text” = a text answer.</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="btn bg-neon !px-3 !py-1.5 text-[11px] disabled:opacity-45" disabled={!dirty} onClick={saveQuestions}>Save questions</button>
+          {dirty && <span className="font-mono text-[11px] font-bold text-hot">Unsaved changes</span>}
         </div>
       </div>
 
       {/* results */}
-      <div className="p-4 flex flex-col gap-4">
-        <h3 className="font-mono text-xs font-bold uppercase">Results (visible to admins only) — {votes.length} ballots</h3>
-        {results.map(({ q, total, rows, texts }) => (
-          <div key={q.id} className="border-[3px] border-ink rounded-xl overflow-hidden">
-            <div className="bg-sun border-b-[3px] border-ink px-3 py-2 flex justify-between gap-2 font-mono text-sm font-bold uppercase"><span>{q.title}</span><span>{total} {q.target === 'text' ? 'answers' : 'votes'}</span></div>
-            <div className="p-3 flex flex-col gap-2">
-              {q.target === 'text'
-                ? (texts.length ? texts.map((t, i) => <p key={i} className="text-sm border-l-4 border-ink pl-2">“{t}”</p>) : <p className="font-mono text-xs text-mute">No answers.</p>)
-                : rows.map((r, i) => (
-                  <div key={r.id}>
-                    <div className="flex justify-between gap-2 text-sm"><span className="min-w-0 truncate">{i === 0 && r.count > 0 ? '🏆 ' : ''}<b>{r.label}</b> <span className="font-mono text-xs text-mute">— {r.sub}</span></span><span className="font-mono font-bold shrink-0">{r.pct}% · {r.count}</span></div>
-                    <div className="h-3 border-2 border-ink rounded bg-white overflow-hidden"><div className={`h-full ${i === 0 && r.count > 0 ? 'bg-neon' : 'bg-cobalt'}`} style={{ width: `${r.pct}%` }} /></div>
-                  </div>
-                ))}
-              {q.target !== 'text' && rows.length === 0 && <p className="font-mono text-xs text-mute">Nobody was nominated.</p>}
+      <div className="p-2.5 sm:p-4 flex flex-col gap-2.5">
+        <h3 className="font-mono text-[10.5px] sm:text-xs font-extrabold uppercase">Results (admin only) · {votes.length} ballots</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          {results.map(({ q, total, rows, texts }) => (
+            <div key={q.id} className="border-2 sm:border-[3px] border-ink rounded-xl overflow-hidden bg-white">
+              <div className="bg-sun border-b-2 border-ink px-2.5 py-1.5 flex justify-between gap-2 font-mono text-[10.5px] sm:text-xs font-extrabold uppercase">
+                <span className="truncate">{q.title}</span>
+                <span className="shrink-0">{total} {q.target === 'text' ? 'ans' : 'votes'}</span>
+              </div>
+              <div className="p-2.5 flex flex-col gap-1.5">
+                {q.target === 'text'
+                  ? (texts.length ? texts.map((t, i) => <p key={i} className="text-[11px] border-l-2 border-ink pl-2">“{t}”</p>) : <p className="font-mono text-[10.5px] text-mute">No answers.</p>)
+                  : rows.map((r, i) => (
+                    <div key={r.id}>
+                      <div className="flex justify-between gap-2 text-[11px] sm:text-xs leading-tight">
+                        <span className="min-w-0 truncate">{i === 0 && r.count > 0 ? '🏆 ' : ''}<b>{r.label}</b> <span className="font-mono text-[10px] text-mute">· {r.sub}</span></span>
+                        <span className="font-mono text-[10.5px] font-bold shrink-0">{r.pct}% · {r.count}</span>
+                      </div>
+                      <div className="h-2 border border-ink rounded bg-paper overflow-hidden mt-0.5">
+                        <div className={`h-full ${i === 0 && r.count > 0 ? 'bg-neon' : 'bg-cobalt'}`} style={{ width: `${r.pct}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                {q.target !== 'text' && rows.length === 0 && <p className="font-mono text-[10.5px] text-mute">Nobody was nominated.</p>}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
     </section>
   );

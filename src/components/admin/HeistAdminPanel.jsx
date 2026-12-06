@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatScore } from '../../utils/format.js';
+import { MOUSE_CHALLENGE_PTS } from '../../firebase/mouseChallenges.js';
 
 export default function HeistAdminPanel() {
   const {
@@ -12,15 +13,36 @@ export default function HeistAdminPanel() {
     seedHeistTasks,
     approveStealRequest,
     rejectStealRequest,
+    mouseChallengesConfig,
+    saveMouseChallengeTask,
+    deleteMouseChallengeTask,
+    resetMouseChallengesToSeed,
   } = useApp();
 
   const [title, setTitle] = useState('');
   const [details, setDetails] = useState('');
   const [zoomPhoto, setZoomPhoto] = useState(null);
+  const [confirmHeistId, setConfirmHeistId] = useState(null);
+
+  // Mouse Challenge box editor state
+  const [mcEditId, setMcEditId] = useState(null);
+  const [mcTitle, setMcTitle] = useState('');
+  const [mcDetails, setMcDetails] = useState('');
+  const [mcProofHint, setMcProofHint] = useState('');
+  const [mcNeedsDrive, setMcNeedsDrive] = useState(true);
+  const [mcActive, setMcActive] = useState(true);
+  const [mcBusy, setMcBusy] = useState(false);
+  const [mcMsg, setMcMsg] = useState(null);
+  const [confirmMcId, setConfirmMcId] = useState(null);
+  const [confirmResetMc, setConfirmResetMc] = useState(false);
 
   const pending = stealRequests.filter((r) => r.status === 'pending');
   const done = stealRequests.filter((r) => r.status !== 'pending').slice(0, 12);
   const scoreOf = (id) => users.find((u) => u.id === id)?.score ?? 0;
+
+  const mcTasks = Array.isArray(mouseChallengesConfig?.tasks) ? mouseChallengesConfig.tasks : [];
+  const mcRewardPts = Number(mouseChallengesConfig?.rewardPts) || MOUSE_CHALLENGE_PTS;
+  const mcMaxDraws = Number(mouseChallengesConfig?.dailyMaxDraws) || 3;
 
   const addTask = async (e) => {
     e.preventDefault();
@@ -28,6 +50,68 @@ export default function HeistAdminPanel() {
     await saveHeistTask({ title: title.trim(), details: details.trim(), active: true });
     setTitle('');
     setDetails('');
+  };
+
+  const resetMcForm = () => {
+    setMcEditId(null);
+    setMcTitle('');
+    setMcDetails('');
+    setMcProofHint('');
+    setMcNeedsDrive(true);
+    setMcActive(true);
+  };
+
+  const startEditMc = (t) => {
+    setMcEditId(t.id);
+    setMcTitle(t.title || '');
+    setMcDetails(t.details || '');
+    setMcProofHint(t.proofHint || '');
+    setMcNeedsDrive(t.needsDrive !== false);
+    setMcActive(t.active !== false);
+    setMcMsg(null);
+  };
+
+  const submitMcTask = async (e) => {
+    e.preventDefault();
+    setMcMsg(null);
+    setMcBusy(true);
+    try {
+      await saveMouseChallengeTask(
+        {
+          title: mcTitle,
+          details: mcDetails,
+          proofHint: mcProofHint || 'Google Drive or social link',
+          needsDrive: mcNeedsDrive,
+          active: mcActive,
+        },
+        mcEditId,
+      );
+      setMcMsg({ kind: 'ok', text: mcEditId ? 'Mouse challenge updated.' : 'Mouse challenge added to the box!' });
+      resetMcForm();
+    } catch (err) {
+      setMcMsg({ kind: 'err', text: err.message || 'Could not save Mouse challenge.' });
+    } finally {
+      setMcBusy(false);
+    }
+  };
+
+  const handleResetMc = async () => {
+    if (!confirmResetMc) {
+      setConfirmResetMc(true);
+      return;
+    }
+    setMcBusy(true);
+    setMcMsg(null);
+    try {
+      await resetMouseChallengesToSeed();
+      resetMcForm();
+      setConfirmResetMc(false);
+      setMcMsg({ kind: 'ok', text: 'Default Mouse Challenge box restored!' });
+    } catch (err) {
+      setMcMsg({ kind: 'err', text: err.message || 'Could not restore defaults.' });
+    } finally {
+      setMcBusy(false);
+    }
   };
 
   return (
@@ -127,12 +211,179 @@ export default function HeistAdminPanel() {
                   <button className="tag bg-white" onClick={() => saveHeistTask({ active: t.active === false }, t.id)}>
                     {t.active === false ? 'SHOW' : 'HIDE'}
                   </button>
-                  <button className="tag bg-hot text-white" onClick={() => confirm(`Delete heist task "${t.title}"?`) && deleteHeistTask(t.id)}>✕</button>
+                  <button
+                    type="button"
+                    className={`tag ${confirmHeistId === t.id ? 'bg-ink text-white' : 'bg-hot text-white'}`}
+                    onClick={() => {
+                      if (confirmHeistId === t.id) {
+                        deleteHeistTask(t.id);
+                        setConfirmHeistId(null);
+                      } else {
+                        setConfirmHeistId(t.id);
+                      }
+                    }}
+                  >
+                    {confirmHeistId === t.id ? 'Confirm?' : '✕'}
+                  </button>
                 </div>
               </div>
             ))}
             {allHeistTasks.length === 0 && (
               <p className="py-3 font-mono text-sm text-mute">No heist tasks yet. Add one above or load demo tasks.</p>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Rattie Daily Mouse Challenges Pool */}
+      <section className="box overflow-hidden">
+        <div className="bg-[#5CE1E6] border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+          <span>🐭 Rattie Daily Mouse Challenges Pool (+{mcRewardPts} PTS · {mcMaxDraws}/day) · {mcTasks.length}</span>
+          <div className="flex items-center gap-2">
+            {confirmResetMc && (
+              <button type="button" className="tag bg-white text-ink" onClick={() => setConfirmResetMc(false)}>
+                Cancel
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={mcBusy}
+              className={`tag ${confirmResetMc ? 'bg-hot text-white' : 'bg-white text-ink'}`}
+              onClick={handleResetMc}
+            >
+              {confirmResetMc ? 'Confirm restore defaults?' : '↻ Restore default box tasks'}
+            </button>
+          </div>
+        </div>
+        <div className="p-4 flex flex-col gap-4">
+          <p className="font-mono text-xs text-mute">
+            Participants draw 1 random task per day from this shared box inside Rattie Patty, never repeat challenges they already completed, and send media/Drive proof to <b>Submissions</b>.
+          </p>
+
+          <form onSubmit={submitMcTask} className="border-2 border-ink rounded-xl bg-paper p-3.5 grid md:grid-cols-12 gap-3 items-end">
+            <div className="md:col-span-4">
+              <label className="font-mono text-xs font-bold uppercase block mb-1">
+                {mcEditId ? 'Edit challenge title *' : 'Challenge title *'}
+              </label>
+              <input
+                className="input shadow-none"
+                required
+                maxLength={90}
+                placeholder="e.g. Morning Energizer Reel"
+                value={mcTitle}
+                onChange={(e) => setMcTitle(e.target.value)}
+              />
+            </div>
+            <div className="md:col-span-8">
+              <label className="font-mono text-xs font-bold uppercase block mb-1">Instructions *</label>
+              <input
+                className="input shadow-none"
+                required
+                maxLength={400}
+                placeholder="e.g. Film a 15s Story of the energizer and upload to Google Drive..."
+                value={mcDetails}
+                onChange={(e) => setMcDetails(e.target.value)}
+              />
+            </div>
+            <div className="md:col-span-5">
+              <label className="font-mono text-xs font-bold uppercase block mb-1">Proof hint</label>
+              <input
+                className="input shadow-none"
+                maxLength={140}
+                placeholder="Google Drive or social post link"
+                value={mcProofHint}
+                onChange={(e) => setMcProofHint(e.target.value)}
+              />
+            </div>
+            <div className="md:col-span-4 flex flex-wrap items-center gap-4 pb-1.5">
+              <label className="flex items-center gap-1.5 font-mono text-xs font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={mcNeedsDrive}
+                  onChange={(e) => setMcNeedsDrive(e.target.checked)}
+                />
+                Show Drive link
+              </label>
+              <label className="flex items-center gap-1.5 font-mono text-xs font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={mcActive}
+                  onChange={(e) => setMcActive(e.target.checked)}
+                />
+                Active
+              </label>
+            </div>
+            <div className="md:col-span-3 flex gap-2">
+              {mcEditId && (
+                <button type="button" onClick={resetMcForm} className="btn bg-white text-xs">
+                  Cancel
+                </button>
+              )}
+              <button type="submit" disabled={mcBusy} className="btn bg-neon text-xs flex-1 disabled:opacity-50">
+                {mcBusy ? 'Saving…' : mcEditId ? '✓ Save changes' : '+ Add to box'}
+              </button>
+            </div>
+          </form>
+
+          {mcMsg && (
+            <p className={`font-mono text-xs font-bold ${mcMsg.kind === 'ok' ? 'text-[#007a33]' : 'text-hot'}`}>
+              {mcMsg.text}
+            </p>
+          )}
+
+          <div className="divide-y-2 divide-ink/15 border-t-2 border-ink/15">
+            {mcTasks.map((t) => (
+              <div key={t.id} className="py-3 flex flex-wrap items-start justify-between gap-3">
+                <div className={`min-w-0 flex-1 ${t.active === false ? 'opacity-50' : ''}`}>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold uppercase">{t.title}</span>
+                    {t.active === false && <span className="tag bg-paper text-[10px]">HIDDEN</span>}
+                    {t.needsDrive !== false && <span className="tag bg-[#E7FCFD] text-[10px]">Drive link</span>}
+                  </div>
+                  {t.details && <div className="text-sm text-mute mt-0.5">{t.details}</div>}
+                  {t.proofHint && (
+                    <div className="font-mono text-[11px] text-cobalt mt-0.5">Proof hint: {t.proofHint}</div>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={mcBusy}
+                    className="tag bg-white"
+                    onClick={() => saveMouseChallengeTask({ ...t, active: t.active === false }, t.id)}
+                  >
+                    {t.active === false ? 'SHOW' : 'HIDE'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={mcBusy}
+                    className="tag bg-sun"
+                    onClick={() => startEditMc(t)}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    disabled={mcBusy}
+                    className={`tag ${confirmMcId === t.id ? 'bg-ink text-white' : 'bg-hot text-white'}`}
+                    onClick={() => {
+                      if (confirmMcId === t.id) {
+                        deleteMouseChallengeTask(t.id);
+                        setConfirmMcId(null);
+                      } else {
+                        setConfirmMcId(t.id);
+                      }
+                    }}
+                  >
+                    {confirmMcId === t.id ? 'Confirm?' : '✕'}
+                  </button>
+                </div>
+              </div>
+            ))}
+            {mcTasks.length === 0 && (
+              <p className="py-3 font-mono text-sm text-mute">
+                No Mouse Challenges in the box yet. Add one above or restore the defaults.
+              </p>
             )}
           </div>
         </div>

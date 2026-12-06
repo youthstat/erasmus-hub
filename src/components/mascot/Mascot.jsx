@@ -7,6 +7,9 @@ import { GOSSIP_POINTS, GOSSIP_MIN_WORDS, MAX_GOSSIP_LENGTH } from '../../config
 import { fileToCover } from '../../utils/image.js';
 import { countryOf } from '../../hooks/useGame.js';
 import { formatScore } from '../../utils/format.js';
+import { getKyivParts } from '../../utils/kyivTime.js';
+import { MOUSE_CHALLENGE_PTS } from '../../firebase/mouseChallenges.js';
+import { RATTIE_STICKERS } from '../../assets/rattie_stickers/index.js';
 
 /*
   Rattie Patty lives ON the page. She climbs onto the blocks (boxes, cards), sits and sleeps on them,
@@ -18,8 +21,8 @@ import { formatScore } from '../../utils/format.js';
   - /secret-friend*  -> gift box
   - /killer-game     -> mafia suit & fedora
   - /oscar*          -> golden Oscar statuette
-  And inside her talk panel she offers 3 deals: Gossip (+2 pts), Gift points (to someone from your own stash),
-  or Steal points (complete an admin heist task + attach photo proof -> sent for admin approval).
+  And inside her talk panel she offers deals: Gossip (+5 pts), Gift points (to someone from your own stash),
+  Steal points (complete an admin heist task + attach photo proof -> sent for admin approval), or Mouse Challenge.
 */
 const S = 0.38;                                  // sprite scale (small mouse)
 const BOX_W = 54, BOX_H = 50, EDGE_W = 30;       // fixed box she lives in, so the position does not jump between poses
@@ -86,6 +89,12 @@ const JOKES_DEAL_STEAL = [
   'Heist logged! Remember: if anyone asks, you were just admiring the wallpaper. 🕶️',
   'Smooth operation, partner! Now act natural and eat a snack. 🍿🕵️',
   'Mission proof sent to the bosses! Even Sherlock Holmes wouldn’t suspect a mouse. 🐭💼',
+];
+
+const JOKES_DEAL_CHALLENGE = [
+  'Paparatzi mouse approves! Those photos & stories will look iconic on the project feed! 📸✨',
+  'Boom! Challenge proof delivered straight to the organizers’ desk. Time for celebratory cheese! 🧀🎬',
+  'Top-tier youth reporter energy! My whiskers say bonus points are heading your way soon. 🐭🚀',
 ];
 
 const SEL = '.box, [class*="border-[3px]"][class*="rounded-xl"]';
@@ -239,9 +248,15 @@ export default function Mascot() {
     users,
     profile,
     heistTasks,
+    submissions,
+    hubSettings,
+    mouseChallengesConfig,
+    myMouseChallenge,
     sendGossip,
     giftPoints,
     submitStealRequest,
+    drawMouseChallenge,
+    submitMouseChallengeProof,
     openAccount,
   } = useApp();
   const { pathname } = useLocation();
@@ -250,7 +265,7 @@ export default function Mascot() {
   const [scene, setScene] = useState(null);
   const [frame, setFrame] = useState(0);
   const [open, setOpen] = useState(false);
-  // login | hello | write | gift | steal-task | steal-form | deal-done
+  // login | hello | write | gift | steal-task | steal-form | challenge | deal-done
   const [phase, setPhase] = useState('hello');
   const [joke, setJoke] = useState('');
 
@@ -275,8 +290,12 @@ export default function Mascot() {
   const [stealVictimId, setStealVictimId] = useState('');
   const [stealAmount, setStealAmount] = useState('10');
 
+  // Mouse Challenge state
+  const [challengeLink, setChallengeLink] = useState('');
+  const [challengeNote, setChallengeNote] = useState('');
+
   // Deal completion state
-  const [dealDoneInfo, setDealDoneInfo] = useState(null); // { kind: 'gift' | 'steal', targetName, joke }
+  const [dealDoneInfo, setDealDoneInfo] = useState(null); // { kind: 'gift' | 'steal' | 'challenge', targetName, joke, rewardPts }
 
   const [, relayout] = useReducer((n) => n + 1, 0);
   const ref = useRef(null);
@@ -371,6 +390,8 @@ export default function Mascot() {
     setStealComment('');
     setStealVictimId('');
     setStealAmount('10');
+    setChallengeLink('');
+    setChallengeNote('');
     setDealDoneInfo(null);
   };
 
@@ -486,16 +507,77 @@ export default function Mascot() {
     }
   };
 
+  const todayKey = getKyivParts().dateKey;
+  const rewardPts = Math.max(1, Number(mouseChallengesConfig?.rewardPts) || MOUSE_CHALLENGE_PTS);
+  const dailyMaxDraws = Math.max(1, Number(mouseChallengesConfig?.dailyMaxDraws) || 3);
+  const sameDayMc = myMouseChallenge?.day === todayKey;
+  const drawsToday = sameDayMc ? Number(myMouseChallenge?.drawsToday) || 0 : 0;
+  const remainingChances = Math.max(0, dailyMaxDraws - drawsToday);
+  const mcTasks = Array.isArray(mouseChallengesConfig?.tasks) ? mouseChallengesConfig.tasks : [];
+  const currentTask = sameDayMc && myMouseChallenge?.currentTaskId
+    ? mcTasks.find((t) => t.id === myMouseChallenge.currentTaskId) || null
+    : null;
+  const todayMcSubmission = submissions.find(
+    (s) => myMouseChallenge?.submittedDay === todayKey && s.id === myMouseChallenge?.lastSubmissionId,
+  ) || null;
+  const completedMcCount = Array.isArray(myMouseChallenge?.completedTaskIds)
+    ? myMouseChallenge.completedTaskIds.length
+    : 0;
+
+  const handleDrawChallenge = async (isSkip = false) => {
+    if (busy) return;
+    setNote(null);
+    setBusy(true);
+    try {
+      await drawMouseChallenge(isSkip);
+      if (isSkip) {
+        setChallengeLink('');
+        setChallengeNote('');
+        setNote({ kind: 'ok', text: 'New challenge drawn from Rattie’s box!' });
+      }
+    } catch (err) {
+      setNote({ kind: 'warn', text: err.message || 'Could not draw a challenge right now.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmitChallenge = async (e) => {
+    e.preventDefault();
+    if (busy || !currentTask) return;
+    setNote(null);
+    setBusy(true);
+    try {
+      const res = await submitMouseChallengeProof({
+        task: currentTask,
+        proofLink: challengeLink,
+        proofNote: challengeNote,
+      });
+      setDealDoneInfo({
+        kind: 'challenge',
+        targetName: currentTask.title,
+        rewardPts: res?.points || rewardPts,
+        joke: pick(JOKES_DEAL_CHALLENGE),
+      });
+      setPhase('deal-done');
+    } catch (err) {
+      setNote({ kind: 'err', text: err.message || 'Could not submit challenge proof.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   /* ---------- talk panel (after a click) ---------- */
   if (open) {
-    const wide = phase === 'write' || phase === 'gift' || phase === 'steal-task' || phase === 'steal-form' || phase === 'deal-done';
+    const wide = phase === 'write' || phase === 'gift' || phase === 'steal-task' || phase === 'steal-form' || phase === 'challenge' || phase === 'deal-done';
     let pose = theme.hello;
     if (phase === 'login') pose = theme.key === 'default' ? 'love' : theme.hello;
     else if (phase === 'write') pose = happy ? 'thanks' : text.trim() ? 'secret' : 'wait';
     else if (phase === 'gift') pose = giftTargetId ? 'gift2' : 'gift1';
     else if (phase === 'steal-task') pose = 'thief3';
     else if (phase === 'steal-form') pose = stealPhoto ? 'thief1' : 'thief4';
-    else if (phase === 'deal-done') pose = dealDoneInfo?.kind === 'gift' ? 'gift3' : 'thief2';
+    else if (phase === 'challenge') pose = currentTask ? ((challengeLink.trim() || challengeNote.trim()) ? 'thanks' : 'think') : 'alert';
+    else if (phase === 'deal-done') pose = dealDoneInfo?.kind === 'gift' ? 'gift3' : dealDoneInfo?.kind === 'challenge' ? 'thanks' : 'thief2';
 
     const s = SPRITES[pose] || SPRITES.hello;
     const words = countWords(text);
@@ -509,10 +591,11 @@ export default function Mascot() {
     const giftTarget = users.find((u) => u.id === giftTargetId) || null;
 
     const panelBadge = (() => {
-      if (phase === 'write') return '🔒 Anonymous';
-      if (phase === 'gift') return `🎁 Gift · You: ${myScoreText} PTS`;
-      if (phase === 'steal-task' || phase === 'steal-form') return '🕵️ Heist';
-      if (phase === 'deal-done') return '🤝 Deal Closed';
+      if (phase === 'write') return { icon: RATTIE_STICKERS.lock, text: 'Anonymous' };
+      if (phase === 'gift') return { icon: RATTIE_STICKERS.gift, text: `Gift · ${myScoreText} PTS` };
+      if (phase === 'steal-task' || phase === 'steal-form') return { icon: RATTIE_STICKERS.heist, text: 'Heist' };
+      if (phase === 'challenge') return { icon: RATTIE_STICKERS.dice, text: `+${rewardPts} PTS` };
+      if (phase === 'deal-done') return { icon: RATTIE_STICKERS.handshake, text: 'Deal Closed' };
       return null;
     })();
 
@@ -536,7 +619,10 @@ export default function Mascot() {
                 RATTIE PATTY
               </span>
               {panelBadge && (
-                <span className="tag bg-white text-ink text-[10px] truncate max-w-[130px]">{panelBadge}</span>
+                <span className="tag bg-white text-ink text-[10px] inline-flex items-center gap-1 truncate max-w-[140px]">
+                  <img src={panelBadge.icon} alt="" draggable={false} className="w-3.5 h-3.5 object-contain shrink-0" />
+                  <span className="truncate">{panelBadge.text}</span>
+                </span>
               )}
             </div>
             <button
@@ -554,7 +640,8 @@ export default function Mascot() {
             {phase === 'login' && (<>
               <div className="border-2 border-ink rounded-xl p-3.5 bg-white space-y-2">
                 <h2 className="text-[19px] leading-tight font-extrabold text-ink flex items-center gap-1.5">
-                  Hi, I’m Rattie Patty! <span className="text-hot">❤</span>
+                  Hi, I’m Rattie Patty!
+                  <img src={RATTIE_STICKERS.heart} alt="" draggable={false} className="w-6 h-6 object-contain shrink-0" />
                 </h2>
                 {joke && (
                   <div className="bg-[#ECEBE4] border-2 border-ink rounded-xl p-3 shadow-inner">
@@ -573,7 +660,8 @@ export default function Mascot() {
             {phase === 'hello' && (<>
               <div className="border-2 border-ink rounded-xl p-3 bg-white space-y-1.5">
                 <h2 className="text-lg leading-tight font-extrabold text-ink tracking-tight flex items-center gap-1.5">
-                  Hi, I’m Rattie Patty! <span className="text-hot">❤</span>
+                  Hi, I’m Rattie Patty!
+                  <img src={RATTIE_STICKERS.heart} alt="" draggable={false} className="w-5 h-5 object-contain shrink-0" />
                 </h2>
                 <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-ink">
                   <span>Nice to see you, <b className="break-words">{profile?.name}</b>! You have</span>
@@ -595,9 +683,12 @@ export default function Mascot() {
                   className="btn w-full bg-neon text-ink !px-3 !py-2 justify-between rounded-xl whitespace-nowrap"
                   onClick={() => { setNote(null); setPhase('write'); }}
                 >
-                  <span className="font-mono font-black text-xs tracking-wide uppercase">Tell a gossip</span>
-                  <span className="bg-white border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[11px] text-ink shadow-[1px_1px_0_#111] shrink-0">
-                    +{GOSSIP_POINTS} {GOSSIP_POINTS === 1 ? 'PT' : 'PTS'}
+                  <span className="inline-flex items-center gap-2 font-mono font-black text-xs tracking-wide uppercase">
+                    <img src={RATTIE_STICKERS.shh} alt="" draggable={false} className="w-6 h-6 object-contain shrink-0" />
+                    Tell a gossip
+                  </span>
+                  <span className="bg-[#FFE200] border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[11px] text-ink shadow-[1px_1px_0_#111] shrink-0">
+                    +{GOSSIP_POINTS} PTS
                   </span>
                 </button>
 
@@ -606,8 +697,11 @@ export default function Mascot() {
                   className="btn w-full bg-[#FFE600] text-ink !px-3 !py-2 justify-between rounded-xl whitespace-nowrap"
                   onClick={() => { setNote(null); setTargetFilter(''); setPhase('gift'); }}
                 >
-                  <span className="font-mono font-black text-xs tracking-wide uppercase">Gift points</span>
-                  <span className="bg-white border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[11px] text-ink shadow-[1px_1px_0_#111] shrink-0">
+                  <span className="inline-flex items-center gap-2 font-mono font-black text-xs tracking-wide uppercase">
+                    <img src={RATTIE_STICKERS.gift} alt="" draggable={false} className="w-6 h-6 object-contain shrink-0" />
+                    Gift points
+                  </span>
+                  <span className="bg-[#FF4B72] border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[11px] text-white shadow-[1px_1px_0_#111] shrink-0">
                     SECRET
                   </span>
                 </button>
@@ -617,9 +711,31 @@ export default function Mascot() {
                   className="btn w-full bg-[#FF4B72] text-white !px-3 !py-2 justify-between rounded-xl whitespace-nowrap"
                   onClick={() => { setNote(null); setSelectedTaskId(heistTasks[0]?.id || ''); setPhase('steal-task'); }}
                 >
-                  <span className="font-mono font-black text-xs tracking-wide uppercase">Steal points</span>
-                  <span className="bg-ink border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[11px] text-white shadow-[1px_1px_0_#111] shrink-0">
+                  <span className="inline-flex items-center gap-2 font-mono font-black text-xs tracking-wide uppercase">
+                    <img src={RATTIE_STICKERS.heist} alt="" draggable={false} className="w-6 h-6 object-contain shrink-0" />
+                    Steal points
+                  </span>
+                  <span className="bg-ink border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[11px] text-[#FFE200] shadow-[1px_1px_0_#111] shrink-0">
                     HEIST
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="btn w-full bg-cobalt text-white !px-3 !py-2 justify-between rounded-xl whitespace-nowrap"
+                  onClick={() => {
+                    setNote(null);
+                    setChallengeLink('');
+                    setChallengeNote('');
+                    setPhase('challenge');
+                  }}
+                >
+                  <span className="inline-flex items-center gap-2 font-mono font-black text-xs tracking-wide uppercase">
+                    <img src={RATTIE_STICKERS.dice} alt="" draggable={false} className="w-6 h-6 object-contain shrink-0" />
+                    Mouse challenge
+                  </span>
+                  <span className="bg-neon border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[11px] text-ink shadow-[1px_1px_0_#111] shrink-0">
+                    +{rewardPts} PTS
                   </span>
                 </button>
               </div>
@@ -636,7 +752,10 @@ export default function Mascot() {
                       {note.text}
                     </span>
                   ) : (
-                    <>I’m all ears… tell me a juicy gossip for <span className="text-[#c4263f]">{pts(GOSSIP_POINTS)}</span>! 👂</>
+                    <span className="inline-flex items-center gap-1.5">
+                      <img src={RATTIE_STICKERS.ear} alt="" draggable={false} className="w-5 h-5 object-contain shrink-0" />
+                      <span>I’m all ears… tell me a juicy gossip for <span className="text-[#c4263f]">{pts(GOSSIP_POINTS)}</span>!</span>
+                    </span>
                   )}
                 </p>
               </div>
@@ -655,12 +774,13 @@ export default function Mascot() {
                 <span className={`font-mono text-[11px] font-bold ${words >= GOSSIP_MIN_WORDS ? 'text-[#15803D]' : 'text-mute'}`}>
                   {words} {words === 1 ? 'word' : 'words'} · {GOSSIP_MIN_WORDS}+ = {GOSSIP_POINTS} {GOSSIP_POINTS === 1 ? 'pt' : 'pts'}
                 </span>
-                <button className="btn bg-neon text-ink text-xs py-1.5" disabled={busy} onClick={submitGossip}>
-                  {busy ? '…' : 'Send anonymously'}
+                <button className="btn bg-neon text-ink !text-[11px] !px-3.5 !py-1.5 shrink-0 whitespace-nowrap" disabled={busy} onClick={submitGossip}>
+                  {busy ? '…' : 'Send'}
                 </button>
               </div>
-              <p className="font-mono text-[11px] font-normal text-mute leading-snug">
-                🤫 <b className="font-bold text-ink">100% anonymous!</b> Your name is never stored — nobody will ever know who sent it.
+              <p className="font-mono text-[11px] font-normal text-mute leading-snug flex items-start gap-1.5">
+                <img src={RATTIE_STICKERS.shh} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0 mt-0.5" />
+                <span><b className="font-bold text-ink">100% anonymous!</b> Your name is never stored — nobody will ever know who sent it.</span>
               </p>
             </>)}
 
@@ -669,8 +789,9 @@ export default function Mascot() {
                 <button type="button" onClick={() => { setNote(null); setPhase('hello'); }} className="self-start font-mono text-xs underline text-mute">
                   ← Back to deals
                 </button>
-                <div className="bg-[#ECEBE4] border-2 border-ink rounded-xl p-2.5 text-xs font-medium leading-snug shadow-inner">
-                  🎁 <b>How gifting works:</b> Pick a participant you want to reward. Your gift arrives anonymously — they will never know it was from you!
+                <div className="bg-[#ECEBE4] border-2 border-ink rounded-xl p-2.5 text-xs font-medium leading-snug shadow-inner flex items-start gap-2">
+                  <img src={RATTIE_STICKERS.gift} alt="" draggable={false} className="w-5 h-5 object-contain shrink-0 mt-0.5" />
+                  <span><b>How gifting works:</b> Pick a participant you want to reward. Your gift arrives anonymously — they will never know it was from you!</span>
                 </div>
                 <label className="flex flex-col gap-1 font-mono text-[11px] uppercase">
                   <span>1 · Choose recipient</span>
@@ -725,8 +846,9 @@ export default function Mascot() {
                   </div>
                 )}
                 {note && <p className="font-mono text-xs text-hot">{note.text}</p>}
-                <button type="submit" disabled={busy || myScore <= 0} className="btn bg-neon text-ink text-xs disabled:opacity-50">
-                  {busy ? 'Sending…' : myScore <= 0 ? 'Insufficient PTS' : '🎁 Gift points now'}
+                <button type="submit" disabled={busy || myScore <= 0} className="btn bg-neon text-ink text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-50">
+                  <img src={RATTIE_STICKERS.gift} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
+                  <span>{busy ? 'Sending…' : myScore <= 0 ? 'Insufficient PTS' : 'Gift points now'}</span>
                 </button>
               </form>
             )}
@@ -848,20 +970,185 @@ export default function Mascot() {
                   />
                 </label>
                 {note && <p className="font-mono text-xs text-hot">{note.text}</p>}
-                <button type="submit" disabled={busy || (!!stealVictim && stealVictimScore <= 0)} className="btn bg-[#FF4B72] text-white text-xs disabled:opacity-50">
-                  {busy ? 'Sending…' : '🕵️ Submit for approval'}
+                <button type="submit" disabled={busy || (!!stealVictim && stealVictimScore <= 0)} className="btn bg-[#FF4B72] text-white text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-50">
+                  <img src={RATTIE_STICKERS.heist} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
+                  <span>{busy ? 'Sending…' : 'Submit for approval'}</span>
                 </button>
               </form>
+            )}
+
+            {phase === 'challenge' && (
+              <div className="flex flex-col gap-2.5">
+                <button type="button" onClick={() => { setNote(null); setPhase('hello'); }} className="self-start font-mono text-xs underline text-cobalt font-bold">
+                  ← Back to deals
+                </button>
+
+                <div className="bg-gradient-to-br from-[#FFF380] via-[#FFE200] to-[#FFD23F] border-[3px] border-ink rounded-xl p-2.5 text-xs leading-snug shadow-b2 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-mono font-black uppercase text-ink inline-flex items-center gap-1.5">
+                      <img src={RATTIE_STICKERS.dice} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
+                      Daily Challenge Box
+                    </span>
+                    <span className="bg-cobalt border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[10px] text-white shadow-[1px_1px_0_#111]">
+                      Chances left today: {remainingChances} / {dailyMaxDraws}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-ink/90">
+                    Tasks stay in the shared box, you never repeat a completed mission ({completedMcCount} done), and skipping uses 1 daily chance.
+                  </p>
+                </div>
+
+                {!todayMcSubmission && !currentTask && (
+                  <div className="border-[3px] border-ink rounded-xl bg-gradient-to-br from-[#FFF6A6] via-[#E7FCFD] to-[#FFD6E8] p-3.5 text-center space-y-2.5 shadow-b2">
+                    <p className="text-xs font-bold text-ink">
+                      Tap below to pull today’s surprise media or dissemination mission from Rattie’s box!
+                    </p>
+                    <button
+                      type="button"
+                      disabled={busy || remainingChances <= 0}
+                      onClick={() => handleDrawChallenge(false)}
+                      className="btn bg-neon text-ink text-xs w-full inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <img src={RATTIE_STICKERS.dice} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
+                      <span>{busy ? 'Drawing…' : remainingChances <= 0 ? 'No draws left today' : 'Get today’s challenge'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {currentTask && (!todayMcSubmission || todayMcSubmission.status === 'rejected') && (
+                  <form onSubmit={handleSubmitChallenge} className="flex flex-col gap-2.5">
+                    <div className="border-[3px] border-ink rounded-xl bg-cobalt text-white p-3 space-y-1.5 shadow-b2">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="font-mono text-[10px] font-black uppercase text-ink bg-white border-2 border-ink rounded px-1.5 py-0.5">TODAY’S CHALLENGE</span>
+                        <span className="tag bg-[#FFE200] text-ink text-[10px]">+{rewardPts} PTS</span>
+                      </div>
+                      <div className="font-extrabold uppercase text-sm leading-tight text-white">{currentTask.title}</div>
+                      {currentTask.details && (
+                        <p className="text-xs font-semibold leading-snug text-white/95">{currentTask.details}</p>
+                      )}
+                      {currentTask.needsDrive !== false && hubSettings?.mediaUploadUrl && (
+                        <a
+                          href={hubSettings.mediaUploadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 mt-1 border-2 border-ink rounded-lg bg-[#FFE200] px-2.5 py-1 font-mono text-[11px] font-black text-ink shadow-[1.5px_1.5px_0_#111] hover:bg-neon"
+                        >
+                          <img src={RATTIE_STICKERS.plane} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
+                          <span>Open Google Drive folder ↗</span>
+                        </a>
+                      )}
+                    </div>
+
+                    {todayMcSubmission?.status === 'rejected' && (
+                      <div className="border-2 border-ink rounded-xl bg-[#FF4B72] px-3 py-2 text-xs font-bold text-white shadow-b2 flex items-start gap-1.5">
+                        <img src={RATTIE_STICKERS.cross} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0 mt-0.5" />
+                        <span>
+                          Organizers asked for updated proof — edit &amp; re-send below.
+                          {todayMcSubmission.rejectedNote ? ` (${todayMcSubmission.rejectedNote})` : ''}
+                        </span>
+                      </div>
+                    )}
+
+                    {!todayMcSubmission && (
+                      <button
+                        type="button"
+                        disabled={busy || remainingChances <= 0}
+                        onClick={() => handleDrawChallenge(true)}
+                        className="btn bg-[#FFE200] text-ink text-[11px] py-1.5 inline-flex items-center justify-center gap-1.5 disabled:opacity-45"
+                      >
+                        <img src={RATTIE_STICKERS.plane} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
+                        <span>Skip &amp; take another (−1 chance · {remainingChances} left)</span>
+                      </button>
+                    )}
+
+                    <label className="flex flex-col gap-1 font-mono text-[11px] uppercase text-ink">
+                      <span>1 · Google Drive / Story / Post Link</span>
+                      <input
+                        type="url"
+                        value={challengeLink}
+                        onChange={(e) => { setChallengeLink(e.target.value); setNote(null); }}
+                        placeholder="https://drive.google.com/… or social link"
+                        className="border-[3px] border-ink rounded-xl px-2.5 py-1.5 font-sans text-xs font-medium bg-[#FFFBE6] focus:bg-white focus:outline-none"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1 font-mono text-[11px] uppercase text-ink">
+                      <span>2 · Short note to organizers</span>
+                      <textarea
+                        rows={2}
+                        maxLength={320}
+                        value={challengeNote}
+                        onChange={(e) => { setChallengeNote(e.target.value); setNote(null); }}
+                        placeholder={currentTask.proofHint || 'Where did you upload/post it? Add any extra detail…'}
+                        className="w-full resize-none border-[3px] border-ink rounded-xl px-2.5 py-1.5 font-sans text-xs font-medium bg-[#F0FCFF] focus:bg-white focus:outline-none"
+                      />
+                    </label>
+
+                    {note && (
+                      <p className={`font-mono text-xs ${note.kind === 'ok' ? 'text-[#15803D]' : 'text-hot'}`}>
+                        {note.text}
+                      </p>
+                    )}
+
+                    <button type="submit" disabled={busy} className="btn bg-neon text-ink text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-50">
+                      <img src={RATTIE_STICKERS.check} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
+                      <span>{busy ? 'Sending proof…' : `Submit proof (+${rewardPts} PTS)`}</span>
+                    </button>
+                  </form>
+                )}
+
+                {todayMcSubmission && todayMcSubmission.status !== 'rejected' && (
+                  <div className="border-[3px] border-ink rounded-xl bg-gradient-to-br from-[#E2FFD6] via-[#FFF9CC] to-[#E0FBFC] p-3 space-y-2 shadow-b2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-extrabold uppercase text-xs text-ink">
+                        {currentTask?.title || myMouseChallenge?.currentTaskTitle || 'Today’s Mouse Challenge'}
+                      </span>
+                      <span className={`tag text-[10px] inline-flex items-center gap-1 ${todayMcSubmission.status === 'approved' ? 'bg-neon text-ink' : 'bg-[#FFE200] text-ink'}`}>
+                        <img
+                          src={todayMcSubmission.status === 'approved' ? RATTIE_STICKERS.check : RATTIE_STICKERS.clock}
+                          alt=""
+                          draggable={false}
+                          className="w-3.5 h-3.5 object-contain shrink-0"
+                        />
+                        <span>
+                          {todayMcSubmission.status === 'approved'
+                            ? `Approved (+${todayMcSubmission.points || rewardPts} PTS)`
+                            : 'Sent for review'}
+                        </span>
+                      </span>
+                    </div>
+                    {todayMcSubmission.proofValue && (
+                      <p className="text-xs font-semibold text-ink break-words bg-white border-2 border-ink rounded-lg px-2.5 py-1.5">
+                        {todayMcSubmission.proofValue}
+                      </p>
+                    )}
+                    <p className="font-mono text-[11px] font-bold text-ink/80">
+                      {todayMcSubmission.status === 'approved'
+                        ? 'Your points have been added to your account! Draw another challenge tomorrow.'
+                        : 'Organizers are reviewing your proof in Submissions. Points arrive right after approval.'}
+                    </p>
+                  </div>
+                )}
+
+                {note && !currentTask && !todayMcSubmission && (
+                  <p className="font-mono text-xs text-hot">{note.text}</p>
+                )}
+              </div>
             )}
 
             {phase === 'deal-done' && (<>
               <div className="tag bg-neon self-start">Deal sealed</div>
               <div className="border-2 border-ink rounded-xl px-3 py-2.5 bg-white space-y-2">
-                <p className="text-base font-extrabold uppercase">Thank you for the deal, my friend! — Rattie Patty 🐭🤝</p>
+                <p className="text-base font-extrabold uppercase flex items-center gap-1.5">
+                  <span>Thank you for the deal, my friend! — Rattie Patty</span>
+                  <img src={RATTIE_STICKERS.handshake} alt="" draggable={false} className="w-6 h-6 object-contain shrink-0" />
+                </p>
                 <p className="font-medium text-xs">
                   {dealDoneInfo?.kind === 'gift'
                     ? `Your secret gift has been delivered anonymously to ${dealDoneInfo.targetName}! Nobody will ever know it was you!`
-                    : `Your heist request on ${dealDoneInfo?.targetName || 'them'} has been sent to the organizers for approval. Once approved, they’ll never know who robbed them!`}
+                    : dealDoneInfo?.kind === 'challenge'
+                      ? `Mouse challenge sent to organizers! +${dealDoneInfo.rewardPts || rewardPts} PTS will be credited after review.`
+                      : `Your heist request on ${dealDoneInfo?.targetName || 'them'} has been sent to the organizers for approval. Once approved, they’ll never know who robbed them!`}
                 </p>
                 <div className="bg-[#ECEBE4] border-2 border-ink rounded-xl p-2.5 shadow-inner">
                   <p className="font-sans font-bold italic text-xs text-ink">“{dealDoneInfo?.joke}”</p>

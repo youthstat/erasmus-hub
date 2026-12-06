@@ -6,7 +6,6 @@ import { useApp } from '../context/AppContext.jsx';
 import { CROCODILE_CATEGORIES, CROCODILE_CAT_MAP } from '../data/crocodileWords.js';
 import {
   awardCrocodileTeamBonus,
-  CROCODILE_TEAM_BONUS_COINS,
   CROCODILE_TEAM_BONUS_PTS,
   subscribeCrocodilePhrases,
 } from '../firebase/crocodile.js';
@@ -137,7 +136,7 @@ export default function CrocodilePage() {
       try {
         const res = await awardCrocodileTeamBonus(idsToCredit);
         const newMsg = res.count > 0
-          ? `+${res.pts} Hub PTS & +${res.coins.toLocaleString('en-US')} Outfit Coins awarded (one-time) to: ${res.names.join(', ')}!`
+          ? `+${res.pts} Hub PTS awarded (one-time) to: ${res.names.join(', ')}!`
           : '';
         const infoMsg = res.alreadyCount > 0
           ? `Already received Crocodile points earlier (one-time only): ${res.alreadyClaimedNames.join(', ')}.`
@@ -261,7 +260,7 @@ export default function CrocodilePage() {
     <>
       <Marquee
         className="bg-[#00E676] text-ink"
-        items={['CROCODILE CHARADES', 'TEAM PLAY · +8 PTS FOR EVERY TEAM MEMBER', 'TURN PASSES WHEN GUESSED · NO TIMER']}
+        items={['CROCODILE CHARADES', `TEAM PLAY · +${CROCODILE_TEAM_BONUS_PTS} PTS FOR EVERY TEAM MEMBER`, 'TURN PASSES WHEN GUESSED · NO TIMER']}
       />
 
       <div className="max-w-3xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
@@ -285,7 +284,7 @@ export default function CrocodilePage() {
                   Crocodile Charades
                 </h1>
                 <p className="text-xs sm:text-sm font-bold text-ink/90 mt-1.5 leading-snug">
-                  Add everyone playing on your team below: each participant automatically earns a <b>one-time +{CROCODILE_TEAM_BONUS_PTS} Hub PTS</b> &amp; <b>+{CROCODILE_TEAM_BONUS_COINS} Outfit Coins</b> bonus on their first game!{' '}
+                  Add everyone playing on your team below: each participant automatically earns a <b>one-time +{CROCODILE_TEAM_BONUS_PTS} Hub PTS</b> bonus on their first game!{' '}
                   <b>When a word is guessed, the turn automatically passes to the next participant.</b>
                 </p>
               </div>
@@ -307,7 +306,7 @@ export default function CrocodilePage() {
                   <span>1 · Team Participants ({teamMembers.length})</span>
                 </span>
                 <span className="tag bg-ink text-[#FFE600] !text-[10px] whitespace-nowrap">
-                  +{CROCODILE_TEAM_BONUS_PTS} PTS · +{CROCODILE_TEAM_BONUS_COINS} Coins (ONCE)
+                  +{CROCODILE_TEAM_BONUS_PTS} PTS (ONCE)
                 </span>
               </div>
 
@@ -328,7 +327,7 @@ export default function CrocodilePage() {
                     <span>
                       {profile.crocodileBonusClaimed
                         ? `You already received your Crocodile points (+${CROCODILE_TEAM_BONUS_PTS} PTS is awarded once per participant). Keep playing for fun!`
-                        : `First-time bonus ready: you will receive +${CROCODILE_TEAM_BONUS_PTS} Hub PTS & +${CROCODILE_TEAM_BONUS_COINS} Outfit Coins (one-time).`}
+                        : `First-time bonus ready: you will receive +${CROCODILE_TEAM_BONUS_PTS} Hub PTS (one-time).`}
                     </span>
                   </div>
                 )}
@@ -408,7 +407,7 @@ export default function CrocodilePage() {
                   </div>
                 ) : (
                   <div className="border-2 border-dashed border-ink rounded-xl bg-white p-3 font-mono text-xs font-bold text-mute">
-                    Select everyone playing in your team below so all participants automatically receive +{CROCODILE_TEAM_BONUS_PTS} Hub PTS &amp; +{CROCODILE_TEAM_BONUS_COINS} Outfit Coins and see their live Round &amp; Turn schedule!
+                    Select everyone playing in your team below so all participants automatically receive +{CROCODILE_TEAM_BONUS_PTS} Hub PTS and see their live Round &amp; Turn schedule!
                   </div>
                 )}
 
@@ -946,7 +945,7 @@ export default function CrocodilePage() {
 
       <Marquee
         className="bg-ink text-white"
-        items={['CROCODILE CHARADES', 'WHOLE TEAM +8 PTS', 'WHEN GUESSED, TURN PASSES TO NEXT PLAYER']}
+        items={['CROCODILE CHARADES', `WHOLE TEAM +${CROCODILE_TEAM_BONUS_PTS} PTS`, 'WHEN GUESSED, TURN PASSES TO NEXT PLAYER']}
       />
 
       {showRules && (
@@ -977,7 +976,7 @@ export default function CrocodilePage() {
               <li><b>1 · No speaking or sounds:</b> Show the word or phrase using only gestures, facial expressions, and movement.</li>
               <li><b>2 · Automatic turn rotation on guess:</b> When your team guesses the word and you tap <b>GOT IT!</b>, the turn automatically passes to the next participant and updates the live Round tracker!</li>
               <li><b>3 · No timer pressure:</b> Take your time — tap <b>GOT IT!</b> when guessed, or <b>PASS / SKIP</b> to draw another word for the current actor.</li>
-              <li><b>4 · One-Time Team Reward (+{CROCODILE_TEAM_BONUS_PTS} PTS &amp; +{CROCODILE_TEAM_BONUS_COINS} Coins):</b> Each participant receives +{CROCODILE_TEAM_BONUS_PTS} Hub PTS and +{CROCODILE_TEAM_BONUS_COINS} Outfit Coins only ONCE for playing Crocodile. If you already received these points earlier, you won&apos;t receive them again.</li>
+              <li><b>4 · One-Time Team Reward (+{CROCODILE_TEAM_BONUS_PTS} PTS):</b> Each participant receives +{CROCODILE_TEAM_BONUS_PTS} Hub PTS only ONCE for playing Crocodile. If you already received these points earlier, you won&apos;t receive them again.</li>
             </ul>
             <button type="button" onClick={() => setShowRules(false)} className="btn bg-[#FFE600] text-ink self-end mt-1">
               Got it!

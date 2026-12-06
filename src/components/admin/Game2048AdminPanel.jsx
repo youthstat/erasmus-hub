@@ -21,7 +21,7 @@ export default function Game2048AdminPanel() {
 
   const award = async () => {
     if (!top3.length) return;
-    if (!confirm('Award +500, +200, and +100 PTS to the current Top 3 players in 2048?')) return;
+    if (!confirm('Award +200, +100, and +50 PTS to the current Top 3 players in 2048?')) return;
     setBusy(true); setMsg('');
     try {
       const winners = await awardTop3Prizes();
@@ -52,7 +52,7 @@ export default function Game2048AdminPanel() {
         <span>Rattie 2048 · {scores.length} players</span>
         <div className="flex flex-wrap gap-2">
           <button className="tag bg-neon text-ink disabled:opacity-40" disabled={busy || config.awarded || !top3.length} onClick={award}>
-            {config.awarded ? '✓ Prizes awarded' : '🏆 Award Top 3 (+500 / +200 / +100)'}
+            {config.awarded ? '✓ Prizes awarded' : '🏆 Award Top 3 (+200 / +100 / +50)'}
           </button>
           <button className="tag bg-hot text-white disabled:opacity-40" disabled={busy || (!scores.length && !config.awarded)} onClick={reset}>
             🗑 Reset 2048
