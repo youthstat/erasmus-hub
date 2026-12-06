@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext.jsx';
-import { categoryColor } from '../../utils/categoryColor.js';
+import { categoryColor, pointsBadgeColor } from '../../utils/categoryColor.js';
 import { PROOF_TYPES } from '../../data/categories.js';
 import { proofTypeOf, proofHintOf, normalizeUrl, deadlineText, isExpired } from '../../utils/mission.js';
 import ModalShell from './ModalShell.jsx';
@@ -59,6 +59,8 @@ export default function MissionModal({ mission, returnToList = false }) {
           points: Number(mission.points) || 0,
           title: mission.title,
         });
+      } else {
+        setErr('Could not submit mission. Please try again.');
       }
     } finally {
       setBusy(false);
@@ -79,7 +81,7 @@ export default function MissionModal({ mission, returnToList = false }) {
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <span className={`tag shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs ${categoryColor(mission.category)}`}>{mission.category}</span>
-          <span className="tag bg-sun shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs whitespace-nowrap">+{mission.points} PTS</span>
+          <span className={`tag shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs whitespace-nowrap ${pointsBadgeColor(mission.category, 'bg-sun')}`}>+{mission.points} PTS</span>
         </div>
         <span className={`font-mono text-xs font-bold ${expired ? 'text-hot' : 'text-[#4b4731]'}`}>
           {mission.recurrence}{deadlineText(mission) && ` // ${expired ? 'CLOSED' : 'UNTIL'} ${deadlineText(mission)}`}
@@ -181,7 +183,7 @@ export default function MissionModal({ mission, returnToList = false }) {
 
       <div className="grid grid-cols-2 gap-2.5 pt-2 border-t-2 border-ink">
         <button type="button" className="btn bg-white text-ink !py-2 text-xs sm:text-sm" onClick={handleBack}>
-          ← Back to missions
+          ← Back
         </button>
         <button
           type="button"

@@ -1,27 +1,7 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
 import HomePage from './pages/HomePage.jsx';
-import LeaderboardPage from './pages/LeaderboardPage.jsx';
-import AdminPage from './pages/AdminPage.jsx';
-import SchedulePage from './pages/SchedulePage.jsx';
-import SecretFriendPage from './pages/SecretFriendPage.jsx';
-import KillerGamePage from './pages/KillerGamePage.jsx';
-import ReflectionPage from './pages/ReflectionPage.jsx';
-import OscarPage from './pages/OscarPage.jsx';
-import OscarVotePage from './pages/OscarVotePage.jsx';
-import HelpPage from './pages/HelpPage.jsx';
-import GossipBoardPage from './pages/GossipBoardPage.jsx';
-import PunishmentPage from './pages/PunishmentPage.jsx';
-import MouseRunPage from './pages/MouseRunPage.jsx';
-import MouseAvatarPage from './pages/MouseAvatarPage.jsx';
-import SfBuddyPage from './pages/SfBuddyPage.jsx';
-import SfProfilePage from './pages/SfProfilePage.jsx';
-import ErasmusPlusPage from './pages/ErasmusPlusPage.jsx';
-import CrocodilePage from './pages/CrocodilePage.jsx';
-import DailyVotingPage from './pages/DailyVotingPage.jsx';
 import Footer from './components/layout/Footer.jsx';
-import CopyrightPage from './pages/CopyrightPage.jsx';
-import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import Gate from './components/layout/Gate.jsx';
 import Mascot from './components/mascot/Mascot.jsx';
 import PointNoticePopup from './components/mascot/PointNoticePopup.jsx';
@@ -31,6 +11,38 @@ import ModalHost from './components/modals/ModalHost.jsx';
 import { useApp } from './context/AppContext.jsx';
 import { SPRITES } from './components/mascot/sprites.js';
 
+const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage.jsx'));
+const AdminPage = lazy(() => import('./pages/AdminPage.jsx'));
+const SchedulePage = lazy(() => import('./pages/SchedulePage.jsx'));
+const SecretFriendPage = lazy(() => import('./pages/SecretFriendPage.jsx'));
+const KillerGamePage = lazy(() => import('./pages/KillerGamePage.jsx'));
+const ReflectionPage = lazy(() => import('./pages/ReflectionPage.jsx'));
+const OscarPage = lazy(() => import('./pages/OscarPage.jsx'));
+const OscarVotePage = lazy(() => import('./pages/OscarVotePage.jsx'));
+const HelpPage = lazy(() => import('./pages/HelpPage.jsx'));
+const GossipBoardPage = lazy(() => import('./pages/GossipBoardPage.jsx'));
+const PunishmentPage = lazy(() => import('./pages/PunishmentPage.jsx'));
+const MouseRunPage = lazy(() => import('./pages/MouseRunPage.jsx'));
+const MouseAvatarPage = lazy(() => import('./pages/MouseAvatarPage.jsx'));
+const SfBuddyPage = lazy(() => import('./pages/SfBuddyPage.jsx'));
+const SfProfilePage = lazy(() => import('./pages/SfProfilePage.jsx'));
+const ErasmusPlusPage = lazy(() => import('./pages/ErasmusPlusPage.jsx'));
+const CrocodilePage = lazy(() => import('./pages/CrocodilePage.jsx'));
+const DailyVotingPage = lazy(() => import('./pages/DailyVotingPage.jsx'));
+const CopyrightPage = lazy(() => import('./pages/CopyrightPage.jsx'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'));
+
+function RouteLoader() {
+  return (
+    <div className="max-w-md mx-auto my-10 px-4">
+      <div className="box p-5 bg-white text-center flex flex-col items-center gap-2.5 shadow-b6">
+        <img src={SPRITES.watch1.src} alt="" draggable={false} className="w-14 h-14 object-contain mascot-breathe" />
+        <p className="font-mono text-xs font-extrabold uppercase text-ink">Loading page…</p>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const {
     firebaseConfigured, uid, error, setError, isAdmin,
@@ -39,6 +51,36 @@ export default function App() {
     passwordResetAlert, dismissPasswordResetAlert,
     reflectionAlert, dismissReflectionAlert,
   } = useApp();
+
+  const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
+  const [reconnectedBanner, setReconnectedBanner] = useState(false);
+  const wasOfflineRef = useRef(typeof navigator !== 'undefined' && !navigator.onLine);
+
+  useEffect(() => {
+    let timer = null;
+    const onOffline = () => {
+      wasOfflineRef.current = true;
+      setIsOnline(false);
+      setReconnectedBanner(false);
+      if (timer) clearTimeout(timer);
+    };
+    const onOnline = () => {
+      setIsOnline(true);
+      if (wasOfflineRef.current) {
+        wasOfflineRef.current = false;
+        setReconnectedBanner(true);
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => setReconnectedBanner(false), 3500);
+      }
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
 
   // Prevent mobile browsers (especially iOS Safari) from auto-zooming when tapping small inputs,
   // while leaving manual pinch-to-zoom available whenever the user wants to zoom the page.
@@ -130,6 +172,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col overflow-x-clip">
+      {!isOnline && (
+        <div role="status" className="sticky top-0 z-50 bg-[#FFE600] text-ink border-b-[3px] border-ink px-3 py-2 font-mono text-[11px] sm:text-xs font-extrabold uppercase text-center">
+          ⚠ Offline mode — waiting for Wi-Fi. Changes will sync when reconnected.
+        </div>
+      )}
+      {isOnline && reconnectedBanner && (
+        <div role="status" className="sticky top-0 z-50 bg-neon text-ink border-b-[3px] border-ink px-3 py-1.5 font-mono text-[11px] sm:text-xs font-extrabold uppercase text-center">
+          ✓ Back online — syncing!
+        </div>
+      )}
       {error && (
         <div className="bg-hot text-white font-mono text-sm p-3 flex justify-between gap-4">
           <span>Database error: {error}</span><button onClick={() => setError('')}>✕</button>
@@ -261,44 +313,46 @@ export default function App() {
         </div>
       )}
       <main className="flex-1">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              typeof window !== 'undefined' &&
-              (
-                new URLSearchParams(window.location.search).get('token') ||
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                typeof window !== 'undefined' &&
                 (
-                  new URLSearchParams(window.location.search).get('mode') === 'resetPassword' &&
-                  new URLSearchParams(window.location.search).get('oobCode')
+                  new URLSearchParams(window.location.search).get('token') ||
+                  (
+                    new URLSearchParams(window.location.search).get('mode') === 'resetPassword' &&
+                    new URLSearchParams(window.location.search).get('oobCode')
+                  )
                 )
-              )
-                ? <ResetPasswordPage />
-                : <HomePage />
-            }
-          />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-          <Route path="/leaderboard" element={<LeaderboardPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          <Route path="/copyright" element={<CopyrightPage />} />
-          <Route path="/schedule" element={<Gate id="schedule"><SchedulePage /></Gate>} />
-          <Route path="/secret-friend" element={<Gate id="secret-friend"><SecretFriendPage /></Gate>} />
-          <Route path="/secret-friend/buddy" element={<Gate id="secret-friend"><SfBuddyPage /></Gate>} />
-          <Route path="/secret-friend/my-profile" element={<Gate id="secret-friend"><SfProfilePage /></Gate>} />
-          <Route path="/killer-game" element={<Gate id="killer-game"><KillerGamePage /></Gate>} />
-          <Route path="/reflection" element={<Gate id="reflection"><ReflectionPage /></Gate>} />
-          <Route path="/reflection/diary" element={<Gate id="reflection"><ReflectionPage initialTab="diary" /></Gate>} />
-          <Route path="/oscar" element={<Gate id="oscar"><OscarPage /></Gate>} />
-          <Route path="/oscar/vote" element={<Gate id="oscar"><OscarVotePage /></Gate>} />
-          <Route path="/ask" element={<Gate id="ask"><HelpPage /></Gate>} />
-          <Route path="/punishment" element={<Gate id="punishment"><PunishmentPage /></Gate>} />
-          <Route path="/mouse-run" element={<Gate id="mouse-run"><MouseRunPage /></Gate>} />
-          <Route path="/mouse-avatar" element={<MouseAvatarPage />} />
-          <Route path="/gossips" element={<Gate id="gossips"><GossipBoardPage /></Gate>} />
-          <Route path="/crocodile" element={<Gate id="crocodile"><CrocodilePage /></Gate>} />
-          <Route path="/erasmus-plus" element={<Gate id="erasmus-plus"><ErasmusPlusPage /></Gate>} />
-          <Route path="/daily-voting" element={<Gate id="daily-voting"><DailyVotingPage /></Gate>} />
-        </Routes>
+                  ? <ResetPasswordPage />
+                  : <HomePage />
+              }
+            />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/leaderboard" element={<LeaderboardPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/copyright" element={<CopyrightPage />} />
+            <Route path="/schedule" element={<Gate id="schedule"><SchedulePage /></Gate>} />
+            <Route path="/secret-friend" element={<Gate id="secret-friend"><SecretFriendPage /></Gate>} />
+            <Route path="/secret-friend/buddy" element={<Gate id="secret-friend"><SfBuddyPage /></Gate>} />
+            <Route path="/secret-friend/my-profile" element={<Gate id="secret-friend"><SfProfilePage /></Gate>} />
+            <Route path="/killer-game" element={<Gate id="killer-game"><KillerGamePage /></Gate>} />
+            <Route path="/reflection" element={<Gate id="reflection"><ReflectionPage /></Gate>} />
+            <Route path="/reflection/diary" element={<Gate id="reflection"><ReflectionPage initialTab="diary" /></Gate>} />
+            <Route path="/oscar" element={<Gate id="oscar"><OscarPage /></Gate>} />
+            <Route path="/oscar/vote" element={<Gate id="oscar"><OscarVotePage /></Gate>} />
+            <Route path="/ask" element={<Gate id="ask"><HelpPage /></Gate>} />
+            <Route path="/punishment" element={<Gate id="punishment"><PunishmentPage /></Gate>} />
+            <Route path="/mouse-run" element={<Gate id="mouse-run"><MouseRunPage /></Gate>} />
+            <Route path="/mouse-avatar" element={<MouseAvatarPage />} />
+            <Route path="/gossips" element={<Gate id="gossips"><GossipBoardPage /></Gate>} />
+            <Route path="/crocodile" element={<Gate id="crocodile"><CrocodilePage /></Gate>} />
+            <Route path="/erasmus-plus" element={<Gate id="erasmus-plus"><ErasmusPlusPage /></Gate>} />
+            <Route path="/daily-voting" element={<Gate id="daily-voting"><DailyVotingPage /></Gate>} />
+          </Routes>
+        </Suspense>
       </main>
       <Footer />
       <BottomBar />

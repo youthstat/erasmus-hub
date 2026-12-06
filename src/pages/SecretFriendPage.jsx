@@ -3,6 +3,7 @@ import Header from '../components/layout/Header.jsx';
 import GamePanel from '../components/games/GamePanel.jsx';
 import { Step, Card, List, Banner } from '../components/games/RulesBits.jsx';
 import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
+import { SF_PROFILE_BONUS } from '../config/settings.js';
 
 const IDEAS = [
   ['Stealth morning tea / coffee', 'Find out if your friend likes tea or coffee and quietly place a warm cup at their seat before the session.'],
@@ -29,7 +30,7 @@ export default function SecretFriendPage() {
           <h2 className="text-base sm:text-xl font-extrabold uppercase">How it works — 4 steps</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <Step n="01" tag="Join" title="Sign in" cls="bg-sun" nextArrow>
-              <p>Sign in to your account (Sign in / Register at the top). Your name is used automatically. Press “Join the Secret friend game”. Then you can fill in your own profile (everything is optional) — a detailed profile gives +50 points.</p>
+              <p>Sign in to your account (Sign in / Register at the top). Your name is used automatically. Press “Join the Secret friend game”. Then you can fill in your own profile (everything is optional) — a detailed profile gives +{SF_PROFILE_BONUS} points.</p>
             </Step>
             <Step n="02" tag="Draw" title="See who it is" cls="bg-neon" nextArrow>
               <p>Press “Show me who I am secret friend of”. You see the name of the person you secretly take care of — open their profile to see what they like, and chat with them anonymously. Nobody gets themselves, and every name is given to only one participant.</p>

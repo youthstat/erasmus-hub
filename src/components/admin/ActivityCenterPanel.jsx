@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
-import { PADLET_URL, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../../config/settings.js';
+import { PADLET_URL, REFLECTION_POINTS_PER_DAY, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../../config/settings.js';
 import { sendBrandedEmail } from '../../firebase/notify.js';
 import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl, getRattieEmailBase64 } from '../../utils/passwordResetEmail.js';
 import SubmissionsPanel from './SubmissionsPanel.jsx';
@@ -46,6 +46,8 @@ export default function ActivityCenterPanel() {
   const [mailUrl, setMailUrl] = useState(() => hubSettings?.resetEmailWebhookUrl || RESET_EMAIL_WEBHOOK_URL || '');
   const [mailBusy, setMailBusy] = useState(false);
   const [mailMsg, setMailMsg] = useState('');
+  const [reflBusyId, setReflBusyId] = useState(null);
+  const [reflMsg, setReflMsg] = useState('');
 
   useEffect(() => {
     if (typeof hubSettings?.resetEmailWebhookUrl === 'string' && hubSettings.resetEmailWebhookUrl.trim()) {
@@ -121,15 +123,44 @@ export default function ActivityCenterPanel() {
     return uname.includes(q) || rsn.includes(q);
   });
 
+  const handleApproveReflection = async (l) => {
+    setReflBusyId(l.id);
+    setReflMsg('');
+    try {
+      const res = await approveReflectionLog(l);
+      setReflMsg(`✓ Approved ${res.teamName} (+${res.points} PTS to ${res.creditedCount} members).`);
+    } catch (err) {
+      setReflMsg(err?.message || 'Could not approve reflection.');
+    } finally {
+      setReflBusyId(null);
+    }
+  };
+
+  const handleResetReflection = async (l) => {
+    if (!confirm(`Return ${l.teamName}'s reflection (${l.day}) so they can finish Padlet and resubmit?`)) return;
+    setReflBusyId(l.id);
+    setReflMsg('');
+    try {
+      await resetReflectionLog(l);
+      setReflMsg(`Returned ${l.teamName}'s reflection (${l.day}) so they can resubmit.`);
+    } catch (err) {
+      setReflMsg(err?.message || 'Could not return reflection.');
+    } finally {
+      setReflBusyId(null);
+    }
+  };
+
   const renderReflectionRow = (l) => {
     const st = reflectionLogStatus(l);
+    const pts = l.points || REFLECTION_POINTS_PER_DAY;
+    const rowBusy = reflBusyId === l.id;
     return (
       <div key={l.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="font-extrabold uppercase flex flex-wrap items-center gap-2">
             <span>{l.teamName} · {l.day}</span>
             <span className={`tag !text-[10px] ${st === 'pending' ? 'bg-sun text-ink' : 'bg-neon text-ink'}`}>
-              {st === 'pending' ? 'PADLET REVIEW NEEDED' : `+${l.points || 50} PTS AWARDED`}
+              {st === 'pending' ? 'PADLET REVIEW NEEDED' : `+${pts} PTS AWARDED`}
             </span>
           </div>
           <div className="font-mono text-xs text-mute mt-0.5">
@@ -151,15 +182,17 @@ export default function ActivityCenterPanel() {
               )}
               <button
                 type="button"
-                className="tag bg-neon text-ink"
-                onClick={() => approveReflectionLog(l)}
+                disabled={rowBusy}
+                className="tag bg-neon text-ink disabled:opacity-50"
+                onClick={() => handleApproveReflection(l)}
               >
-                ✓ Approve &amp; Award +{l.points || 50} PTS
+                {rowBusy ? '…' : `✓ Approve & Award +${pts} PTS`}
               </button>
               <button
                 type="button"
-                className="tag bg-hot text-white"
-                onClick={() => confirm(`Return ${l.teamName}'s reflection (${l.day}) so they can finish Padlet and resubmit?`) && resetReflectionLog(l)}
+                disabled={rowBusy}
+                className="tag bg-hot text-white disabled:opacity-50"
+                onClick={() => handleResetReflection(l)}
               >
                 ✕ Return
               </button>
@@ -200,6 +233,13 @@ export default function ActivityCenterPanel() {
           );
         })}
       </div>
+
+      {reflMsg && (
+        <div className="border-[2.5px] border-ink rounded-xl bg-sun/80 px-3.5 py-2 font-mono text-xs font-bold flex items-center justify-between gap-2">
+          <span>{reflMsg}</span>
+          <button type="button" onClick={() => setReflMsg('')} className="tag bg-white text-ink !text-[10px]">✕</button>
+        </div>
+      )}
 
       {tab === 'all' && (
         <div className="flex flex-col gap-5">

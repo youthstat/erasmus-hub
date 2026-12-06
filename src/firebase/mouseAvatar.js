@@ -75,7 +75,11 @@ export async function buyMouseCostume({ userId, costumeId, currency, bgColor = '
       return { costume, price: 0, currency, alreadyOwned: true };
     }
 
-    const price = nextCostumePrice(owned.length);
+    const paidOwnedCount = owned.filter((id) => {
+      const c = COSTUME_BY_ID.get(id);
+      return c && !c.free;
+    }).length;
+    const price = nextCostumePrice(paidOwnedCount);
     const nextOwned = [...owned, costumeId];
 
     if (currency === 'game2048') {

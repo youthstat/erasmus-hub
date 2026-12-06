@@ -1,5 +1,5 @@
 import { useApp } from '../../context/AppContext.jsx';
-import { categoryColor } from '../../utils/categoryColor.js';
+import { categoryColor, pointsBadgeColor } from '../../utils/categoryColor.js';
 import { deadlineText, isExpired } from '../../utils/mission.js';
 
 const STATUS = { pending: ['UNDER REVIEW', 'bg-sun'], approved: ['✓ YOU COMPLETED THIS', 'bg-neon'], rejected: ['REJECTED', 'bg-hot text-white'] };
@@ -20,7 +20,7 @@ export default function MissionCard({ mission, className = '', returnToList = fa
       <div className="space-y-1.5 sm:space-y-2 min-w-0">
         <div className="flex flex-nowrap items-center justify-between gap-1.5 min-w-0">
           <span className={`tag truncate min-w-0 max-w-[60%] sm:max-w-none !px-1.5 sm:!px-2.5 !py-0.5 !text-[9.5px] sm:!text-[11px] ${categoryColor(mission.category)}`}>{mission.category}</span>
-          <span className="tag !px-1.5 sm:!px-2.5 !py-0.5 !text-[9.5px] sm:!text-[11px] bg-neon whitespace-nowrap shrink-0">+{mission.points} PTS</span>
+          <span className={`tag !px-1.5 sm:!px-2.5 !py-0.5 !text-[9.5px] sm:!text-[11px] whitespace-nowrap shrink-0 ${pointsBadgeColor(mission.category, 'bg-neon')}`}>+{mission.points} PTS</span>
         </div>
         <h4 className="text-sm sm:text-base font-bold uppercase leading-tight mt-1">{mission.title}</h4>
         <p className="text-[11px] sm:text-xs text-mute leading-snug">{mission.short}</p>

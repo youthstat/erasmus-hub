@@ -1,30 +1,39 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
 import Header from '../components/layout/Header.jsx';
-import MissionsSection from '../components/missions/MissionsSection.jsx';
-import GossipsPanel from '../components/admin/GossipsPanel.jsx';
-import HelpAdminPanel from '../components/admin/HelpAdminPanel.jsx';
-import OscarAdminPanel from '../components/admin/OscarAdminPanel.jsx';
-import ManualPoints from '../components/admin/ManualPoints.jsx';
-import GamesAdminPanel from '../components/admin/GamesAdminPanel.jsx';
-import PunishmentAdminPanel from '../components/admin/PunishmentAdminPanel.jsx';
-import HomeControlPanel from '../components/admin/HomeControlPanel.jsx';
-import HeistAdminPanel from '../components/admin/HeistAdminPanel.jsx';
-import Game2048AdminPanel from '../components/admin/Game2048AdminPanel.jsx';
-import ReflectionAdminPanel from '../components/admin/ReflectionAdminPanel.jsx';
-import ActivityCenterPanel from '../components/admin/ActivityCenterPanel.jsx';
-import MediaLinkAdminPanel from '../components/admin/MediaLinkAdminPanel.jsx';
-import ErasmusAdminPanel from '../components/admin/ErasmusAdminPanel.jsx';
-import CrocodileAdminPanel from '../components/admin/CrocodileAdminPanel.jsx';
-import AnnouncementsAdminPanel from '../components/admin/AnnouncementsAdminPanel.jsx';
-import DailyVotingAdminPanel from '../components/admin/DailyVotingAdminPanel.jsx';
-import ScheduleAdminPanel from '../components/admin/ScheduleAdminPanel.jsx';
-import LeaderboardTable from '../components/leaderboard/LeaderboardTable.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
-import kawaiiDragon from '../assets/costumes/kawaii_dragon.png';
+import kawaiiDragon from '../assets/costumes/kawaii_dragon.webp';
+
+const MissionsSection = lazy(() => import('../components/missions/MissionsSection.jsx'));
+const GossipsPanel = lazy(() => import('../components/admin/GossipsPanel.jsx'));
+const HelpAdminPanel = lazy(() => import('../components/admin/HelpAdminPanel.jsx'));
+const OscarAdminPanel = lazy(() => import('../components/admin/OscarAdminPanel.jsx'));
+const ManualPoints = lazy(() => import('../components/admin/ManualPoints.jsx'));
+const GamesAdminPanel = lazy(() => import('../components/admin/GamesAdminPanel.jsx'));
+const PunishmentAdminPanel = lazy(() => import('../components/admin/PunishmentAdminPanel.jsx'));
+const HomeControlPanel = lazy(() => import('../components/admin/HomeControlPanel.jsx'));
+const HeistAdminPanel = lazy(() => import('../components/admin/HeistAdminPanel.jsx'));
+const Game2048AdminPanel = lazy(() => import('../components/admin/Game2048AdminPanel.jsx'));
+const ReflectionAdminPanel = lazy(() => import('../components/admin/ReflectionAdminPanel.jsx'));
+const ActivityCenterPanel = lazy(() => import('../components/admin/ActivityCenterPanel.jsx'));
+const MediaLinkAdminPanel = lazy(() => import('../components/admin/MediaLinkAdminPanel.jsx'));
+const ErasmusAdminPanel = lazy(() => import('../components/admin/ErasmusAdminPanel.jsx'));
+const CrocodileAdminPanel = lazy(() => import('../components/admin/CrocodileAdminPanel.jsx'));
+const AnnouncementsAdminPanel = lazy(() => import('../components/admin/AnnouncementsAdminPanel.jsx'));
+const DailyVotingAdminPanel = lazy(() => import('../components/admin/DailyVotingAdminPanel.jsx'));
+const ScheduleAdminPanel = lazy(() => import('../components/admin/ScheduleAdminPanel.jsx'));
+const LeaderboardTable = lazy(() => import('../components/leaderboard/LeaderboardTable.jsx'));
+
+function AdminPanelLoader() {
+  return (
+    <div className="p-8 text-center font-mono text-xs font-bold uppercase text-mute">
+      Loading admin tool…
+    </div>
+  );
+}
 
 export default function AdminPage() {
   const {
@@ -48,13 +57,17 @@ export default function AdminPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const [syncFlash, setSyncFlash] = useState('');
+  const [windowDirty, setWindowDirty] = useState(false);
+  const [pendingLeaveTarget, setPendingLeaveTarget] = useState(undefined); // undefined = none, null = list, string = window id
 
   const pendingMissions = submissions.filter((s) => s.status === 'pending');
   const pendingSteals = stealRequests.filter((r) => r.status === 'pending');
   const totalPending = pendingMissions.length + pendingSteals.length + (openHelpCount || 0) + (pendingPasswordResetCount || 0) + (pendingReflectionCount || 0);
 
   const activeId = searchParams.get('w') || null;
-  const openWindow = (id) => {
+  const applyWindow = (id) => {
+    setWindowDirty(false);
+    setPendingLeaveTarget(undefined);
     if (!id) {
       setSearchParams({});
     } else {
@@ -63,12 +76,37 @@ export default function AdminPage() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
+  const openWindow = (id) => {
+    if (activeId && id !== activeId && windowDirty) {
+      setPendingLeaveTarget(id ?? null);
+      return;
+    }
+    applyWindow(id);
+  };
+
+  useEffect(() => {
+    setWindowDirty(false);
+    setPendingLeaveTarget(undefined);
+  }, [activeId]);
+
+  useEffect(() => {
+    if (!activeId || !windowDirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [activeId, windowDirty]);
+
   useEffect(() => {
     if (!activeId) return undefined;
-    const esc = (e) => e.key === 'Escape' && openWindow(null);
+    const esc = (e) => {
+      if (e.key === 'Escape') openWindow(null);
+    };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [activeId]);
+  }, [activeId, windowDirty]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!isAdmin) return <Navigate to="/" replace />;
 
@@ -77,7 +115,7 @@ export default function AdminPage() {
       group: 'Submissions, Points & Management',
       items: [
         { id: 'announcements', icon: V2_STICKERS.mouseMegaphone, label: 'Notifications', labelDesktop: 'Message All Participants', badge: allAnnouncements.length, cls: 'bg-[#FFE200] text-ink', node: <AnnouncementsAdminPanel /> },
-        { id: 'schedule', icon: V2_STICKERS.mouseCalendar, label: 'Schedule', labelDesktop: 'Schedule & Timeline', badge: (schedule?.days || []).length, cls: 'bg-sun text-ink', node: <ScheduleAdminPanel /> },
+        { id: 'schedule', icon: V2_STICKERS.mouseCalendar, label: 'Schedule', labelDesktop: 'Schedule & Timeline', badge: (schedule?.days || []).length, cls: 'bg-sun text-ink', node: <ScheduleAdminPanel onDirtyChange={setWindowDirty} /> },
         {
           id: 'daily-voting',
           icon: V2_STICKERS.mouseStarcard,
@@ -85,7 +123,7 @@ export default function AdminPage() {
           labelDesktop: 'Daily Voting & Results',
           badge: (dailySuggestions || []).filter((s) => s.status === 'pending').length || dailyVotes.length,
           cls: 'bg-[#CBE6FF] text-ink',
-          node: <DailyVotingAdminPanel />,
+          node: <DailyVotingAdminPanel onDirtyChange={setWindowDirty} />,
         },
         { id: 'activity', icon: V2_STICKERS.mouseChecklist, label: 'Activity', labelDesktop: 'Submissions & All Activity', badge: totalPending, cls: 'bg-sun text-ink', node: <ActivityCenterPanel /> },
         { id: 'points', icon: V2_STICKERS.mousePlus, label: 'Points', labelDesktop: 'Batch & Manual Points', cls: 'bg-neon text-ink', node: <ManualPoints /> },
@@ -120,7 +158,7 @@ export default function AdminPage() {
         { id: 'punishment', icon: V2_STICKERS.mouseBox, label: 'Punish Box', labelDesktop: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
         { id: 'game2048', icon: V2_STICKERS.mouseGamepad, label: 'Rattie 2048', labelDesktop: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
         { id: 'heists', icon: MOUSE_STICKERS.mouseThief, label: 'Heists', labelDesktop: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
-        { id: 'reflection', icon: V2_STICKERS.mouseHeart, label: 'Reflection', labelDesktop: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel /> },
+        { id: 'reflection', icon: V2_STICKERS.mouseHeart, label: 'Reflection', labelDesktop: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel onDirtyChange={setWindowDirty} /> },
         { id: 'crocodile', icon: kawaiiDragon, label: 'Crocodile', labelDesktop: 'Crocodile Phrases', cls: 'bg-[#00E676] text-ink', node: <CrocodileAdminPanel /> },
         { id: 'erasmus', icon: HUB_STICKERS.erasmusBadge, label: 'Erasmus+', labelDesktop: 'Erasmus+ Claims', cls: 'bg-[#FFE200] text-ink', node: <ErasmusAdminPanel /> },
         { id: 'gossips', icon: V2_STICKERS.mouseChat, label: 'Gossips', labelDesktop: 'Gossips & Board', cls: 'bg-[#FF6E2D] text-ink', node: <GossipsPanel /> },
@@ -196,6 +234,9 @@ export default function AdminPage() {
               <h2 className="font-mono font-extrabold text-xs sm:text-base tracking-wider uppercase truncate">
                 {current.labelDesktop || current.label}
               </h2>
+              {windowDirty && (
+                <span className="tag bg-hot text-white !text-[9px] shrink-0">Unsaved</span>
+              )}
             </div>
             <button
               type="button"
@@ -207,7 +248,9 @@ export default function AdminPage() {
             </button>
           </div>
           <div className="p-2.5 sm:p-5 bg-paper">
-            {current.node}
+            <Suspense fallback={<AdminPanelLoader />}>
+              {current.node}
+            </Suspense>
           </div>
         </section>
       </div>
@@ -280,6 +323,56 @@ export default function AdminPage() {
             </section>
           ))}
         </>
+      )}
+
+      {pendingLeaveTarget !== undefined && (
+        <div
+          className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-[1px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Unsaved changes warning"
+          onClick={() => setPendingLeaveTarget(undefined)}
+        >
+          <div
+            className="w-full max-w-sm border-[3px] border-ink rounded-2xl bg-white shadow-b8 overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="bg-[#FFE600] border-b-[3px] border-ink px-4 py-2.5 flex items-center justify-between gap-2">
+              <span className="font-mono text-xs font-extrabold uppercase text-ink">
+                ⚠ Unsaved changes
+              </span>
+              <button
+                type="button"
+                onClick={() => setPendingLeaveTarget(undefined)}
+                aria-label="Stay"
+                className="w-7 h-7 border-2 border-ink rounded-md bg-white text-ink font-black text-xs flex items-center justify-center cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-4 flex flex-col gap-3">
+              <p className="text-xs sm:text-sm font-medium text-ink leading-snug">
+                You have unsaved edits in <b>{current?.labelDesktop || current?.label || 'this window'}</b>. If you leave now, your changes will be lost.
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingLeaveTarget(undefined)}
+                  className="btn bg-neon text-ink !px-3 !py-1.5 text-xs"
+                >
+                  Stay &amp; save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyWindow(pendingLeaveTarget)}
+                  className="btn bg-hot text-white !px-3 !py-1.5 text-xs"
+                >
+                  Discard &amp; leave
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -5,7 +5,7 @@ import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../../config/settings.js';
 import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 
-export default function ReflectionAdminPanel() {
+export default function ReflectionAdminPanel({ onDirtyChange = null }) {
   const {
     users,
     reflectionConfig,
@@ -24,12 +24,18 @@ export default function ReflectionAdminPanel() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [ok, setOk] = useState('');
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
+    if (dirty) return;
     setPadletUrl(reflectionConfig?.padletUrl || PADLET_URL);
     setPointsPerDay(reflectionConfig?.pointsPerDay || REFLECTION_POINTS_PER_DAY);
     setTeams(reflectionConfig?.teams || []);
-  }, [reflectionConfig]);
+  }, [reflectionConfig, dirty]);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const realUsers = users.filter((u) => !u.isDemo).sort((a, b) => a.name.localeCompare(b.name));
   const today = todayKey();
@@ -43,6 +49,7 @@ export default function ReflectionAdminPanel() {
         pointsPerDay: Math.max(1, Number(pointsPerDay) || REFLECTION_POINTS_PER_DAY),
         teams: nextTeams,
       });
+      setDirty(false);
       setOk('Reflection settings & teams saved!');
     } catch (e) {
       setMsg(e.message || 'Could not save reflection settings.');
@@ -106,11 +113,13 @@ export default function ReflectionAdminPanel() {
         };
       }),
     );
+    setDirty(true);
     setOk('');
   };
 
   const updateTeamField = (teamId, field, value) => {
     setTeams((prev) => prev.map((t) => (t.id === teamId ? { ...t, [field]: value } : t)));
+    setDirty(true);
     setOk('');
   };
 
@@ -138,6 +147,19 @@ export default function ReflectionAdminPanel() {
       setOk(`Approved Padlet for ${res.teamName}! Awarded +${res.points} PTS to ${res.creditedCount} members.`);
     } catch (e) {
       setMsg(e.message || 'Could not approve reflection.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetLog = async (l, promptText) => {
+    if (!confirm(promptText)) return;
+    setBusy(true); setMsg(''); setOk('');
+    try {
+      await resetReflectionLog(l);
+      setOk(`Reset reflection lock for ${l.teamName} (${l.day}).`);
+    } catch (e) {
+      setMsg(e?.message || 'Could not reset reflection log.');
     } finally {
       setBusy(false);
     }
@@ -181,7 +203,7 @@ export default function ReflectionAdminPanel() {
                     type="button"
                     disabled={busy}
                     className="btn bg-hot text-white !px-3 !py-1.5 text-xs disabled:opacity-50"
-                    onClick={() => confirm(`Return ${l.teamName}'s reflection (${l.day}) so they can complete Padlet and submit again?`) && resetReflectionLog(l)}
+                    onClick={() => handleResetLog(l, `Return ${l.teamName}'s reflection (${l.day}) so they can complete Padlet and submit again?`)}
                   >
                     ✕ Needs more on Padlet
                   </button>
@@ -208,7 +230,7 @@ export default function ReflectionAdminPanel() {
               type="url"
               placeholder="https://padlet.com/..."
               value={padletUrl}
-              onChange={(e) => setPadletUrl(e.target.value)}
+              onChange={(e) => { setPadletUrl(e.target.value); setDirty(true); }}
             />
           </label>
           <label className="md:col-span-3 flex flex-col gap-1 font-mono text-xs font-bold uppercase">
@@ -218,7 +240,7 @@ export default function ReflectionAdminPanel() {
               type="number"
               min="1"
               value={pointsPerDay}
-              onChange={(e) => setPointsPerDay(e.target.value)}
+              onChange={(e) => { setPointsPerDay(e.target.value); setDirty(true); }}
             />
           </label>
           <div className="md:col-span-2">
@@ -368,8 +390,9 @@ export default function ReflectionAdminPanel() {
                   )}
                   <button
                     type="button"
-                    className="tag bg-white text-ink"
-                    onClick={() => confirm(`Reset daily lock for ${l.teamName} (${l.day}) so they can submit again today? (Points already given stay.)`) && resetReflectionLog(l)}
+                    disabled={busy}
+                    className="tag bg-white text-ink disabled:opacity-50"
+                    onClick={() => handleResetLog(l, `Reset daily lock for ${l.teamName} (${l.day}) so they can submit again today? (Points already given stay.)`)}
                   >
                     ↺ Reset day
                   </button>

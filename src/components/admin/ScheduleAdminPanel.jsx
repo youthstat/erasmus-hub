@@ -17,7 +17,7 @@ const genCheckInCode = () => {
   return out;
 };
 
-export default function ScheduleAdminPanel() {
+export default function ScheduleAdminPanel({ onDirtyChange = null }) {
   const {
     schedule,
     scheduleAttendance,
@@ -42,11 +42,12 @@ export default function ScheduleAdminPanel() {
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState('');
   const [err, setErr] = useState('');
+  const [dirty, setDirty] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmDeleteDayId, setConfirmDeleteDayId] = useState(null);
 
   useEffect(() => {
-    if (!schedule) return;
+    if (!schedule || dirty) return;
     setProgramTitle(schedule.programTitle || 'AI and Young People');
     setSubtitle(schedule.subtitle || '');
     const nextDays = Array.isArray(schedule.days) ? schedule.days : [];
@@ -54,7 +55,11 @@ export default function ScheduleAdminPanel() {
     if (!nextDays.some((d) => d.id === selectedDayId)) {
       setSelectedDayId(nextDays[0]?.id || null);
     }
-  }, [schedule]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [schedule, dirty]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const activeIdx = Math.max(0, days.findIndex((d) => d.id === selectedDayId));
   const activeDay = days[activeIdx] || null;
@@ -65,6 +70,7 @@ export default function ScheduleAdminPanel() {
       if (patch.isFeatured) return { ...d, isFeatured: false };
       return d;
     }));
+    setDirty(true);
   };
 
   const addDay = () => {
@@ -81,6 +87,7 @@ export default function ScheduleAdminPanel() {
     };
     setDays((prev) => [...prev, created]);
     setSelectedDayId(created.id);
+    setDirty(true);
   };
 
   const moveDay = (idx, dir) => {
@@ -92,6 +99,7 @@ export default function ScheduleAdminPanel() {
       copy.splice(target, 0, item);
       return copy;
     });
+    setDirty(true);
   };
 
   const deleteDay = (dayId) => {
@@ -101,6 +109,7 @@ export default function ScheduleAdminPanel() {
       return next;
     });
     setConfirmDeleteDayId(null);
+    setDirty(true);
   };
 
   const addSlot = (dayId) => {
@@ -121,6 +130,7 @@ export default function ScheduleAdminPanel() {
       challenge: null,
     };
     setDays((prev) => prev.map((d) => (d.id === dayId ? { ...d, slots: [...(d.slots || []), created] } : d)));
+    setDirty(true);
   };
 
   const updateSlot = (dayId, slotId, patch) => {
@@ -131,6 +141,7 @@ export default function ScheduleAdminPanel() {
         slots: (d.slots || []).map((s) => (s.id === slotId ? { ...s, ...patch } : s)),
       };
     }));
+    setDirty(true);
   };
 
   const moveSlot = (dayId, slotIdx, dir) => {
@@ -143,6 +154,7 @@ export default function ScheduleAdminPanel() {
       slots.splice(target, 0, item);
       return { ...d, slots };
     }));
+    setDirty(true);
   };
 
   const moveSlotToDay = (fromDayId, slotId, toDayId) => {
@@ -158,12 +170,14 @@ export default function ScheduleAdminPanel() {
       if (!moved) return prev;
       return removed.map((d) => (d.id === toDayId ? { ...d, slots: [...(d.slots || []), moved] } : d));
     });
+    setDirty(true);
   };
 
   const deleteSlot = (dayId, slotId) => {
     setDays((prev) => prev.map((d) => (
       d.id === dayId ? { ...d, slots: (d.slots || []).filter((s) => s.id !== slotId) } : d
     )));
+    setDirty(true);
   };
 
   const handleSaveAll = async (e) => {
@@ -173,6 +187,7 @@ export default function ScheduleAdminPanel() {
     setFlash('');
     try {
       await saveScheduleConfig({ programTitle, subtitle, days });
+      setDirty(false);
       setFlash('Schedule saved and synced live to all participants!');
       setTimeout(() => setFlash(''), 4000);
     } catch (e2) {
@@ -192,6 +207,7 @@ export default function ScheduleAdminPanel() {
       setSubtitle(def.subtitle);
       setDays(def.days);
       setSelectedDayId(def.days[0]?.id || null);
+      setDirty(false);
       setConfirmReset(false);
       setFlash('Restored default 9-day PDF schedule template!');
       setTimeout(() => setFlash(''), 4000);
@@ -302,6 +318,9 @@ export default function ScheduleAdminPanel() {
                 Reset to PDF template
               </button>
             )}
+            {dirty && (
+              <span className="tag bg-[#FFE600] text-ink !text-[10px]">Unsaved</span>
+            )}
             <button
               type="button"
               disabled={busy}
@@ -320,7 +339,7 @@ export default function ScheduleAdminPanel() {
               className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
               maxLength={100}
               value={programTitle}
-              onChange={(e) => setProgramTitle(e.target.value)}
+              onChange={(e) => { setProgramTitle(e.target.value); setDirty(true); }}
             />
           </label>
           <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
@@ -329,7 +348,7 @@ export default function ScheduleAdminPanel() {
               className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
               maxLength={140}
               value={subtitle}
-              onChange={(e) => setSubtitle(e.target.value)}
+              onChange={(e) => { setSubtitle(e.target.value); setDirty(true); }}
             />
           </label>
         </div>

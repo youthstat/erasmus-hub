@@ -29,6 +29,7 @@ export default function NotificationsModal() {
     openBroadcast,
     openWheelSettings,
     deleteAnnouncement,
+    setError,
     closeModal,
   } = useApp();
   const navigate = useNavigate();
@@ -108,34 +109,38 @@ export default function NotificationsModal() {
                 <button
                   type="button"
                   disabled={clearing}
-                  onClick={async () => {
-                    setClearing(true);
-                    try {
-                      await clearMyNotificationsHistory();
-                      setConfirmClear(false);
-                    } finally {
-                      setClearing(false);
-                    }
-                  }}
-                  className="tag bg-hot text-white !text-[10px] cursor-pointer disabled:opacity-50"
-                >
-                  {clearing ? '…' : isAdmin ? 'Clear mine' : 'Confirm clear'}
-                </button>
-                {isAdmin && orgCount > 0 && (
-                  <button
-                    type="button"
-                    disabled={clearing}
                     onClick={async () => {
                       setClearing(true);
                       try {
-                        await clearAllAnnouncementsHistory();
+                        await clearMyNotificationsHistory();
                         setConfirmClear(false);
+                      } catch (e) {
+                        setError(e?.message || 'Could not clear notification history.');
                       } finally {
                         setClearing(false);
                       }
                     }}
-                    className="tag bg-ink text-white !text-[10px] cursor-pointer disabled:opacity-50"
+                    className="tag bg-hot text-white !text-[10px] cursor-pointer disabled:opacity-50"
                   >
+                    {clearing ? '…' : isAdmin ? 'Clear mine' : 'Confirm clear'}
+                  </button>
+                  {isAdmin && orgCount > 0 && (
+                    <button
+                      type="button"
+                      disabled={clearing}
+                      onClick={async () => {
+                        setClearing(true);
+                        try {
+                          await clearAllAnnouncementsHistory();
+                          setConfirmClear(false);
+                        } catch (e) {
+                          setError(e?.message || 'Could not delete announcements.');
+                        } finally {
+                          setClearing(false);
+                        }
+                      }}
+                      className="tag bg-ink text-white !text-[10px] cursor-pointer disabled:opacity-50"
+                    >
                     Delete all
                   </button>
                 )}

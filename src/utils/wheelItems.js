@@ -3,7 +3,7 @@ import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
-import kawaiiDragon from '../assets/costumes/kawaii_dragon.png';
+import kawaiiDragon from '../assets/costumes/kawaii_dragon.webp';
 
 export const DEFAULT_HIDDEN_IDS = [
   'secret-friend',

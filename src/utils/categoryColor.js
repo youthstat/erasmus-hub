@@ -4,3 +4,11 @@ export function categoryColor(name = '') {
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997;
   return PALETTE[h % PALETTE.length];
 }
+
+export function pointsBadgeColor(categoryName = '', preferred = 'bg-neon') {
+  const catCls = categoryColor(categoryName);
+  if (catCls.includes(preferred)) {
+    return preferred === 'bg-sun' ? 'bg-neon text-ink' : 'bg-sun text-ink';
+  }
+  return `${preferred} text-ink`;
+}

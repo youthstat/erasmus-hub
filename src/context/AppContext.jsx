@@ -519,6 +519,9 @@ export function AppProvider({ children }) {
     dismissNotice: (id) => run(() => rattie.dismissNotice(id)),
     submitMission: async (m, proof) => {
       try {
+        if (!accountId || !profile?.name) {
+          throw new Error('Account profile is still loading — please try again.');
+        }
         const pts = Number(m.points) || 0;
         return await api.sendSubmission(
           submissionIdFor(m),
@@ -605,7 +608,12 @@ export function AppProvider({ children }) {
     markSlotAttendanceBatch: (payload) => scheduleApi.markSlotAttendanceBatch(payload),
     selfCheckInSlot: (payload) => scheduleApi.selfCheckInSlot({ ...payload, user: profile }),
     submitActivityChallenge: async ({ dayId, dayLabel, slot, proofType, proofValue }) => {
-      if (!accountId || !profile?.name || !slot?.challenge) return null;
+      if (!accountId || !profile?.name) {
+        throw new Error('Sign in and wait for your profile to load before submitting.');
+      }
+      if (!slot?.challenge) {
+        throw new Error('This activity does not have an active challenge.');
+      }
       const pts = Number(slot.challenge.points) || 10;
       return api.sendSubmission(
         `${accountId}__act_${dayId}_${slot.id}`,

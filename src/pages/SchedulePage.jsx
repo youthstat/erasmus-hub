@@ -304,13 +304,14 @@ function SlotCard({
 
     setChalBusy(true);
     try {
-      await submitActivityChallenge({
+      const res = await submitActivityChallenge({
         dayId,
         dayLabel,
         slot,
         proofType: pType,
         proofValue: value,
       });
+      if (!res) throw new Error('Could not submit challenge.');
       setChalInput('');
       setChalMsg({
         kind: 'ok',
@@ -661,18 +662,11 @@ export default function SchedulePage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [viewMode, activeIdx, days.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggleSlot = (slotKey, defaultOpen = false) => {
+  const toggleSlot = (slotKey) => {
     setExpandedSlots((prev) => {
       const next = new Set(prev);
-      const currentlyOpen = prev.has(slotKey) ? true : defaultOpen;
-      if (next.has(slotKey)) {
-        next.delete(slotKey);
-      } else if (currentlyOpen && !prev.has(slotKey)) {
-        // Track explicit toggle cleanly
-        next.add(slotKey);
-      } else {
-        next.add(slotKey);
-      }
+      if (next.has(slotKey)) next.delete(slotKey);
+      else next.add(slotKey);
       return next;
     });
   };

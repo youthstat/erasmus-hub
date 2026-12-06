@@ -681,8 +681,21 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => publishScheduledNow(a.id)}
-                    className="btn bg-neon text-ink !px-2.5 !py-1 text-xs"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setErr('');
+                      try {
+                        await publishScheduledNow(a.id);
+                        setFlash('Scheduled notification sent now!');
+                        setTimeout(() => setFlash(''), 4000);
+                      } catch (e2) {
+                        setErr(e2?.message || 'Could not publish scheduled notification.');
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                    className="btn bg-neon text-ink !px-2.5 !py-1 text-xs disabled:opacity-50"
                   >
                     Send now
                   </button>

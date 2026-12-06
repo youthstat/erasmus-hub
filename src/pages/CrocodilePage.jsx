@@ -11,7 +11,7 @@ import {
 } from '../firebase/crocodile.js';
 import { CROCODILE_STICKERS } from '../assets/crocodile/index.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
-import kawaiiDragon from '../assets/costumes/kawaii_dragon.png';
+import kawaiiDragon from '../assets/costumes/kawaii_dragon.webp';
 
 function shuffleList(arr) {
   const copy = [...arr];

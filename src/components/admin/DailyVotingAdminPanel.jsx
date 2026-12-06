@@ -23,7 +23,7 @@ const CATEGORY_STICKER_CHOICES = [
   ['dailyWinner', 'Trophy'],
 ];
 
-export default function DailyVotingAdminPanel() {
+export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
   const {
     users,
     dailyVotingConfig,
@@ -57,9 +57,14 @@ export default function DailyVotingAdminPanel() {
   const [auditDay, setAuditDay] = useState(() => dailyVotingConfig?.activeDay || todayKyiv);
   const [winnerEdits, setWinnerEdits] = useState({});
   const [confirmSendWinners, setConfirmSendWinners] = useState(false);
+  const [formDirty, setFormDirty] = useState(false);
+  const [syncedCampaignId, setSyncedCampaignId] = useState(dailyVotingConfig?.campaignId || '');
 
   useEffect(() => {
-    if (dailyVotingConfig) {
+    if (!dailyVotingConfig) return;
+    const nextCampaignId = dailyVotingConfig.campaignId || '';
+    const campaignChanged = nextCampaignId !== syncedCampaignId;
+    if (!formDirty || campaignChanged) {
       setForm({
         ...createDefaultVotingDraft(),
         ...dailyVotingConfig,
@@ -71,8 +76,14 @@ export default function DailyVotingAdminPanel() {
       if (dailyVotingConfig.activeDay) {
         setAuditDay(dailyVotingConfig.activeDay);
       }
+      setSyncedCampaignId(nextCampaignId);
+      setFormDirty(false);
     }
-  }, [dailyVotingConfig?.campaignId, dailyVotingConfig?.updatedAt?.seconds, dailyVotingConfig?.activeDay, todayKyiv]);
+  }, [dailyVotingConfig?.campaignId, dailyVotingConfig?.updatedAt?.seconds, dailyVotingConfig?.activeDay, todayKyiv, formDirty, syncedCampaignId]);
+
+  useEffect(() => {
+    onDirtyChange?.(formDirty);
+  }, [formDirty, onDirtyChange]);
 
   const savedStatus = dailyVotingConfig?.status || 'draft';
   const isOpen = savedStatus === 'active';
@@ -89,6 +100,7 @@ export default function DailyVotingAdminPanel() {
 
   const setField = (k, val) => {
     setForm((prev) => ({ ...prev, [k]: val }));
+    setFormDirty(true);
     setErr('');
   };
 
@@ -98,6 +110,7 @@ export default function DailyVotingAdminPanel() {
       next[idx] = { ...next[idx], ...patch };
       return { ...prev, categories: next };
     });
+    setFormDirty(true);
     setErr('');
   };
 
@@ -119,6 +132,7 @@ export default function DailyVotingAdminPanel() {
         },
       ],
     }));
+    setFormDirty(true);
     setNewCatTitle('');
     setNewCatRole('');
     setNewCatDesc('');
@@ -141,6 +155,7 @@ export default function DailyVotingAdminPanel() {
     setFlash('');
     try {
       await saveDailyVotingConfig(form);
+      setFormDirty(false);
       setFlash('Settings & points saved!');
       setTimeout(() => setFlash(''), 4000);
     } catch (e2) {
@@ -165,6 +180,7 @@ export default function DailyVotingAdminPanel() {
     setErr('');
     try {
       await launchDailyVoting(form);
+      setFormDirty(false);
       setReviewLaunch(false);
       setAuditDay(form.activeDay || todayKyiv);
       setFlash('Voting is now OPEN! Click Stop Voting whenever you want to close ballots.');
@@ -218,8 +234,24 @@ export default function DailyVotingAdminPanel() {
     }
   };
 
+  const handleEndEarly = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      await endDailyVotingEarly();
+      setConfirmEndEarly(false);
+      setFlash('Campaign ended.');
+      setTimeout(() => setFlash(''), 4000);
+    } catch (e2) {
+      setErr(e2?.message || 'Could not end campaign.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const startFreshCampaign = () => {
     setForm(createDefaultVotingDraft());
+    setFormDirty(true);
     setAuditDay(todayKyiv);
     setWinnerEdits({});
     setConfirmSendWinners(false);
@@ -455,11 +487,8 @@ export default function DailyVotingAdminPanel() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={async () => {
-                      await endDailyVotingEarly();
-                      setConfirmEndEarly(false);
-                    }}
-                    className="tag bg-hot text-white !text-[10px] cursor-pointer"
+                    onClick={handleEndEarly}
+                    className="tag bg-hot text-white !text-[10px] cursor-pointer disabled:opacity-50"
                   >
                     Yes
                   </button>
