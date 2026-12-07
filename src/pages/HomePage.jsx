@@ -135,10 +135,25 @@ function NavCard({ n, hiddenTag, dim }) {
 }
 
 export default function HomePage() {
-  const { users, accountId, isAdmin, openAuth, logoutAdmin, pendingCount, lastChange, homeHidden, homeReady } = useApp();
-  const vis = (id) => isAdmin || (homeReady && !homeHidden[id]);      // hidden by the admin = not shown to participants
-  const dim = (id) => (isAdmin && homeHidden[id] ? 'opacity-50' : '');
-  const hiddenTag = (id) => isAdmin && homeHidden[id] && <span className="tag bg-sun !text-[9px] sm:text-xs">HIDDEN</span>;
+  const { users, accountId, isAdmin, openAuth, logoutAdmin, pendingCount, lastChange, homeHidden, homeReady, dailyVotingConfig } = useApp();
+  const dailyVotingOpen = Boolean(
+    dailyVotingConfig &&
+    dailyVotingConfig.status === 'active' &&
+    dailyVotingConfig.visibleToParticipants !== false,
+  );
+  const vis = (id) => {
+    if (isAdmin) return true;
+    if (!homeReady || homeHidden[id]) return false;
+    if (id === 'daily-voting') return dailyVotingOpen;
+    return true;
+  };
+  const dim = (id) => (isAdmin && (homeHidden[id] || (id === 'daily-voting' && !dailyVotingOpen)) ? 'opacity-50' : '');
+  const hiddenTag = (id) => {
+    if (!isAdmin) return null;
+    if (homeHidden[id]) return <span className="tag bg-sun !text-[9px] sm:text-xs">HIDDEN</span>;
+    if (id === 'daily-voting' && !dailyVotingOpen) return <span className="tag bg-paper !text-[9px] sm:text-xs">CLOSED</span>;
+    return null;
+  };
   const cards = NAV.filter((n) => vis(n.id));
   return (
     <>

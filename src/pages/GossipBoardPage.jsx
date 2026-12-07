@@ -16,20 +16,31 @@ function WhisperForm() {
   const { profile, openAccount, sendGossip } = useApp();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(null);
   const [msg, setMsg] = useState('');
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setMsg('');
-    try { await sendGossip(text, false, 'board'); setText(''); setDone(true); }
-    catch (err) { setMsg(err.code === 'short' ? `Write at least ${GOSSIP_MIN_WORDS} words.` : err.code === 'duplicate' ? 'Rattie has already heard this one — tell something new!' : err.message); }
+    try {
+      const res = await sendGossip(text, false, 'board');
+      setText('');
+      setDone(res || { triggeredDigest: false });
+    } catch (err) {
+      setMsg(err.code === 'short' ? `Write at least ${GOSSIP_MIN_WORDS} words.` : err.code === 'duplicate' ? 'Rattie has already heard this one — tell something new!' : err.message);
+    }
     setBusy(false);
   };
   if (done) return (
     <div className="box shadow-b8 p-6 bg-[#FF6E2D] text-ink flex flex-col gap-3 items-start">
       <img src={ERASMUS_SPRITES.pattyHeart} alt="Rattie Patty" className="w-16 h-16 object-contain" draggable={false} />
-      <h2 className="text-2xl font-extrabold uppercase">Thank you for the gossip!</h2>
-      <p className="font-medium">+{GOSSIP_POINTS} {GOSSIP_POINTS === 1 ? 'point' : 'points'} added to your rating. Rattie Patty keeps it safe — nobody will know it was you.</p>
-      <button className="btn bg-white text-ink" onClick={() => setDone(false)}>Write another</button>
+      <h2 className="text-2xl font-extrabold uppercase">
+        {done.triggeredDigest ? 'Telegram report sent!' : 'Thank you for the gossip!'}
+      </h2>
+      <p className="font-medium">
+        {done.triggeredDigest
+          ? `Sent pending approvals (${done.pendingMissions || 0} missions · ${done.pendingHeists || 0} heists) and ${done.gossipsCount || 0} gossip(s) to Telegram.`
+          : `+${GOSSIP_POINTS} ${GOSSIP_POINTS === 1 ? 'point' : 'points'} added to your rating. Rattie Patty keeps it safe — nobody will know it was you.`}
+      </p>
+      <button className="btn bg-white text-ink" onClick={() => setDone(null)}>Write another</button>
     </div>
   );
   return (

@@ -98,6 +98,16 @@ export async function confirmReflectionDone(
           reason: `🪞 Daily reflection · ${team.name} (${day})`,
           createdAt: serverTimestamp(),
         });
+        tx.set(doc(collection(db, 'pointNotices')), {
+          userId: id,
+          kind: 'admin',
+          amount: pts,
+          coinsDelta: coinsForPoints(pts),
+          title: `Daily reflection approved! +${pts} PTS`,
+          comment: `${team.name} (${day})`,
+          seen: false,
+          createdAt: serverTimestamp(),
+        });
         credited.push(id);
       });
       tx.set(logRef, {
@@ -196,6 +206,16 @@ export async function approveReflectionLog(log) {
         delta: pts,
         coinsDelta: coinsForPoints(pts),
         reason: `🪞 Daily reflection · ${cur.teamName || 'Team'} (${day})`,
+        createdAt: serverTimestamp(),
+      });
+      tx.set(doc(collection(db, 'pointNotices')), {
+        userId: id,
+        kind: 'admin',
+        amount: pts,
+        coinsDelta: coinsForPoints(pts),
+        title: `Daily reflection approved! +${pts} PTS`,
+        comment: `${cur.teamName || 'Team'} (${day})`,
+        seen: false,
         createdAt: serverTimestamp(),
       });
       credited.push(id);

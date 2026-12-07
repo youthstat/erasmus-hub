@@ -3,8 +3,9 @@ import { SPRITES } from './sprites.js';
 
 export default function PointNoticePopup() {
   const { myNotices, dismissNotice } = useApp();
-  if (!myNotices || myNotices.length === 0) return null;
-  const notice = myNotices[0];
+  const popupNotices = (myNotices || []).filter((n) => n.kind === 'gift' || n.kind === 'robbed');
+  if (popupNotices.length === 0) return null;
+  const notice = popupNotices[0];
   const gift = notice.kind === 'gift';
   const sp = SPRITES[gift ? 'gift3' : 'thief2'];
 
@@ -33,8 +34,8 @@ export default function PointNoticePopup() {
         <button className="btn bg-white text-ink mt-2" onClick={() => dismissNotice(notice.id)}>
           {gift ? 'Awesome, thanks!' : 'Got it!'} ✕
         </button>
-        {myNotices.length > 1 && (
-          <span className="font-mono text-xs opacity-80">1 of {myNotices.length} alerts</span>
+        {popupNotices.length > 1 && (
+          <span className="font-mono text-xs opacity-80">1 of {popupNotices.length} alerts</span>
         )}
       </div>
     </div>

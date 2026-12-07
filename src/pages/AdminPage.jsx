@@ -176,29 +176,29 @@ export default function AdminPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
+    <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 py-3 sm:py-6 flex flex-col gap-3 sm:gap-5">
       <Header back />
 
       {/* Top Bar */}
-      <div className="box shadow-b8 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="box shadow-b8 p-3 sm:p-5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold uppercase">Admin panel</h1>
-          <p className="font-mono text-xs text-mute mt-0.5">
+          <h1 className="text-xl sm:text-3xl font-extrabold uppercase">Admin panel</h1>
+          <p className="font-mono text-[11px] sm:text-xs text-mute mt-0.5">
             {current
               ? `Open window: ${current.labelDesktop || current.label}`
               : 'Click any colored button below to open its own full window.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 font-mono text-xs sm:text-sm font-bold">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 font-mono text-[10px] sm:text-sm font-bold">
           <span className="tag bg-sun">{users.length} participants</span>
           <span className="tag bg-neon">{allMissions.length} missions</span>
           {totalPending > 0 && <span className="tag bg-hot text-white">{totalPending} waiting</span>}
           <button type="button" className="tag bg-sun text-ink cursor-pointer inline-flex items-center gap-1" onClick={() => openWindow('announcements')}>
-            <img src={V2_STICKERS.mouseMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <img src={V2_STICKERS.mouseMegaphone} alt="" className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0" draggable={false} />
             <span className="hidden sm:inline">Message everyone</span>
           </button>
           <button type="button" className="tag bg-[#B89CFF] text-ink inline-flex items-center gap-1 cursor-pointer" onClick={handleSyncDemo}>
-            <img src={V2_STICKERS.mouseCool} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <img src={V2_STICKERS.mouseCool} alt="" className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0" draggable={false} />
             <span className="hidden sm:inline">Sync Demo</span>
           </button>
           <button type="button" className="tag bg-hot text-white cursor-pointer" onClick={logoutAdmin}>Exit admin</button>
@@ -206,20 +206,20 @@ export default function AdminPage() {
       </div>
 
       {syncFlash && (
-        <div className="border-[3px] border-ink rounded-xl bg-neon px-4 py-2.5 font-mono text-xs font-bold shadow-b4">
+        <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-neon px-3 py-2 font-mono text-[11px] sm:text-xs font-bold shadow-b4">
           ✓ {syncFlash}
         </div>
       )}
 
       {/* Dedicated Full-Page Window View */}
       {current ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5 sm:gap-3">
           {/* Back to Windows Bar */}
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => openWindow(null)}
-              className="btn bg-ink text-white !px-3.5 !py-1.5 text-xs shrink-0"
+              className="btn bg-ink text-white !px-3 !py-1 sm:!px-3.5 sm:!py-1.5 text-[11px] sm:text-xs shrink-0"
             >
               ← All windows
             </button>
@@ -228,9 +228,9 @@ export default function AdminPage() {
       <div className="admin-window">
         {/* Open Window Container */}
         <section className="box shadow-b8 overflow-hidden bg-white">
-          <div className="bg-[#FFE200] px-3 sm:px-6 py-2.5 sm:py-3 border-b-[3px] border-ink flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <img src={current.icon} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
+          <div className="bg-[#FFE200] px-2.5 sm:px-6 py-2 sm:py-3 border-b-[2.5px] sm:border-b-[3px] border-ink flex items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+              <img src={current.icon} alt="" className="w-4 h-4 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
               <h2 className="font-mono font-extrabold text-xs sm:text-base tracking-wider uppercase truncate">
                 {current.labelDesktop || current.label}
               </h2>
@@ -242,12 +242,12 @@ export default function AdminPage() {
               type="button"
               onClick={() => openWindow(null)}
               aria-label="Close window"
-              className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 bg-[#FF4766] border-2 border-ink rounded-md text-white font-black text-sm flex items-center justify-center shadow-b2 cursor-pointer"
+              className="w-6 h-6 sm:w-8 sm:h-8 shrink-0 bg-[#FF4766] border-2 border-ink rounded-md text-white font-black text-xs sm:text-sm flex items-center justify-center shadow-b2 cursor-pointer"
             >
               ✕
             </button>
           </div>
-          <div className="p-2.5 sm:p-5 bg-paper">
+          <div className="p-2 sm:p-5 bg-paper">
             <Suspense fallback={<AdminPanelLoader />}>
               {current.node}
             </Suspense>
@@ -295,7 +295,7 @@ export default function AdminPage() {
                       key={item.id}
                       type="button"
                       onClick={() => openWindow(item.id)}
-                      className={`relative border-[2.5px] sm:border-[3px] border-ink rounded-2xl px-2 py-2.5 sm:px-4 sm:py-3.5 shadow-b4 hover:-translate-y-0.5 hover:shadow-b6 active:translate-y-0 active:shadow-b2 transition-all flex flex-col sm:flex-row items-center sm:justify-start justify-center gap-1.5 sm:gap-2.5 text-center sm:text-left cursor-pointer ${item.cls}`}
+                      className={`relative border-[2.5px] sm:border-[3px] border-ink rounded-2xl px-2 py-2 sm:px-4 sm:py-3.5 shadow-b4 hover:-translate-y-0.5 hover:brightness-105 hover:ring-2 hover:ring-ink hover:shadow-b6 active:translate-y-0 active:scale-[0.97] active:ring-[3px] active:ring-sun active:brightness-115 active:shadow-b2 transition-all flex flex-col sm:flex-row items-center sm:justify-start justify-center gap-1 sm:gap-2.5 text-center sm:text-left cursor-pointer ${item.cls}`}
                     >
                       {item.icon && (
                         <img

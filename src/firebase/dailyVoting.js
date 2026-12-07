@@ -194,6 +194,27 @@ export const endDailyVotingEarly = () =>
 export const setDailyVotingVisibility = (visible) =>
   updateDoc(doc(db, 'dailyVotingConfig', 'main'), { visibleToParticipants: Boolean(visible), updatedAt: serverTimestamp() });
 
+export async function sendDailyVotingReminder({ isOpen = false, title = 'Daily Voting' } = {}) {
+  const cleanTitle = String(title || 'Daily Voting').trim().slice(0, 60);
+  const ref = await addDoc(collection(db, 'announcements'), {
+    kind: 'daily_voting_reminder',
+    templateType: 'voting_reminder',
+    stickerKey: 'dailyVoting',
+    type: 'urgent',
+    urgent: true,
+    title: '⏰ Time to Vote! Don’t Forget!',
+    message: isOpen
+      ? `${cleanTitle} is OPEN right now! Jump in and cast your anonymous votes across today’s categories.`
+      : `Heads up — ${cleanTitle} is today! Get ready to cast your votes as soon as organizers open it.`,
+    targetType: 'all',
+    ...(isOpen ? { targetRoute: '/daily-voting', targetRouteLabel: 'Open Daily Voting' } : {}),
+    status: 'sent',
+    authorName: 'Organizers',
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
 export async function applyPendingNextDayPatchIfDue() {
   return false;
 }

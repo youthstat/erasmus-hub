@@ -448,8 +448,23 @@ function AuthForm({ next }) {
               autoComplete="email"
               placeholder="you@example.com"
               value={email}
-              onChange={(e) => { setEmail(e.target.value); setMsg(''); }}
+              onChange={(e) => {
+                const val = e.target.value;
+                setEmail(val);
+                setMsg('');
+                const lower = val.trim().toLowerCase();
+                const emailSlot = lower ? unregisteredList.find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === lower) : null;
+                if (emailSlot) {
+                  setSelectedUserId(emailSlot.id);
+                  if (!country && countryOf(emailSlot)) setCountry(countryOf(emailSlot));
+                }
+              }}
             />
+            {email.trim() && unregisteredList.some((u) => (u.emailLower || u.email || '').trim().toLowerCase() === email.trim().toLowerCase()) && (
+              <span className="font-mono text-[11px] font-bold text-[#146534] normal-case">
+                ✓ Email matched pre-registered participant slot — your profile &amp; name will attach automatically!
+              </span>
+            )}
           </L>
           <L t="Country">
             <input
@@ -537,18 +552,18 @@ function Account() {
   const todayStatus = todayLog ? reflectionLogStatus(todayLog) : null;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5 min-w-0">
+    <div className="flex flex-col gap-3 sm:gap-5">
+      <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
           <Link to="/mouse-avatar" onClick={closeModal} title="Wardrobe" className="shrink-0 hover:scale-105 transition-transform">
-            <MouseAvatar user={profile} size="w-16 h-16 sm:w-20 sm:h-20" />
+            <MouseAvatar user={profile} size="w-12 h-12 sm:w-20 sm:h-20" />
           </Link>
           <div className="min-w-0">
-            <div className="text-lg sm:text-2xl font-extrabold uppercase break-words">{profile.name}<RattieBadge event={profile.lastRattieEvent} /></div>
-            <div className="font-mono text-xs sm:text-sm text-mute">{countryOf(profile) || '—'}</div>
-            {profile.email && <div className="font-mono text-xs text-mute truncate">{profile.email}</div>}
+            <div className="text-base sm:text-2xl font-extrabold uppercase break-words leading-tight">{profile.name}<RattieBadge event={profile.lastRattieEvent} /></div>
+            <div className="font-mono text-[11px] sm:text-sm text-mute">{countryOf(profile) || '—'}</div>
+            {profile.email && <div className="font-mono text-[10px] sm:text-xs text-mute truncate">{profile.email}</div>}
             {isAdmin && !profile.isDemo && (
-              <span className={`tag !text-[10px] mt-1 inline-block ${profile.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
+              <span className={`tag !text-[9px] sm:!text-[10px] mt-1 inline-block ${profile.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
                 {profile.fromProject === false ? 'NOT IN PROJECT' : 'FROM PROJECT'}
               </span>
             )}
@@ -556,51 +571,51 @@ function Account() {
         </div>
       </div>
 
-      <div className="border-[3px] border-ink rounded-xl bg-paper px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-paper px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
         <div className="min-w-0">
-          <div className="text-2xl sm:text-3xl font-extrabold leading-none">{formatScore(profile.score)} <span className="text-sm">PTS</span></div>
-          <div className="font-mono text-xs font-bold text-mute mt-1">Rank #{rank} of {users.length}</div>
-          <div className="font-mono text-[11px] font-bold text-mute mt-0.5">{wallet2048.toLocaleString('en-US')} Coins</div>
+          <div className="text-lg sm:text-3xl font-extrabold leading-none">{formatScore(profile.score)} <span className="text-[11px] sm:text-sm">PTS</span></div>
+          <div className="font-mono text-[10px] sm:text-xs font-bold text-mute mt-0.5 sm:mt-1">Rank #{rank} of {users.length}</div>
+          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-mute mt-0.5">{wallet2048.toLocaleString('en-US')} Coins</div>
         </div>
-        <div className="flex flex-col items-end justify-center gap-1.5 shrink-0">
+        <div className="flex flex-col items-end justify-center gap-1 sm:gap-1.5 shrink-0">
           <Link
             to="/mouse-avatar"
             onClick={closeModal}
-            className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-2.5 !py-1.5 text-[11px] inline-flex items-center justify-end gap-1.5"
+            className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-2 !py-1 sm:!px-2.5 sm:!py-1.5 text-[10px] sm:text-[11px] inline-flex items-center justify-end gap-1 sm:gap-1.5 border-2 sm:border-[3px] rounded-lg sm:rounded-xl shadow-b2 sm:shadow-b4"
           >
-            <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0" draggable={false} />
             <span>Wardrobe</span>
           </Link>
           <Link
             to="/reflection?tab=diary"
             onClick={closeModal}
-            className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-2.5 !py-1.5 text-[11px] inline-flex items-center justify-end gap-1.5"
+            className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-2 !py-1 sm:!px-2.5 sm:!py-1.5 text-[10px] sm:text-[11px] inline-flex items-center justify-end gap-1 sm:gap-1.5 border-2 sm:border-[3px] rounded-lg sm:rounded-xl shadow-b2 sm:shadow-b4"
           >
-            <img src={V2_STICKERS.mouseHeart} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+            <img src={V2_STICKERS.mouseHeart} alt="" className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0" draggable={false} />
             <span>Diary</span>
           </Link>
         </div>
       </div>
       {myReflectionTeam && (
-        <div className="border-[3px] border-ink rounded-xl overflow-hidden">
-          <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-2 font-mono text-xs font-bold uppercase flex items-center justify-between gap-2">
+        <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl overflow-hidden">
+          <div className="bg-cobalt text-white border-b-[2.5px] sm:border-b-[3px] border-ink px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase flex items-center justify-between gap-2">
             <span>🪞 My reflection team</span>
             {todayStatus === 'approved' ? (
-              <span className="tag bg-neon text-ink">DONE TODAY ✓</span>
+              <span className="tag bg-neon text-ink !text-[9px] sm:!text-[11px]">DONE TODAY ✓</span>
             ) : todayStatus === 'pending' ? (
-              <span className="tag bg-sun text-ink">PADLET REVIEW PENDING</span>
+              <span className="tag bg-sun text-ink !text-[9px] sm:!text-[11px]">PADLET PENDING</span>
             ) : (
-              <span className="tag bg-white text-ink">NOT SENT TODAY</span>
+              <span className="tag bg-white text-ink !text-[9px] sm:!text-[11px]">NOT SENT TODAY</span>
             )}
           </div>
-          <div className="p-4 flex flex-col gap-2 bg-white">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-lg font-extrabold uppercase break-words">{myReflectionTeam.name}</div>
-              <Link to="/reflection" onClick={closeModal} className="tag bg-sun text-ink">Open reflection →</Link>
+          <div className="p-2.5 sm:p-4 flex flex-col gap-1.5 sm:gap-2 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+              <div className="text-sm sm:text-lg font-extrabold uppercase break-words">{myReflectionTeam.name}</div>
+              <Link to="/reflection" onClick={closeModal} className="tag bg-sun text-ink !text-[9px] sm:!text-[11px]">Open reflection →</Link>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {(myReflectionTeam.memberIds || []).map((u) => (
-                <span key={u} className={`tag ${u === profile.id ? 'bg-sun' : 'bg-white'}`}>
+                <span key={u} className={`tag !text-[9px] sm:!text-[11px] ${u === profile.id ? 'bg-sun' : 'bg-white'}`}>
                   {nameOf(u)}{u === profile.id ? ' (you)' : ''}
                 </span>
               ))}
@@ -609,31 +624,31 @@ function Account() {
         </div>
       )}
       {myTeam && (
-        <div className="border-[3px] border-ink rounded-xl overflow-hidden">
-          <div className="bg-sun border-b-[3px] border-ink px-4 py-2 font-mono text-xs font-bold uppercase">🎬 My film crew</div>
-          <div className="p-4 flex flex-col gap-2">
-            <div className="text-lg font-extrabold uppercase break-words">{myTeam.title}</div>
-            <div className="font-mono text-xs"><b>Director:</b> {nameOf(myTeam.directorId)}</div>
-            <div className="flex flex-wrap gap-2">
-              {(myTeam.memberIds || []).map((u) => <span key={u} className={`tag ${u === myTeam.directorId ? 'bg-sun' : 'bg-white'}`}>{nameOf(u)}{u === profile.id ? ' (you)' : ''}</span>)}
+        <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl overflow-hidden">
+          <div className="bg-sun border-b-[2.5px] sm:border-b-[3px] border-ink px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase">🎬 My film crew</div>
+          <div className="p-2.5 sm:p-4 flex flex-col gap-1.5 sm:gap-2">
+            <div className="text-sm sm:text-lg font-extrabold uppercase break-words">{myTeam.title}</div>
+            <div className="font-mono text-[11px] sm:text-xs"><b>Director:</b> {nameOf(myTeam.directorId)}</div>
+            <div className="flex flex-wrap gap-1.5 sm:gap-2">
+              {(myTeam.memberIds || []).map((u) => <span key={u} className={`tag !text-[9px] sm:!text-[11px] ${u === myTeam.directorId ? 'bg-sun' : 'bg-white'}`}>{nameOf(u)}{u === profile.id ? ' (you)' : ''}</span>)}
             </div>
           </div>
         </div>
       )}
-      <div className="border-[3px] border-ink rounded-xl overflow-hidden">
-        <div className="bg-paper border-b-[3px] border-ink px-4 py-2 font-mono text-xs font-bold uppercase">Latest point changes</div>
-        <ul className="divide-y-2 divide-ink/10 max-h-56 overflow-y-auto">
+      <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl overflow-hidden">
+        <div className="bg-paper border-b-[2.5px] sm:border-b-[3px] border-ink px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase">Latest point changes</div>
+        <ul className="divide-y-2 divide-ink/10 max-h-40 sm:max-h-56 overflow-y-auto">
           {myHistory.map((l) => (
-            <li key={l.id} className="px-4 py-2 flex justify-between gap-3 text-sm">
-              <span>{l.reason}</span><PointsDelta change={l} />
+            <li key={l.id} className="px-2.5 py-1.5 sm:px-4 sm:py-2 flex items-center justify-between gap-2 text-[11px] sm:text-sm leading-snug">
+              <span className="min-w-0 break-words">{l.reason}</span><PointsDelta change={l} />
             </li>
           ))}
-          {myHistory.length === 0 && <li className="px-4 py-3 font-mono text-sm text-mute">No points yet. Complete a mission!</li>}
+          {myHistory.length === 0 && <li className="px-2.5 py-2 sm:px-4 sm:py-3 font-mono text-[11px] sm:text-sm text-mute">No points yet. Complete a mission!</li>}
         </ul>
       </div>
-      <div className="flex justify-between gap-2.5 pt-3 border-t-2 border-ink">
-        <button className="btn bg-white !px-3 !py-1.5 text-xs" onClick={closeModal}>Close</button>
-        <button className="btn bg-hot text-white !px-3 !py-1.5 text-xs" onClick={logoutAccount}>Log out</button>
+      <div className="flex justify-between gap-2 pt-2.5 sm:pt-3 border-t-2 border-ink">
+        <button className="btn bg-white !px-2.5 !py-1 sm:!px-3 sm:!py-1.5 text-[11px] sm:text-xs" onClick={closeModal}>Close</button>
+        <button className="btn bg-hot text-white !px-2.5 !py-1 sm:!px-3 sm:!py-1.5 text-[11px] sm:text-xs" onClick={logoutAccount}>Log out</button>
       </div>
     </div>
   );

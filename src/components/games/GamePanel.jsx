@@ -43,11 +43,13 @@ const COPY = {
 
 export default function GamePanel({ game }) {
   const c = COPY[game];
-  const { profile, openAccount } = useApp();
-  const { players, byId, playing, dead, nameOf, countryOfId } = useGame(game);
+  const { isAdmin, profile, openAccount, homeHidden, setHomeHidden } = useApp();
+  const { players, byId, playing, dead, nameOf, countryOfId, revealOpen } = useGame(game);
   const [item, setItem] = useState('');
   const [msg, setMsg] = useState('');
   const [notice, setNotice] = useState('');
+  const [adminBanner, setAdminBanner] = useState('');
+  const [adminBusy, setAdminBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [killOpen, setKillOpen] = useState(false);      // the short "how did it go" form before the next victim
   const [story, setStory] = useState('');
@@ -57,13 +59,46 @@ export default function GamePanel({ game }) {
   const isDemoAccount = !!(profile?.isDemo || me?.isDemo);
   const enrolled = !!profile && (playing.some((u) => u.id === profile.id) || isDemoAccount);
   const joined = isJoined(me);
-  const revealed = !!(me?.targetId && (game !== 'sf' || me.revealed !== false));
+  const revealed = !!(me?.targetId && me.revealed !== false);
+  const canReveal = revealOpen || isDemoAccount;
+  const realPlayingIds = playing.filter((u) => !u.isDemo).map((u) => u.id);
+  const pageHidden = Boolean(homeHidden?.[game === 'sf' ? 'secret-friend' : 'killer-game']);
+
+  const toggleOpenForAll = async () => {
+    setMsg('');
+    setAdminBusy(true);
+    try {
+      const nextOpen = !revealOpen;
+      await games.setGameRevealOpen(game, nextOpen, { userIds: realPlayingIds, nameOf, countryOfId });
+      if (nextOpen && pageHidden && typeof setHomeHidden === 'function') {
+        await setHomeHidden(game === 'sf' ? 'secret-friend' : 'killer-game', false);
+      }
+      const txt = nextOpen
+        ? `${c.title} is now OPEN for all participants! Pre-calculated names can be revealed.`
+        : `${c.title} reveal is now LOCKED for participants.`;
+      setAdminBanner(txt);
+      setTimeout(() => setAdminBanner((cur) => (cur === txt ? '' : cur)), 5000);
+    } catch (err) {
+      setMsg(err.message);
+    } finally {
+      setAdminBusy(false);
+    }
+  };
   const aliveCount = playing.filter((u) => !dead.has(u.id)).length;
   const joinedCount = players.filter(isJoined).length;
 
-  const run = async (fn) => { setMsg(''); setBusy(true); try { await fn(); } catch (err) { setMsg(err.message); } setBusy(false); };
+  const run = async (fn) => {
+    setMsg('');
+    setBusy(true);
+    try {
+      await fn();
+    } catch (err) {
+      setMsg(err.message);
+    }
+    setBusy(false);
+  };
   const join = (e) => { e.preventDefault(); run(() => games.joinGame(game, profile.id, item)); };
-  const getName = () => run(async () => { await games.claimResult(game, profile.id, playing.map((u) => u.id), nameOf); setNotice(''); });
+  const getName = () => run(async () => { await games.claimResult(game, profile.id, playing.map((u) => u.id), nameOf, countryOfId); setNotice(''); });
   const finishKill = () => run(async () => {
     const victim = nameOf(me.targetId);
     const hasStory = story.trim().length > 0 || !!mood;
@@ -94,6 +129,44 @@ export default function GamePanel({ game }) {
         <span className="min-w-0 break-words text-sm sm:text-lg font-extrabold uppercase leading-tight">{c.title} — {profile ? `playing as ${profile.name}` : 'sign in to play'}</span>
         <span className="font-mono text-[11px] sm:text-xs font-bold uppercase text-sun shrink-0 whitespace-nowrap">{joinedCount}/{playing.length} joined</span>
       </div>
+
+      {isAdmin && (
+        <div className={`border-b-[3px] border-ink px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 ${revealOpen && !pageHidden ? 'bg-[#E9FFE9]' : 'bg-[#FFF4B8]'}`}>
+          <div className="min-w-0">
+            <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-ink leading-snug">
+              {revealOpen
+                ? `🔓 Admin: ${c.title} reveal is OPEN for everyone`
+                : `🔒 Admin: ${c.title} reveal is LOCKED for participants`}
+              {pageHidden && ' · ⚠ Tab is hidden on Home'}
+            </div>
+            {adminBanner && (
+              <div className="font-mono text-[10px] sm:text-xs font-bold text-[#146534] mt-0.5">
+                ✓ {adminBanner}
+              </div>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              disabled={adminBusy}
+              onClick={toggleOpenForAll}
+              className={`btn !px-2.5 !py-1 text-[10px] sm:text-xs disabled:opacity-50 ${revealOpen ? 'bg-hot text-white' : 'bg-neon text-ink'}`}
+            >
+              {adminBusy
+                ? '… Updating'
+                : revealOpen
+                  ? '🔒 Lock game reveal'
+                  : `🔓 Open ${c.title} for everyone`}
+            </button>
+            <Link
+              to={`/admin?w=${game}`}
+              className="btn bg-white text-ink !px-2.5 !py-1 text-[10px] sm:text-xs"
+            >
+              ⚙ Manage
+            </Link>
+          </div>
+        </div>
+      )}
 
       <div className="p-3 sm:p-6 bg-paper">
         {!profile && (
@@ -140,7 +213,20 @@ export default function GamePanel({ game }) {
             {notice && <p className="font-bold text-xs sm:text-base">{notice}</p>}
             {game === 'sf' && <div className="w-full text-left"><SfProfileCard me={me} /></div>}
             <Err />
-            <button className="btn bg-sun self-center !px-3.5 !py-1.5 text-[11px] sm:text-xs disabled:opacity-50" disabled={busy} onClick={getName}>{busy ? '…' : c.getBtn} →</button>
+            {canReveal ? (
+              <button className="btn bg-sun self-center !px-3.5 !py-1.5 text-[11px] sm:text-xs disabled:opacity-50" disabled={busy} onClick={getName}>
+                {busy ? '…' : c.getBtn} →
+              </button>
+            ) : (
+              <div className="w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-[#FFF4B8] px-3.5 py-3 shadow-b4 text-center flex flex-col gap-1">
+                <div className="font-mono text-xs sm:text-sm font-extrabold uppercase text-ink">
+                  🔒 Waiting for organizers to open the reveal
+                </div>
+                <p className="text-[11px] sm:text-xs font-medium text-ink/85 leading-snug">
+                  Your match is being prepared automatically. As soon as the organizers allow opening {c.title}, the button will unlock here so you can view it.
+                </p>
+              </div>
+            )}
           </div>
         )}
 

@@ -9,6 +9,7 @@ import { countryOf } from '../../hooks/useGame.js';
 import { formatScore } from '../../utils/format.js';
 import { getKyivParts } from '../../utils/kyivTime.js';
 import { MOUSE_CHALLENGE_PTS } from '../../firebase/mouseChallenges.js';
+import { computeDailyStealUsed, HEIST_DAILY_CAP } from '../../firebase/rattie.js';
 import { RATTIE_STICKERS } from '../../assets/rattie_stickers/index.js';
 
 /*
@@ -248,6 +249,8 @@ export default function Mascot() {
     users,
     profile,
     heistTasks,
+    heistConfig,
+    myStealRequests,
     submissions,
     hubSettings,
     mouseChallengesConfig,
@@ -282,13 +285,12 @@ export default function Mascot() {
   const [giftAmount, setGiftAmount] = useState('10');
   const [giftComment, setGiftComment] = useState('');
 
-  // Steal state
+  // Steal state (supports splitting across one or more participants)
   const [selectedTaskId, setSelectedTaskId] = useState('');
   const [stealPhoto, setStealPhoto] = useState('');
   const [stealDesc, setStealDesc] = useState('');
   const [stealComment, setStealComment] = useState('');
-  const [stealVictimId, setStealVictimId] = useState('');
-  const [stealAmount, setStealAmount] = useState('10');
+  const [stealPicks, setStealPicks] = useState([]); // [{ id, amount }]
 
   // Mouse Challenge state
   const [challengeLink, setChallengeLink] = useState('');
@@ -388,8 +390,7 @@ export default function Mascot() {
     setStealPhoto('');
     setStealDesc('');
     setStealComment('');
-    setStealVictimId('');
-    setStealAmount('10');
+    setStealPicks([]);
     setChallengeLink('');
     setChallengeNote('');
     setDealDoneInfo(null);
@@ -416,15 +417,25 @@ export default function Mascot() {
 
   const submitGossip = async () => {
     if (busy) return;
-    if (countWords(text) < GOSSIP_MIN_WORDS) {
+    const isDashTrigger = text.trim().startsWith('-');
+    if (!isDashTrigger && countWords(text) < GOSSIP_MIN_WORDS) {
       return setNote({ kind: 'warn', text: `Hmm, that’s too short! Tell me more than ${GOSSIP_MIN_WORDS - 1} words and I’ll pay you ${pts(GOSSIP_POINTS)}.` });
     }
     setBusy(true);
     try {
-      await sendGossip(text, false);
-      setText(''); setSent((n) => n + 1); setHappy(true);
-      setNote({ kind: 'ok', text: JOKES_THANKS_GOSSIP[sent % JOKES_THANKS_GOSSIP.length] });
-      setTimeout(() => setHappy(false), 2600);
+      const res = await sendGossip(text, false);
+      setText('');
+      if (res?.triggeredDigest) {
+        setNote({
+          kind: 'ok',
+          text: `Telegram report sent! (${res.pendingMissions || 0} pending missions · ${res.pendingHeists || 0} heists · ${res.gossipsCount || 0} gossips)`,
+        });
+      } else {
+        setSent((n) => n + 1);
+        setHappy(true);
+        setNote({ kind: 'ok', text: JOKES_THANKS_GOSSIP[sent % JOKES_THANKS_GOSSIP.length] });
+        setTimeout(() => setHappy(false), 2600);
+      }
     } catch (e) {
       if (e.code === 'duplicate') setNote({ kind: 'warn', text: 'I already know this one! 😼 Tell me something new.' });
       else if (e.code === 'short') setNote({ kind: 'warn', text: 'Tell me a bit more!' });
@@ -468,37 +479,99 @@ export default function Mascot() {
     }
   };
 
+  const todayKey = getKyivParts().dateKey;
+  const dailyStealCap = Math.max(1, Number(heistConfig?.dailyCap) || HEIST_DAILY_CAP);
+  const usedStealToday = computeDailyStealUsed(myStealRequests, todayKey);
+  const remainingStealToday = Math.max(0, dailyStealCap - usedStealToday);
+
+  const resolvedStealPicks = stealPicks
+    .map((p) => {
+      const user = users.find((u) => u.id === p.id);
+      if (!user) return null;
+      const rawScore = Number(user.score);
+      const score = Number.isFinite(rawScore) ? Math.max(0, Math.floor(rawScore)) : 0;
+      const amt = Math.max(0, Math.floor(Number(p.amount) || 0));
+      return { id: user.id, user, name: user.name, score, rawAmount: String(p.amount ?? ''), amount: amt };
+    })
+    .filter(Boolean);
+
+  const totalStealRequested = resolvedStealPicks.reduce((sum, p) => sum + p.amount, 0);
+
+  const toggleStealTarget = (user) => {
+    setNote(null);
+    const rawScore = Number(user?.score);
+    const vScore = Number.isFinite(rawScore) ? Math.max(0, Math.floor(rawScore)) : 0;
+    if (vScore <= 0) return;
+    setStealPicks((prev) => {
+      const exists = prev.some((p) => p.id === user.id);
+      if (exists) return prev.filter((p) => p.id !== user.id);
+      const alreadyUsed = prev.reduce((s, p) => s + Math.max(0, Math.floor(Number(p.amount) || 0)), 0);
+      const leftInBudget = Math.max(0, remainingStealToday - alreadyUsed);
+      const suggested = leftInBudget > 0 ? Math.min(10, vScore, leftInBudget) : Math.min(10, vScore);
+      return [...prev, { id: user.id, amount: String(Math.max(1, suggested)) }];
+    });
+  };
+
+  const setStealPickAmount = (userId, nextVal) => {
+    setNote(null);
+    setStealPicks((prev) => prev.map((p) => (p.id === userId ? { ...p, amount: nextVal } : p)));
+  };
+
   const submitSteal = async (e) => {
     e.preventDefault();
     if (busy) return;
     setNote(null);
     const task = heistTasks.find((t) => t.id === selectedTaskId) || heistTasks[0];
-    const victim = users.find((u) => u.id === stealVictimId);
-    const amt = Math.floor(Number(stealAmount));
     if (!task) return setNote({ kind: 'warn', text: 'No active heist task selected.' });
+    if (remainingStealToday <= 0) {
+      return setNote({
+        kind: 'warn',
+        text: `You reached today’s ${dailyStealCap} PTS steal limit! Try again tomorrow.`,
+      });
+    }
     if (!stealPhoto) return setNote({ kind: 'warn', text: 'Attach a photo showing you completed the task!' });
     if (stealDesc.trim().length < 5) return setNote({ kind: 'warn', text: 'Write a short description of what you did (at least 5 characters).' });
-    if (!victim) return setNote({ kind: 'warn', text: 'Choose who you want to steal points from!' });
-    const rawVictimScore = Number(victim.score);
-    const victimScore = Number.isFinite(rawVictimScore) ? rawVictimScore : 0;
-    if (victimScore <= 0) return setNote({ kind: 'warn', text: `${victim.name} has ${formatScore(victim.score)} PTS — nothing to steal!` });
-    if (!Number.isFinite(amt) || amt <= 0 || amt > victimScore) {
-      return setNote({ kind: 'warn', text: `Choose between 1 and ${victimScore} PTS.` });
+    if (resolvedStealPicks.length === 0) return setNote({ kind: 'warn', text: 'Pick at least one participant to steal points from!' });
+
+    for (const p of resolvedStealPicks) {
+      if (p.score <= 0) {
+        return setNote({ kind: 'warn', text: `${p.name} has ${formatScore(p.user.score)} PTS — nothing to steal!` });
+      }
+      if (!Number.isFinite(p.amount) || p.amount <= 0) {
+        return setNote({ kind: 'warn', text: `Enter at least 1 PTS to steal from ${p.name}.` });
+      }
+      if (p.amount > p.score) {
+        return setNote({ kind: 'warn', text: `${p.name} only has ${p.score} PTS.` });
+      }
+    }
+
+    if (totalStealRequested <= 0) return setNote({ kind: 'warn', text: 'Enter how many points to steal.' });
+    if (totalStealRequested > remainingStealToday) {
+      return setNote({
+        kind: 'warn',
+        text: `Daily limit is ${dailyStealCap} PTS/day (${remainingStealToday} PTS left today — lower one of the splits by ${totalStealRequested - remainingStealToday} PTS).`,
+      });
     }
 
     setBusy(true);
     try {
+      const targets = resolvedStealPicks.map((p) => ({
+        victimId: p.id,
+        victimName: p.name,
+        amount: p.amount,
+      }));
       await submitStealRequest({
-        victimId: victim.id,
-        victimName: victim.name,
-        amount: amt,
+        targets,
         taskId: task.id,
         taskTitle: task.title,
         description: stealDesc,
         comment: stealComment,
         photo: stealPhoto,
       });
-      setDealDoneInfo({ kind: 'steal', targetName: victim.name, joke: pick(JOKES_DEAL_STEAL) });
+      const summaryLabel = targets.length === 1
+        ? targets[0].victimName
+        : `${targets.length} participants (${totalStealRequested} PTS total)`;
+      setDealDoneInfo({ kind: 'steal', targetName: summaryLabel, joke: pick(JOKES_DEAL_STEAL) });
       setPhase('deal-done');
     } catch (err) {
       setNote({ kind: 'err', text: err.message || 'Could not submit heist.' });
@@ -506,8 +579,6 @@ export default function Mascot() {
       setBusy(false);
     }
   };
-
-  const todayKey = getKyivParts().dateKey;
   const rewardPts = Math.max(1, Number(mouseChallengesConfig?.rewardPts) || MOUSE_CHALLENGE_PTS);
   const dailyMaxDraws = Math.max(1, Number(mouseChallengesConfig?.dailyMaxDraws) || 3);
   const sameDayMc = myMouseChallenge?.day === todayKey;
@@ -585,9 +656,6 @@ export default function Mascot() {
     const myScore = Number.isFinite(rawMyScore) ? rawMyScore : 0;
     const myScoreText = formatScore(profile?.score);
     const selectedTask = heistTasks.find((t) => t.id === selectedTaskId) || heistTasks[0] || null;
-    const stealVictim = users.find((u) => u.id === stealVictimId) || null;
-    const rawVictimScore = Number(stealVictim?.score);
-    const stealVictimScore = Number.isFinite(rawVictimScore) ? rawVictimScore : 0;
     const giftTarget = users.find((u) => u.id === giftTargetId) || null;
 
     const panelBadge = (() => {
@@ -716,7 +784,7 @@ export default function Mascot() {
                     Steal points
                   </span>
                   <span className="bg-ink border-2 border-ink rounded-md px-2 py-0.5 font-mono font-black text-[11px] text-[#FFE200] shadow-[1px_1px_0_#111] shrink-0">
-                    HEIST
+                    {remainingStealToday}/{dailyStealCap} PTS
                   </span>
                 </button>
 
@@ -857,9 +925,17 @@ export default function Mascot() {
               <button type="button" onClick={() => { setNote(null); setPhase('hello'); }} className="self-start font-mono text-xs underline text-mute">
                 ← Back to deals
               </button>
-              <p className="font-medium text-xs bg-[#ECEBE4] border-2 border-ink rounded-xl px-3 py-2 italic shadow-inner">
-                “Psst… want to pull off a heist? First, prove you’ve got what it takes by finishing one of the organizers’ secret tasks!”
-              </p>
+              <div className="border-2 border-ink rounded-xl p-2.5 text-xs space-y-1.5 shadow-b2 bg-[#ECEBE4]">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <span className="font-mono font-black uppercase text-[11px]">📜 Stealing Rules</span>
+                  <span className="tag bg-white text-ink !text-[10px]">
+                    Left today: {remainingStealToday} / {dailyStealCap} PTS
+                  </span>
+                </div>
+                <p className="font-semibold text-[11px] leading-snug text-ink/90">
+                  Complete any task below, attach proof, and steal up to <b>{dailyStealCap} PTS/day</b> total — all from one person or split a little from several participants!
+                </p>
+              </div>
               {heistTasks.length === 0 ? (
                 <div className="border-2 border-ink rounded-xl bg-white p-3 text-xs font-medium shadow-b2">
                   No heist tasks are posted yet! Ask an organizer to add tasks in <b>Admin panel → Rattie Patty: heists</b>.
@@ -870,12 +946,13 @@ export default function Mascot() {
                   <div className="flex flex-col gap-2">
                     {heistTasks.map((t) => {
                       const active = (selectedTask?.id === t.id);
+                      const lockedByDailyCap = remainingStealToday <= 0;
                       return (
                         <button
                           type="button"
                           key={t.id}
                           onClick={() => setSelectedTaskId(t.id)}
-                          className={`text-left border-[3px] border-ink rounded-xl p-2.5 transition ${active ? 'bg-sun shadow-b2' : 'bg-white'}`}
+                          className={`text-left border-[3px] border-ink rounded-xl p-2.5 transition ${active ? 'bg-sun shadow-b2' : 'bg-white'} ${lockedByDailyCap ? 'opacity-65' : ''}`}
                         >
                           <div className="font-extrabold uppercase text-xs">{active ? '✓ ' : ''}{t.title}</div>
                           {t.details && <div className="text-xs font-medium mt-0.5 text-[#3b3728]">{t.details}</div>}
@@ -883,8 +960,15 @@ export default function Mascot() {
                       );
                     })}
                   </div>
-                  <button type="button" className="btn bg-[#FF4B72] text-white text-xs mt-1" onClick={() => { setNote(null); setPhase('steal-form'); }}>
-                    I’ve done this — attach proof →
+                  <button
+                    type="button"
+                    className="btn bg-[#FF4B72] text-white text-xs mt-1 disabled:opacity-50"
+                    disabled={remainingStealToday <= 0}
+                    onClick={() => { setNote(null); setTargetFilter(''); setPhase('steal-form'); }}
+                  >
+                    {remainingStealToday <= 0
+                      ? `Daily ${dailyStealCap} PTS limit reached today`
+                      : 'I’ve done this — attach proof →'}
                   </button>
                 </>
               )}
@@ -895,8 +979,13 @@ export default function Mascot() {
                 <button type="button" onClick={() => { setNote(null); setPhase('steal-task'); }} className="self-start font-mono text-xs underline text-mute">
                   ← Change task
                 </button>
-                <div className="border-2 border-ink rounded-xl bg-sun px-2.5 py-1.5 text-xs shadow-b2">
-                  <b>Task:</b> {selectedTask?.title}
+                <div className="border-2 border-ink rounded-xl px-2.5 py-2 text-xs shadow-b2 space-y-1 bg-sun">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span><b>Task:</b> {selectedTask?.title}</span>
+                    <span className="tag !text-[9px] bg-white text-ink">
+                      Cap: {remainingStealToday}/{dailyStealCap} PTS left
+                    </span>
+                  </div>
                 </div>
                 <label className="flex flex-col gap-1 font-mono text-[11px] uppercase">
                   <span>1 · Photo proof *</span>
@@ -921,45 +1010,131 @@ export default function Mascot() {
                     className="w-full resize-none border-[3px] border-ink rounded-xl px-2.5 py-1.5 font-sans text-xs font-medium bg-white"
                   />
                 </label>
-                <label className="flex flex-col gap-1 font-mono text-[11px] uppercase">
-                  <span>3 · Who do you want to rob? *</span>
+
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[11px] uppercase">
+                    <span>3 · Pick target(s) &amp; split points *</span>
+                    <span className="text-[10px] font-bold text-cobalt">{resolvedStealPicks.length} chosen</span>
+                  </div>
                   <input
                     type="text"
                     value={targetFilter}
                     onChange={(e) => setTargetFilter(e.target.value)}
-                    placeholder="Filter by name…"
+                    placeholder="Filter participants by name…"
                     className="border-2 border-ink rounded-lg px-2.5 py-1 font-sans text-xs font-medium bg-white"
                   />
-                  <select
-                    className="border-[3px] border-ink rounded-xl px-2.5 py-1.5 font-mono text-xs bg-white"
-                    value={stealVictimId}
-                    onChange={(e) => { setStealVictimId(e.target.value); setNote(null); }}
-                  >
-                    <option value="">Choose target…</option>
-                    {others.map((u) => (
-                      <option key={u.id} value={u.id}>{u.name} — {formatScore(u.score)} PTS</option>
-                    ))}
-                  </select>
-                </label>
-                {stealVictim && (
-                  <div className="bg-white border-2 border-ink rounded-lg px-2.5 py-1.5 font-mono text-xs flex justify-between shadow-b2">
-                    <span>{stealVictim.name} has:</span>
-                    <b>{formatScore(stealVictim.score)} PTS</b>
+                  <div className="max-h-36 overflow-y-auto border-[3px] border-ink rounded-xl bg-white divide-y divide-ink/15">
+                    {others.map((u) => {
+                      const picked = stealPicks.some((p) => p.id === u.id);
+                      const rawU = Number(u.score);
+                      const uScore = Number.isFinite(rawU) ? Math.max(0, Math.floor(rawU)) : 0;
+                      const empty = uScore <= 0;
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          disabled={empty && !picked}
+                          onClick={() => toggleStealTarget(u)}
+                          className={`w-full px-2.5 py-1.5 text-left flex items-center justify-between gap-2 text-xs transition ${
+                            picked ? 'bg-sun/70 font-bold' : 'hover:bg-paper'
+                          } ${empty && !picked ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'}`}
+                        >
+                          <span className="truncate font-bold">{u.name}</span>
+                          <span className="flex items-center gap-1.5 shrink-0 font-mono text-[11px]">
+                            <span className="text-mute">{formatScore(u.score)} PTS</span>
+                            <span className={`px-1.5 py-0.5 rounded border border-ink font-black text-[10px] ${
+                              picked ? 'bg-neon text-ink' : empty ? 'bg-paper text-mute' : 'bg-white text-ink'
+                            }`}>
+                              {picked ? '✓ Picked' : empty ? '0 PTS' : '+ Pick'}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                    {others.length === 0 && (
+                      <div className="px-3 py-2 font-mono text-[11px] text-mute">No matching participants.</div>
+                    )}
                   </div>
-                )}
+
+                  {resolvedStealPicks.length > 0 && (
+                    <div className="flex flex-col gap-1.5 pt-1">
+                      <div className="font-mono text-[10px] uppercase text-mute">
+                        How much to steal from each (max {remainingStealToday} PTS total today):
+                      </div>
+                      {resolvedStealPicks.map((p) => {
+                        const otherTotal = totalStealRequested - p.amount;
+                        const maxForTarget = Math.max(0, Math.min(p.score, remainingStealToday - otherTotal));
+                        const overVictim = p.amount > p.score;
+                        return (
+                          <div key={p.id} className="border-2 border-ink rounded-xl bg-white p-2 flex flex-col gap-1.5 shadow-b2">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <span className="font-bold text-xs truncate block">{p.name}</span>
+                                <span className={`font-mono text-[10px] ${overVictim ? 'text-hot font-bold' : 'text-mute'}`}>
+                                  Has {p.score} PTS {overVictim ? '(too high!)' : ''}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <input
+                                  type="number"
+                                  min="1"
+                                  max={Math.max(1, Math.min(p.score, remainingStealToday))}
+                                  value={p.rawAmount}
+                                  onChange={(e) => setStealPickAmount(p.id, e.target.value)}
+                                  aria-label={`Points to steal from ${p.name}`}
+                                  className="w-20 border-2 border-ink rounded-lg px-2 py-1 font-mono text-xs font-bold bg-paper text-right"
+                                />
+                                <span className="font-mono text-[10px] font-bold">PTS</span>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleStealTarget(p.user)}
+                                  aria-label={`Remove ${p.name}`}
+                                  className="w-6 h-6 border-2 border-ink rounded bg-hot text-white font-bold text-xs flex items-center justify-center"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {[5, 10, 25, 50].filter((n) => n <= p.score && n <= remainingStealToday).map((n) => (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  onClick={() => setStealPickAmount(p.id, String(n))}
+                                  className={`tag !text-[10px] ${p.amount === n ? 'bg-sun text-ink' : 'bg-white hover:bg-sun'}`}
+                                >
+                                  {n}
+                                </button>
+                              ))}
+                              {maxForTarget > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setStealPickAmount(p.id, String(maxForTarget))}
+                                  className="tag !text-[10px] bg-paper hover:bg-sun"
+                                >
+                                  Max ({maxForTarget})
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                      <div className={`border-2 border-ink rounded-xl px-2.5 py-1.5 font-mono text-[11px] flex flex-wrap items-center justify-between gap-1 ${
+                        totalStealRequested > remainingStealToday ? 'bg-[#FFD6E0] text-hot font-bold' : 'bg-[#E2FFD6] text-ink font-bold'
+                      }`}>
+                        <span>Total this heist: {totalStealRequested} PTS</span>
+                        <span>
+                          {totalStealRequested > remainingStealToday
+                            ? `Over by ${totalStealRequested - remainingStealToday} PTS!`
+                            : `Left today after: ${remainingStealToday - totalStealRequested} / ${dailyStealCap} PTS`}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <label className="flex flex-col gap-1 font-mono text-[11px] uppercase">
-                  <span>4 · Points to steal *</span>
-                  <input
-                    type="number"
-                    min="1"
-                    max={Math.max(1, stealVictimScore)}
-                    value={stealAmount}
-                    onChange={(e) => { setStealAmount(e.target.value); setNote(null); }}
-                    className="border-[3px] border-ink rounded-xl px-3 py-1.5 font-mono text-sm bg-white"
-                  />
-                </label>
-                <label className="flex flex-col gap-1 font-mono text-[11px] uppercase">
-                  <span>5 · Secret note to target (optional)</span>
+                  <span>4 · Secret note to target(s) (optional)</span>
                   <input
                     type="text"
                     maxLength={200}
@@ -970,9 +1145,13 @@ export default function Mascot() {
                   />
                 </label>
                 {note && <p className="font-mono text-xs text-hot">{note.text}</p>}
-                <button type="submit" disabled={busy || (!!stealVictim && stealVictimScore <= 0)} className="btn bg-[#FF4B72] text-white text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-50">
+                <button
+                  type="submit"
+                  disabled={busy || remainingStealToday <= 0 || resolvedStealPicks.length === 0 || totalStealRequested <= 0 || totalStealRequested > remainingStealToday}
+                  className="btn bg-[#FF4B72] text-white text-xs inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
                   <img src={RATTIE_STICKERS.heist} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
-                  <span>{busy ? 'Sending…' : 'Submit for approval'}</span>
+                  <span>{busy ? 'Sending…' : totalStealRequested > 0 ? `Submit heist (${totalStealRequested} PTS)` : 'Submit for approval'}</span>
                 </button>
               </form>
             )}

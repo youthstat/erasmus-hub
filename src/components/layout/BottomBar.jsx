@@ -96,7 +96,10 @@ export default function BottomBar() {
 
     const visible = ordered.filter((item) => {
       if (item.id === 'alerts') return wheelPrefs?.showAlertsButton !== false && !hiddenSet.has('alerts');
-      if (item.id === 'daily-voting' && dailyVotingNeedsAction) return true;
+      if (item.id === 'daily-voting') {
+        if (!isAdmin && !dailyVotingOpenVisible) return false;
+        if (dailyVotingNeedsAction) return true;
+      }
       return !hiddenSet.has(item.id);
     });
 

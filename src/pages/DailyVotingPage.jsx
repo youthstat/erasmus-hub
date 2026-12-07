@@ -355,9 +355,13 @@ export default function DailyVotingPage() {
   const todayResult = campaignResults.find((r) => r.day === todayKey) || null;
   const pastResults = campaignResults.filter((r) => r.day !== todayKey);
 
-  const canParticipantsSee = Boolean(
-    dailyVotingConfig && (dailyVotingConfig.visibleToParticipants !== false || isAdmin),
+  const isVotingOpenForParticipants = Boolean(
+    dailyVotingConfig &&
+    dailyVotingConfig.status === 'active' &&
+    dailyVotingConfig.visibleToParticipants !== false &&
+    win.phase === 'open',
   );
+  const canParticipantsSee = Boolean(isAdmin || isVotingOpenForParticipants);
 
   const handleSubmitVotes = async (e) => {
     e.preventDefault();
@@ -489,24 +493,27 @@ export default function DailyVotingPage() {
         </div>
       </section>
 
-      {isAdmin && dailyVotingConfig?.visibleToParticipants === false && (
+      {isAdmin && !isVotingOpenForParticipants && (
         <div className="border-[3px] border-ink rounded-2xl bg-sun/60 px-4 py-2.5 font-mono text-xs font-bold flex flex-wrap items-center justify-between gap-2">
           <span>
-            ADMIN PREVIEW ONLY: Daily Voting is currently hidden from participants until you make it visible in the Admin Panel.
+            ADMIN PREVIEW ONLY: Daily Voting is currently closed for participants until you open &amp; show it in the Admin Panel.
           </span>
           <Link to="/admin?w=daily-voting" className="tag bg-ink text-sun">
-            Change visibility →
+            Open Voting Controls →
           </Link>
         </div>
       )}
 
       {!canParticipantsSee ? (
-        <section className="box p-5 sm:p-6 bg-white text-center flex flex-col items-center gap-2.5 shadow-b6">
+        <section className="box p-5 sm:p-6 bg-white text-center flex flex-col items-center gap-3 shadow-b6">
           <img src={CUSTOM_STICKERS.badgeZzz} alt="" className="w-12 h-12 object-contain" draggable={false} />
-          <h2 className="text-lg sm:text-xl font-extrabold uppercase">Daily Voting Is Not Published Yet</h2>
+          <h2 className="text-lg sm:text-xl font-extrabold uppercase">Daily Voting Is Currently Closed</h2>
           <p className="text-xs sm:text-sm font-medium text-mute max-w-md">
-            The organizer has not opened or published daily voting for participants yet. Check back once an announcement is sent!
+            Voting is only accessible when the organizer opens it. Wait for the voting notification — as soon as the organizer opens voting, this page unlocks!
           </p>
+          <Link to="/" className="btn bg-sun text-ink text-xs">
+            ← Back home
+          </Link>
         </section>
       ) : (
         <>

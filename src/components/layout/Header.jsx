@@ -64,7 +64,7 @@ export default function Header({ back }) {
       onClick={openNotifications}
       aria-label={`${totalNotificationCount} new notification${totalNotificationCount === 1 ? '' : 's'}`}
       title="Notifications"
-      className={`${iconChipCls} bg-white text-ink relative`}
+      className={`${iconChipCls} bg-sun text-ink relative ring-2 ring-sun/70`}
     >
       <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
       <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none shadow-[1px_1px_0_#111] pointer-events-none">

@@ -8,7 +8,7 @@ const when = (t) => t.createdAt?.toDate?.().toLocaleDateString([], { day: '2-dig
 
 // Admin: edit Help contact info, Telegram/Browser instant alerts, and review "Ask the Team" tickets
 export default function HelpAdminPanel() {
-  const { setError, hubSettings, saveHubSettings } = useApp();
+  const { setError, hubSettings, saveHubSettings, sendTelegramDigest } = useApp();
   const [tickets, setTickets] = useState([]);
   const [onlyNew, setOnlyNew] = useState(true);
 
@@ -104,6 +104,26 @@ export default function HelpAdminPanel() {
     }
   };
 
+  const handleSendStatusReport = async () => {
+    setNBusy(true);
+    setNOk('');
+    setNMsg('');
+    try {
+      const res = await sendTelegramDigest({ includeGossips: false });
+      if (!res?.sent) {
+        setNMsg('Could not reach the Telegram webhook URL.');
+      } else {
+        setNOk(
+          `Status report sent! (${res.pendingMissions} pending mission(s) · ${res.pendingHeists} heist(s) · ${res.pendingReflections} reflection(s))`,
+        );
+      }
+    } catch (err) {
+      setNMsg(err.message || 'Could not send status report.');
+    } finally {
+      setNBusy(false);
+    }
+  };
+
   const requestBrowserNotifs = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     try {
@@ -165,6 +185,14 @@ export default function HelpAdminPanel() {
                 className="btn bg-sun text-ink text-xs whitespace-nowrap disabled:opacity-40"
               >
                 📨 Send Test Alert
+              </button>
+              <button
+                type="button"
+                disabled={nBusy || !String(webhookUrl || '').trim()}
+                onClick={handleSendStatusReport}
+                className="btn bg-cobalt text-white text-xs whitespace-nowrap disabled:opacity-40"
+              >
+                📋 Send Pending Report
               </button>
             </div>
             {nOk && <div className="border-2 border-ink rounded-lg bg-neon px-3 py-1.5 font-mono text-xs font-bold">{nOk}</div>}

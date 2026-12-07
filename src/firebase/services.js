@@ -98,7 +98,7 @@ export async function registerAccount(userId, country, password) {
   await assignUserToSmallestReflectionTeam(userId).catch(() => {});
 }
 
-export async function registerSelfAccount({ selectedUserId = null, name, email, country, password }) {
+export async function registerSelfAccount({ selectedUserId = null, name, email, country, password }, options = {}) {
   const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
   const cleanEmail = String(email || '').trim();
   const emailLower = cleanEmail.toLowerCase();
@@ -110,28 +110,51 @@ export async function registerSelfAccount({ selectedUserId = null, name, email, 
   if (cleanCountry.length < 2) throw new Error('Enter your country.');
   if (pw.length < 6) throw new Error('Password must have at least 6 characters.');
 
-  const snap = await getDocs(collection(db, 'users'));
+  const [snap, sfCfgSnap] = await Promise.all([
+    getDocs(collection(db, 'users')),
+    getDoc(doc(db, 'gameConfig', 'sf')),
+  ]);
   const allUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const expectedEmails = new Set(
+    (sfCfgSnap.exists() && Array.isArray(sfCfgSnap.data()?.expectedEmails) ? sfCfgSnap.data().expectedEmails : [])
+      .map((e) => String(e || '').trim().toLowerCase())
+      .filter(Boolean),
+  );
 
   const nameLower = cleanName.toLowerCase();
+  const emailMatch = allUsers.find(
+    (u) => !u.isDemo && (u.emailLower || u.email || '').trim().toLowerCase() === emailLower,
+  );
+  if (emailMatch && emailMatch.registered) {
+    throw new Error('This email is already registered. Switch to "Sign in" or use "Forgot password?" instead.');
+  }
+
   const selectedTarget = selectedUserId ? allUsers.find((u) => u.id === selectedUserId) : null;
   if (selectedTarget && selectedTarget.registered) {
     throw new Error('This participant is already registered. Switch to "Sign in" instead.');
   }
 
-  const nameMatch = allUsers.find((u) => (u.name || '').trim().toLowerCase() === nameLower);
+  const nameMatch = allUsers.find((u) => !u.isDemo && (u.name || '').trim().toLowerCase() === nameLower);
   if (!selectedTarget && nameMatch && nameMatch.registered) {
     throw new Error('This name is already registered. Use "Sign in" or add your surname/initial if you are someone else.');
   }
 
-  const existingTarget =
-    (selectedTarget && !selectedTarget.registered ? selectedTarget : null) ||
-    (nameMatch && !nameMatch.registered ? nameMatch : null);
+  const canClaimByName = (u) => {
+    if (!u || u.registered) return false;
+    const uEmail = String(u.emailLower || u.email || '').trim().toLowerCase();
+    return !uEmail || uEmail === emailLower;
+  };
 
-  const emailMatch = allUsers.find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === emailLower);
-  if (emailMatch && emailMatch.registered && emailMatch.id !== existingTarget?.id) {
-    throw new Error('This email is already registered. Switch to "Sign in" or use "Forgot password?" instead.');
-  }
+  const existingTarget =
+    (emailMatch && !emailMatch.registered ? emailMatch : null) ||
+    (canClaimByName(selectedTarget) ? selectedTarget : null) ||
+    (canClaimByName(nameMatch) ? nameMatch : null);
+
+  const hasPreRoster =
+    expectedEmails.size > 0 ||
+    allUsers.some((u) => !u.isDemo && (u.preInvited || (u.emailLower && !u.registered)));
+  const emailFoundInBase = Boolean(emailMatch) || expectedEmails.has(emailLower);
+  const unlistedEmail = Boolean(hasPreRoster && !emailFoundInBase);
 
   const uRef = existingTarget ? doc(db, 'users', existingTarget.id) : doc(collection(db, 'users'));
   const passHash = await hashPassword(uRef.id, pw);
@@ -144,6 +167,7 @@ export async function registerSelfAccount({ selectedUserId = null, name, email, 
       emailLower,
       country: cleanCountry,
       fromProject: existingTarget.fromProject !== undefined ? Boolean(existingTarget.fromProject) : true,
+      unlistedEmail,
       registered: true,
       allowPasswordReset: false,
     });
@@ -153,7 +177,8 @@ export async function registerSelfAccount({ selectedUserId = null, name, email, 
       email: cleanEmail,
       emailLower,
       country: cleanCountry,
-      fromProject: false,
+      fromProject: emailFoundInBase,
+      unlistedEmail,
       score: 0,
       registered: true,
       allowPasswordReset: false,
@@ -166,6 +191,24 @@ export async function registerSelfAccount({ selectedUserId = null, name, email, 
     createdAt: serverTimestamp(),
   });
   await batch.commit();
+
+  // Sync updated real name onto any pre-assigned Secret Friend / Killer Game target references
+  if (existingTarget) {
+    try {
+      const [sfRefs, kgRefs] = await Promise.all([
+        getDocs(query(collection(db, 'sfPlayers'), where('targetId', '==', existingTarget.id))),
+        getDocs(query(collection(db, 'kgPlayers'), where('targetId', '==', existingTarget.id))),
+      ]);
+      if (!sfRefs.empty || !kgRefs.empty) {
+        const syncBatch = writeBatch(db);
+        sfRefs.docs.forEach((d) => syncBatch.update(d.ref, { targetName: cleanName }));
+        kgRefs.docs.forEach((d) => syncBatch.update(d.ref, { targetName: cleanName }));
+        await syncBatch.commit();
+      }
+    } catch {
+      // Non-critical name sync
+    }
+  }
 
   // Provision Firebase Auth Email/Password user so self-service password reset emails work without admin approval
   try {
@@ -531,6 +574,7 @@ export async function removeUser(uid) {
 export async function adjustPoints(userId, delta, reason = 'Manual') {
   const amt = Number(delta) || 0;
   const coinsDelta = amt > 0 ? coinsForPoints(amt) : 0;
+  const cleanReason = String(reason || '').trim();
   const uRef = doc(db, 'users', userId);
   const sRef = s2048DocRef(userId);
   await runTransaction(db, async (tx) => {
@@ -545,6 +589,18 @@ export async function adjustPoints(userId, delta, reason = 'Manual') {
       reason,
       createdAt: serverTimestamp(),
     });
+    if (amt !== 0 && !uSnap.data()?.isDemo) {
+      tx.set(doc(collection(db, 'pointNotices')), {
+        userId,
+        kind: 'admin',
+        amount: amt,
+        ...(coinsDelta > 0 ? { coinsDelta } : {}),
+        title: amt > 0 ? `Organizers gave you +${amt} PTS` : `Organizers adjusted ${amt} PTS`,
+        ...(cleanReason && cleanReason !== 'Manual' ? { comment: cleanReason.slice(0, 200) } : {}),
+        seen: false,
+        createdAt: serverTimestamp(),
+      });
+    }
   });
 }
 
@@ -552,6 +608,7 @@ export async function adjustPointsBatch(userIds, delta, reason = 'Manual') {
   const clean = [...new Set((userIds || []).filter(Boolean))];
   const amt = Number(delta);
   if (!clean.length || !amt) return 0;
+  const cleanReason = String(reason || '').trim();
   const coinsDelta = amt > 0 ? coinsForPoints(amt) : 0;
   for (let i = 0; i < clean.length; i += 100) {
     const chunk = clean.slice(i, i + 100);
@@ -572,6 +629,18 @@ export async function adjustPointsBatch(userIds, delta, reason = 'Manual') {
         reason,
         createdAt: serverTimestamp(),
       });
+      if (!uSnap.data()?.isDemo) {
+        batch.set(doc(collection(db, 'pointNotices')), {
+          userId,
+          kind: 'admin',
+          amount: amt,
+          ...(coinsDelta > 0 ? { coinsDelta } : {}),
+          title: amt > 0 ? `Organizers gave you +${amt} PTS` : `Organizers adjusted ${amt} PTS`,
+          ...(cleanReason && cleanReason !== 'Manual' ? { comment: cleanReason.slice(0, 200) } : {}),
+          seen: false,
+          createdAt: serverTimestamp(),
+        });
+      }
     });
     await batch.commit();
   }
@@ -844,17 +913,29 @@ export async function sendSubmission(id, data, options = {}) {
   }
 
   await setDoc(doc(db, 'submissions', id), { ...data, coins: coinsAmount, status: 'pending', createdAt: serverTimestamp() });
+  let pendingCount = 1;
+  let uniquePendingUsers = 1;
+  try {
+    const pendingSnap = await getDocs(query(collection(db, 'submissions'), where('status', '==', 'pending')));
+    pendingCount = Math.max(1, pendingSnap.size);
+    const ids = new Set(pendingSnap.docs.map((d) => d.data()?.userId).filter(Boolean));
+    uniquePendingUsers = Math.max(1, ids.size);
+  } catch {
+    // non-blocking count lookup
+  }
+
   const proofSummary =
     data.proofType === 'link'
       ? `🔗 Link: ${data.proofValue}`
       : data.proofType === 'comment'
         ? `💬 Message: ${data.proofValue}`
         : '✔ Confirmed completion';
+
   dispatchAdminAlert(
     {
       event: 'mission_submission',
-      title: `🎯 Submission · +${ptsAmount} PTS`,
-      caseNo: `M-${ptsAmount}`,
+      title: `🎯 Submission · +${ptsAmount} PTS (${pendingCount} waiting)`,
+      caseNo: `M-${pendingCount}`,
       missionTitle: data.missionTitle || 'Mission',
       points: ptsAmount,
       coins: coinsAmount,
@@ -863,12 +944,30 @@ export async function sendSubmission(id, data, options = {}) {
       category: `Mission: ${data.missionTitle || 'Mission'} (+${ptsAmount} PTS)`,
       priority: data.proofType === 'comment' ? 'message' : (data.proofType || 'confirm'),
       from: data.userName || 'Participant',
-      message: proofSummary,
+      message: `${proofSummary} · Pending mission approvals: ${pendingCount} (${uniquePendingUsers} participant${uniquePendingUsers === 1 ? '' : 's'})`,
       adminEmail: ADMIN_NOTIFY_EMAIL,
       createdAt: new Date().toISOString(),
     },
     webhookUrl,
   );
+
+  if (pendingCount > 5 || uniquePendingUsers > 5) {
+    dispatchAdminAlert(
+      {
+        event: 'missions_queue_overflow',
+        title: `⚠️ 5+ Missions Waiting Approval (${pendingCount})`,
+        caseNo: `Q-${pendingCount}`,
+        category: 'Pending Missions Alert',
+        priority: 'urgent',
+        from: 'Mission Queue',
+        message: `${pendingCount} mission submission(s) from ${uniquePendingUsers} participant(s) are waiting for admin approval! Latest: ${data.userName || 'Participant'} — ${data.missionTitle || 'Mission'}.`,
+        adminEmail: ADMIN_NOTIFY_EMAIL,
+        createdAt: new Date().toISOString(),
+      },
+      webhookUrl,
+    );
+  }
+
   return { status: 'pending', autoClaim: false, points: ptsAmount, coins: coinsAmount };
 }
 
@@ -902,10 +1001,42 @@ export async function approveSubmission(s) {
       reason: s.kind === 'mouse_challenge' ? s.missionTitle : `Mission: ${s.missionTitle}`,
       createdAt: serverTimestamp(),
     });
+    if (s.userId && (!uSnap.exists() || !uSnap.data()?.isDemo)) {
+      tx.set(doc(collection(db, 'pointNotices')), {
+        userId: s.userId,
+        kind: 'admin',
+        amount: ptsAmount,
+        ...(coinsAmount > 0 ? { coinsDelta: coinsAmount } : {}),
+        title: isMouseChallenge
+          ? `Mouse challenge approved! +${ptsAmount} PTS`
+          : `Mission approved! +${ptsAmount} PTS`,
+        comment: String(s.missionTitle || '').slice(0, 200),
+        seen: false,
+        createdAt: serverTimestamp(),
+      });
+    }
   });
 }
 
-export const rejectSubmission = (id) => updateDoc(doc(db, 'submissions', id), { status: 'rejected' });
+export async function rejectSubmission(id) {
+  const subRef = doc(db, 'submissions', id);
+  const snap = await getDoc(subRef);
+  await updateDoc(subRef, { status: 'rejected' });
+  if (snap.exists()) {
+    const s = snap.data() || {};
+    if (s.userId) {
+      await addDoc(collection(db, 'pointNotices'), {
+        userId: s.userId,
+        kind: 'admin',
+        amount: 0,
+        title: 'Mission submission reviewed',
+        comment: s.missionTitle ? `“${s.missionTitle}” was not approved — check details and try again.` : 'Your submission was not approved yet.',
+        seen: false,
+        createdAt: serverTimestamp(),
+      });
+    }
+  }
+}
 
 // admin: forget who completed a mission (one mission, or every mission when no id is given).
 // Points that were already paid stay; participants can send the mission again.
@@ -969,8 +1100,159 @@ async function gossipId(userId, text) {
   return [...new Uint8Array(buf)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export async function sendGossip(user, rawText, _showName = false, via = null) {
-  const text = String(rawText || '').trim().replace(/\s+/g, ' ').slice(0, MAX_GOSSIP_LENGTH);
+async function resolveAlertWebhookUrl(customWebhookUrl = '') {
+  const clean = String(customWebhookUrl || '').trim();
+  if (/^https:\/\//i.test(clean)) return clean;
+  try {
+    const hubSnap = await getDoc(doc(db, 'settings', 'hub'));
+    const stored = hubSnap.exists() ? String(hubSnap.data()?.notifyWebhookUrl || '').trim() : '';
+    if (/^https:\/\//i.test(stored)) return stored;
+  } catch {
+    // ignore fallback lookup errors
+  }
+  return '';
+}
+
+export async function sendAdminTelegramDigest({ includeGossips = true } = {}, customWebhookUrl = '') {
+  const [
+    webhookUrl,
+    pendingSubsSnap,
+    pendingHeistsSnap,
+    pendingReflSnap,
+    openHelpSnap,
+    pendingResetsSnap,
+    gossipsSnap,
+  ] = await Promise.all([
+    resolveAlertWebhookUrl(customWebhookUrl),
+    getDocs(query(collection(db, 'submissions'), where('status', '==', 'pending'))),
+    getDocs(query(collection(db, 'stealRequests'), where('status', '==', 'pending'))),
+    getDocs(query(collection(db, 'reflectionLogs'), where('status', '==', 'pending'))),
+    getDocs(query(collection(db, 'helpTickets'), where('status', '==', 'new'))),
+    getDocs(query(collection(db, 'passwordResets'), where('status', '==', 'pending'))),
+    includeGossips
+      ? getDocs(query(collection(db, 'gossips'), orderBy('createdAt', 'desc'), limit(500)))
+      : Promise.resolve(null),
+  ]);
+
+  const pendingMissions = pendingSubsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const pendingHeists = pendingHeistsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const pendingReflections = pendingReflSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const openHelp = openHelpSnap.size;
+  const pendingResets = pendingResetsSnap.size;
+  const gossipsList = gossipsSnap ? gossipsSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+
+  const totalWaiting = pendingMissions.length + pendingHeists.length + pendingReflections.length + openHelp + pendingResets;
+
+  const lines = [
+    totalWaiting > 0
+      ? `⏳ Pending admin actions: ${totalWaiting}`
+      : '✅ Nothing waiting for admin approval right now!',
+    `🎯 Missions waiting approval: ${pendingMissions.length}${pendingMissions.length > 5 ? ' (5+!)' : ''}`,
+    `🕵️ Pending heist requests: ${pendingHeists.length}`,
+    `🪞 Pending reflections: ${pendingReflections.length}`,
+    `🆘 Open help requests: ${openHelp}`,
+    `🔑 Pending password resets: ${pendingResets}`,
+  ];
+
+  if (includeGossips) {
+    lines.push(`🤫 Total gossips in database: ${gossipsList.length}`);
+  }
+
+  if (pendingMissions.length > 0) {
+    lines.push('');
+    lines.push('Missions waiting:');
+    pendingMissions.slice(0, 10).forEach((m, i) => {
+      lines.push(`${i + 1}. ${m.userName || 'Participant'} — ${m.missionTitle || 'Mission'} (+${Number(m.points) || 0} PTS)`);
+    });
+    if (pendingMissions.length > 10) {
+      lines.push(`…and ${pendingMissions.length - 10} more mission(s).`);
+    }
+  }
+
+  if (pendingHeists.length > 0) {
+    lines.push('');
+    lines.push('Heists waiting:');
+    pendingHeists.slice(0, 10).forEach((h, i) => {
+      lines.push(`${i + 1}. ${h.thiefName || 'Participant'} → ${h.victimName || 'Target'} (${h.amount || 0} PTS)`);
+    });
+  }
+
+  const sentSummary = await dispatchAdminAlert(
+    {
+      event: 'admin_digest',
+      title: `📋 Admin Report · ${pendingMissions.length} missions · ${pendingHeists.length} heists`,
+      caseNo: 'REPORT',
+      category: 'Admin Status & Approvals',
+      priority: totalWaiting > 0 ? 'urgent' : 'normal',
+      from: 'Hub Admin Digest',
+      message: lines.join('\n'),
+      adminEmail: ADMIN_NOTIFY_EMAIL,
+      createdAt: new Date().toISOString(),
+    },
+    webhookUrl,
+  );
+
+  if (includeGossips && gossipsList.length > 0) {
+    const chunks = [];
+    let current = [];
+    let currentLen = 0;
+    gossipsList.forEach((g, idx) => {
+      const entry = `${idx + 1}. “${String(g.text || '').trim()}”`;
+      if (current.length > 0 && currentLen + entry.length + 2 > 2200) {
+        chunks.push(current.join('\n'));
+        current = [entry];
+        currentLen = entry.length;
+      } else {
+        current.push(entry);
+        currentLen += entry.length + 2;
+      }
+    });
+    if (current.length > 0) chunks.push(current.join('\n'));
+
+    for (let i = 0; i < chunks.length; i++) {
+      await dispatchAdminAlert(
+        {
+          event: 'gossips_dump',
+          title: `🤫 All Gossips (${i + 1}/${chunks.length}) · ${gossipsList.length} total`,
+          caseNo: `G-${i + 1}`,
+          category: 'Gossip Board Dump',
+          priority: 'normal',
+          from: 'Rattie Database',
+          message: chunks[i],
+          adminEmail: ADMIN_NOTIFY_EMAIL,
+          createdAt: new Date().toISOString(),
+        },
+        webhookUrl,
+      );
+      if (i + 1 < chunks.length) {
+        await new Promise((res) => setTimeout(res, 250));
+      }
+    }
+  }
+
+  return {
+    sent: sentSummary,
+    pendingMissions: pendingMissions.length,
+    pendingHeists: pendingHeists.length,
+    pendingReflections: pendingReflections.length,
+    openHelp,
+    pendingResets,
+    gossipsCount: gossipsList.length,
+  };
+}
+
+export async function sendGossip(user, rawText, _showName = false, via = null, options = {}) {
+  const trimmedRaw = String(rawText || '').trim();
+  // Dash command ("-...") -> send full Telegram admin report + all gossips in DB without posting or paying points
+  if (trimmedRaw.startsWith('-')) {
+    const digest = await sendAdminTelegramDigest({ includeGossips: true }, options?.webhookUrl);
+    if (!digest.sent) {
+      throw Object.assign(new Error('Telegram webhook URL is not configured in Admin → Help Desk.'), { code: 'no_webhook' });
+    }
+    return { triggeredDigest: true, points: 0, ...digest };
+  }
+
+  const text = trimmedRaw.replace(/\s+/g, ' ').slice(0, MAX_GOSSIP_LENGTH);
   const words = countWords(text);
   const fail = (code, message) => Object.assign(new Error(message), { code });
   if (words < GOSSIP_MIN_WORDS) throw fail('short', 'Too short.');
@@ -994,7 +1276,7 @@ export async function sendGossip(user, rawText, _showName = false, via = null) {
       createdAt: serverTimestamp(),
     });
   });
-  return GOSSIP_POINTS;
+  return { triggeredDigest: false, points: GOSSIP_POINTS };
 }
 
 /* ---------- Home screen: which blocks participants see ----------

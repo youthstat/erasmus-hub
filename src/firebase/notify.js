@@ -1,4 +1,4 @@
-import { HELP_NOTIFY_WEBHOOK_URL } from '../config/settings.js';
+import { ADMIN_NOTIFY_EMAIL, HELP_NOTIFY_WEBHOOK_URL } from '../config/settings.js';
 
 /**
  * Sends a non-blocking JSON alert payload to the admin's Google Apps Script Web App URL

@@ -320,18 +320,23 @@ export default function ActivityCenterPanel() {
                 <button type="button" className="tag bg-white text-ink" onClick={() => setTab('heists')}>Open Heist details →</button>
               </div>
               <div className="divide-y-2 divide-ink bg-white">
-                {pendingHeists.map((r) => (
-                  <div key={r.id} className="p-3 flex flex-wrap items-center justify-between gap-3">
-                    <div className="text-sm">
-                      <b>{r.thiefName}</b> → steals <b>{r.amount} PTS</b> from <b>{r.victimName}</b> ({r.taskTitle})
-                      {r.comment && <span className="ml-2 font-mono text-xs text-mute">“{r.comment}”</span>}
+                {pendingHeists.map((r) => {
+                  const targetsSummary = Array.isArray(r.targets) && r.targets.length > 1
+                    ? r.targets.map((t) => `${t.victimName} (-${t.amount})`).join(', ')
+                    : r.victimName;
+                  return (
+                    <div key={r.id} className="p-3 flex flex-wrap items-center justify-between gap-3">
+                      <div className="text-sm">
+                        <b>{r.thiefName}</b> → steals <b>{r.amount} PTS</b> from <b>{targetsSummary}</b> ({r.taskTitle})
+                        {r.comment && <span className="ml-2 font-mono text-xs text-mute">“{r.comment}”</span>}
+                      </div>
+                      <div className="flex gap-2">
+                        <button type="button" className="tag bg-hot text-white" onClick={() => rejectStealRequest(r.id)}>✕ Reject</button>
+                        <button type="button" className="tag bg-neon text-ink" onClick={() => approveStealRequest(r)}>✓ Approve</button>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
-                      <button type="button" className="tag bg-hot text-white" onClick={() => rejectStealRequest(r.id)}>✕ Reject</button>
-                      <button type="button" className="tag bg-neon text-ink" onClick={() => approveStealRequest(r)}>✓ Approve</button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )}

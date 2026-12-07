@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db, firebaseConfigured } from '../firebase/config.js';
@@ -73,7 +73,9 @@ export function AppProvider({ children }) {
   const [pointsLog, setPointsLog] = useState([]);
   const [gossips, setGossips] = useState([]);
   const [heistTasks, setHeistTasks] = useState([]);
+  const [heistConfig, setHeistConfig] = useState({ dailyCap: rattie.HEIST_DAILY_CAP });
   const [stealRequests, setStealRequests] = useState([]);
+  const [myStealRequests, setMyStealRequests] = useState([]);
   const [myNotices, setMyNotices] = useState([]);
   const [mySfPlayer, setMySfPlayer] = useState(null);
   const [sfReceived, setSfReceived] = useState([]);
@@ -116,7 +118,15 @@ export function AppProvider({ children }) {
   });
   const [myMouseChallenge, setMyMouseChallenge] = useState(null);
   const [wheelPrefs, setWheelPrefs] = useState(() => loadWheelPrefs(store.get()));
-  const [error, setError] = useState('');
+  const [error, setErrorState] = useState('');
+
+  const setError = useCallback((nextErr) => {
+    if (typeof nextErr === 'function') {
+      setErrorState(nextErr);
+      return;
+    }
+    setErrorState(nextErr ? String(nextErr) : '');
+  }, []);
 
   useEffect(() => {
     setAnnReadMs(annReadStore.get(accountId));
@@ -163,6 +173,7 @@ export function AppProvider({ children }) {
       api.subscribeHomeConfig((h) => { setHomeHiddenState(h); setHomeReady(true); }, onErr),
       api.subscribeHubSettings(setHubSettings, onErr),
       rattie.subscribeHeistTasks(setHeistTasks, onErr),
+      rattie.subscribeHeistConfig(setHeistConfig, onErr),
       reflection.subscribeReflectionConfig(setReflectionConfig, onErr),
       reflection.subscribeReflectionLogs((rows) => {
         setReflectionLogs(rows);
@@ -255,6 +266,7 @@ export function AppProvider({ children }) {
     }
     if (accountId) {
       offs.push(rattie.subscribeMyNotices(accountId, setMyNotices, onErr));
+      offs.push(rattie.subscribeMyStealRequests(accountId, setMyStealRequests, onErr));
       offs.push(games.subscribePlayer('sf', accountId, setMySfPlayer, onErr));
       offs.push(chat.subscribeReceived(accountId, setSfReceived, onErr));
       offs.push(dailyVotingApi.subscribeMyDailyVotes(accountId, setMyDailyVotes, onErr));
@@ -268,6 +280,7 @@ export function AppProvider({ children }) {
       );
     } else {
       setMyNotices([]);
+      setMyStealRequests([]);
       setMySfPlayer(null);
       setSfReceived([]);
       setMyDailyVotes([]);
@@ -416,9 +429,11 @@ export function AppProvider({ children }) {
     const newestMs = announcements.reduce((max, a) => {
       const ms = a.createdAt?.toMillis?.() || 0;
       return ms > max ? ms : max;
-    }, Date.now());
-    annReadStore.set(accountId, newestMs);
-    setAnnReadMs(newestMs);
+    }, annReadMs || 0);
+    if (newestMs > 0) {
+      annReadStore.set(accountId, newestMs);
+      setAnnReadMs(newestMs);
+    }
     setReadAnnIds(new Set(announcements.map((a) => a.id)));
     setLiveAnnouncementAlert(null);
   };
@@ -473,7 +488,7 @@ export function AppProvider({ children }) {
     store.set(userId); setAccountId(userId);
   };
   const registerSelfAccount = async (payload) => {
-    const newId = await api.registerSelfAccount(payload);
+    const newId = await api.registerSelfAccount(payload, { webhookUrl: hubSettings?.notifyWebhookUrl });
     store.set(newId); setAccountId(newId);
     return newId;
   };
@@ -508,14 +523,16 @@ export function AppProvider({ children }) {
   // --- actions ---
   const run = async (fn) => { try { await fn(); } catch (e) { setError(e.message); } };
   const actions = {
-    sendGossip: (text, showName, via) => api.sendGossip({ id: accountId, name: profile?.name || '' }, text, showName, via),   // throws: the mascot shows the message itself
+    sendGossip: (text, showName, via) => api.sendGossip({ id: accountId, name: profile?.name || '' }, text, showName, via, { webhookUrl: hubSettings?.notifyWebhookUrl }),
+    sendTelegramDigest: (opts = { includeGossips: true }) => api.sendAdminTelegramDigest(opts, hubSettings?.notifyWebhookUrl),
     giftPoints: (recipientId, amount, comment) => rattie.giftPoints(accountId, recipientId, amount, comment),
-    submitStealRequest: (payload) => rattie.submitStealRequest({ ...payload, thiefId: accountId, thiefName: profile?.name || '' }),
+    submitStealRequest: (payload) => rattie.submitStealRequest({ ...payload, thiefId: accountId, thiefName: profile?.name || '' }, { webhookUrl: hubSettings?.notifyWebhookUrl }),
     approveStealRequest: (req) => run(() => rattie.approveStealRequest(req)),
     rejectStealRequest: (id) => run(() => rattie.rejectStealRequest(id)),
     saveHeistTask: (data, id) => run(() => rattie.saveHeistTask(data, id)),
     deleteHeistTask: (id) => run(() => rattie.removeHeistTask(id)),
     seedHeistTasks: () => run(() => rattie.seedHeistTasks()),
+    saveHeistConfig: (patch) => run(() => rattie.setHeistConfig(patch)),
     dismissNotice: (id) => run(() => rattie.dismissNotice(id)),
     submitMission: async (m, proof) => {
       try {
@@ -592,6 +609,7 @@ export function AppProvider({ children }) {
     resumeDailyVoting: () => dailyVotingApi.resumeDailyVoting(),
     endDailyVotingEarly: () => dailyVotingApi.endDailyVotingEarly(),
     setDailyVotingVisibility: (visible) => dailyVotingApi.setDailyVotingVisibility(visible),
+    sendDailyVotingReminder: (opts) => dailyVotingApi.sendDailyVotingReminder(opts),
     submitDailyBallot: (payload) => dailyVotingApi.submitDailyBallot(payload),
     clearMyVoteForCategory: (payload) => dailyVotingApi.clearMyVoteForCategory(payload),
     submitCategorySuggestion: (payload) => dailyVotingApi.submitCategorySuggestion(payload),
@@ -663,7 +681,7 @@ export function AppProvider({ children }) {
       reflectionAlert, dismissReflectionAlert: () => setReflectionAlert(null),
       reflectionConfig, reflectionLogs,
       missions: visibleMissions, allMissions: missions,
-      heistTasks: activeHeistTasks, allHeistTasks: heistTasks, stealRequests, myNotices,
+      heistTasks: activeHeistTasks, allHeistTasks: heistTasks, heistConfig, stealRequests, myStealRequests, myNotices,
       error, setError, firebaseConfigured, statusFor, openAuth, openMission, openThanks, openAccount, openEditor, openUserEditor,
       openMissions, openNotifications, openBroadcast, openWheelSettings,
       wheelPrefs, updateWheelPrefs, resetWheelPrefs,

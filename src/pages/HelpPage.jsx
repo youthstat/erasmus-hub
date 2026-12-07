@@ -71,19 +71,9 @@ export default function HelpPage() {
               <form onSubmit={submit} className="p-3.5 sm:p-6 bg-paper flex flex-col gap-4 sm:gap-5">
                 <div className="flex flex-col gap-2">
                   <span className="font-mono text-xs font-bold uppercase">Category *</span>
-                  <div className="grid grid-cols-6 gap-1.5 sm:gap-2.5">
-                    {HELP_CATEGORIES.map((c, idx) => {
+                  <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+                    {HELP_CATEGORIES.map((c) => {
                       const active = catId === c.id;
-                      const len = HELP_CATEGORIES.length;
-                      const rem = len % 3;
-                      const spanCls =
-                        rem === 2 && idx === len - 2
-                          ? 'col-span-2 col-start-2'
-                          : rem === 2 && idx === len - 1
-                            ? 'col-span-2 col-start-4'
-                            : rem === 1 && idx === len - 1
-                              ? 'col-span-2 col-start-3'
-                              : 'col-span-2';
                       return (
                         <button
                           type="button"
@@ -91,16 +81,19 @@ export default function HelpPage() {
                           title={c.title}
                           aria-label={c.title}
                           onClick={() => { setCatId(c.id); setMsg(''); }}
-                          className={`${spanCls} border-2 sm:border-[2.5px] border-ink rounded-xl px-1.5 py-2 sm:px-2.5 sm:py-2.5 flex flex-col items-center justify-start text-center gap-1 min-w-0 transition-all cursor-pointer ${
+                          className={`border-2 border-ink rounded-xl px-1 py-1.5 flex flex-col items-center justify-start text-center gap-1 min-w-0 transition-all cursor-pointer ${
                             active ? 'bg-sun shadow-b4 -translate-y-0.5 ring-2 ring-ink ring-offset-1' : 'bg-white hover:bg-paper'
                           }`}
                         >
                           {c.sticker ? (
-                            <img src={c.sticker} alt="" className="w-7 h-7 sm:w-9 sm:h-9 object-contain shrink-0" draggable={false} />
+                            <img src={c.sticker} alt="" className="w-10 h-10 sm:w-11 sm:h-11 lg:w-12 lg:h-12 object-contain shrink-0" draggable={false} />
                           ) : (
-                            <span className="text-base leading-none">{c.icon}</span>
+                            <span className="text-xl leading-none">{c.icon}</span>
                           )}
-                          <span className="font-sans text-[9.5px] sm:text-[11px] font-bold leading-[1.15] tracking-tight text-ink whitespace-normal w-full">
+                          <span
+                            lang="en"
+                            className="font-sans text-[10px] font-bold leading-[1.12] tracking-tight text-ink whitespace-normal break-words hyphens-auto w-full"
+                          >
                             {c.title}
                           </span>
                         </button>

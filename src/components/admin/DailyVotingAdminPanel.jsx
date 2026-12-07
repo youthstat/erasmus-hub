@@ -36,6 +36,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
     reopenDailyVoting,
     endDailyVotingEarly,
     setDailyVotingVisibility,
+    sendDailyVotingReminder,
     updateSuggestionStatus,
     publishManualDailyResults,
   } = useApp();
@@ -229,6 +230,23 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
       setTimeout(() => setFlash(''), 3500);
     } catch (e2) {
       setErr(e2?.message || 'Could not update visibility.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSendReminder = async () => {
+    setBusy(true);
+    setErr('');
+    try {
+      await sendDailyVotingReminder({
+        isOpen: isOpen && isVisible,
+        title: form.title || dailyVotingConfig?.title || 'Daily Voting',
+      });
+      setFlash('🔔 Reminder notification sent to all participants!');
+      setTimeout(() => setFlash(''), 4500);
+    } catch (e2) {
+      setErr(e2?.message || 'Could not send voting reminder.');
     } finally {
       setBusy(false);
     }
@@ -450,6 +468,15 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
             <Link to="/daily-voting" className="btn bg-white text-ink !px-2.5 !py-1.5 text-[11px]">
               Participant View →
             </Link>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleSendReminder}
+              className="btn bg-[#FFE200] text-ink !px-2.5 !py-1.5 text-[11px]"
+              title="Send an urgent notification reminding everyone that it’s time to vote"
+            >
+              🔔 Remind to Vote
+            </button>
             {dailyVotingConfig && (
               <button
                 type="button"
@@ -522,6 +549,12 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
             )}
           </div>
         </div>
+        {err && <p className="font-mono text-xs font-bold text-hot">{err}</p>}
+        {flash && (
+          <div className="border-2 border-ink rounded-xl bg-neon px-3.5 py-2 font-mono text-xs font-bold text-ink">
+            {flash}
+          </div>
+        )}
       </section>
 
       {/* Configuration Form */}

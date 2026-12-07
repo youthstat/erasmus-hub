@@ -67,8 +67,10 @@ export default function NotificationsModal() {
     }
   };
 
-  const secretCount = unreadSfMessages.length + myNotices.length;
-  const orgCount = announcements.length;
+  const personalNotices = (myNotices || []).filter((n) => n.kind !== 'admin');
+  const adminNotices = (myNotices || []).filter((n) => n.kind === 'admin');
+  const secretCount = unreadSfMessages.length + personalNotices.length;
+  const orgCount = announcements.length + adminNotices.length;
   const totalCount = secretCount + orgCount;
 
   const showSecret = tab === 'all' || tab === 'secret';
@@ -280,7 +282,7 @@ export default function NotificationsModal() {
             </button>
           ))}
 
-          {myNotices.map((n) => (
+          {personalNotices.map((n) => (
             <div
               key={n.id}
               className={`border-2 border-ink rounded-xl p-2.5 shadow-b2 flex items-center justify-between gap-2 ${
@@ -336,6 +338,45 @@ export default function NotificationsModal() {
             </h3>
           </div>
 
+          {adminNotices.length > 0 && (
+            <div className="flex flex-col gap-2">
+              {adminNotices.map((n) => {
+                const amt = Number(n.amount) || 0;
+                return (
+                  <div
+                    key={n.id}
+                    className={`border-2 border-ink rounded-xl p-2.5 shadow-b2 flex items-center justify-between gap-2 ${
+                      amt > 0 ? 'bg-neon/35 text-ink' : amt < 0 ? 'bg-[#FFE4EC] text-ink' : 'bg-[#FFF4B8] text-ink'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1 text-xs">
+                      <img
+                        src={amt > 0 ? V2_STICKERS.mouseStarcard : V2_STICKERS.uiBell}
+                        alt=""
+                        className="w-6 h-6 object-contain shrink-0"
+                        draggable={false}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-extrabold uppercase flex flex-wrap items-center gap-1.5">
+                          <span>{n.title || (amt >= 0 ? `Organizers gave you +${amt} PTS` : `Points update ${amt} PTS`)}</span>
+                          <span className="tag bg-white text-ink !text-[8px] !px-1 !py-0">NEW</span>
+                        </div>
+                        {n.comment && <p className="text-[11px] mt-0.5 break-words font-medium">{n.comment}</p>}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => dismissNotice(n.id)}
+                      className="tag bg-white text-ink !text-[9px] cursor-pointer shrink-0"
+                    >
+                      OK
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
           {announcements.length > 0 ? (
             <div className="flex flex-col gap-2">
               {announcements.map((a) => {
@@ -384,12 +425,12 @@ export default function NotificationsModal() {
                 );
               })}
             </div>
-          ) : (
+          ) : adminNotices.length === 0 ? (
             <div className="border-2 border-ink/40 rounded-xl bg-paper p-3 text-center flex flex-col items-center gap-1">
               <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-8 h-8 object-contain opacity-85" draggable={false} />
               <p className="font-bold text-xs">No organizer messages yet</p>
             </div>
-          )}
+          ) : null}
         </div>
       )}
 

@@ -640,6 +640,18 @@ export async function markSlotAttendance({
           reason: `✓ Attendance: ${dayLabel ? `${dayLabel} · ` : ''}${slotTitle}`,
           createdAt: serverTimestamp(),
         });
+        if (!uSnap.data()?.isDemo && cleanPts > 0) {
+          tx.set(doc(collection(db, 'pointNotices')), {
+            userId,
+            kind: 'admin',
+            amount: cleanPts,
+            ...(cleanCoins > 0 ? { coinsDelta: cleanCoins } : {}),
+            title: `Attendance reward +${cleanPts} PTS`,
+            comment: `${dayLabel ? `${dayLabel} · ` : ''}${slotTitle}`,
+            seen: false,
+            createdAt: serverTimestamp(),
+          });
+        }
         rewardedNow = true;
       }
       slotMap[userId] = {
@@ -704,6 +716,18 @@ export async function markSlotAttendanceBatch({
             reason: `✓ Attendance: ${dayLabel ? `${dayLabel} · ` : ''}${slotTitle}`,
             createdAt: serverTimestamp(),
           });
+          if (!uSnap.data()?.isDemo && cleanPts > 0) {
+            tx.set(doc(collection(db, 'pointNotices')), {
+              userId: uid,
+              kind: 'admin',
+              amount: cleanPts,
+              ...(cleanCoins > 0 ? { coinsDelta: cleanCoins } : {}),
+              title: `Attendance reward +${cleanPts} PTS`,
+              comment: `${dayLabel ? `${dayLabel} · ` : ''}${slotTitle}`,
+              seen: false,
+              createdAt: serverTimestamp(),
+            });
+          }
           rewardedNow = true;
           newlyRewarded += 1;
         }

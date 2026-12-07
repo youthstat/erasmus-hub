@@ -3,6 +3,8 @@ import { useApp } from '../../context/AppContext.jsx';
 import { formatScore } from '../../utils/format.js';
 import { MOUSE_CHALLENGE_PTS } from '../../firebase/mouseChallenges.js';
 
+import { HEIST_DAILY_CAP } from '../../firebase/rattie.js';
+
 export default function HeistAdminPanel() {
   const {
     users,
@@ -23,6 +25,8 @@ export default function HeistAdminPanel() {
   const [details, setDetails] = useState('');
   const [zoomPhoto, setZoomPhoto] = useState(null);
   const [confirmHeistId, setConfirmHeistId] = useState(null);
+
+  const dailyCap = HEIST_DAILY_CAP;
 
   // Mouse Challenge box editor state
   const [mcEditId, setMcEditId] = useState(null);
@@ -47,7 +51,11 @@ export default function HeistAdminPanel() {
   const addTask = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
-    await saveHeistTask({ title: title.trim(), details: details.trim(), active: true });
+    await saveHeistTask({
+      title: title.trim(),
+      details: details.trim(),
+      active: true,
+    });
     setTitle('');
     setDetails('');
   };
@@ -116,6 +124,16 @@ export default function HeistAdminPanel() {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* 0. Heist Stealing Rules */}
+      <section className="box overflow-hidden bg-white">
+        <div className="border-b-[3px] border-ink px-4 py-3 bg-ink text-white font-mono font-bold uppercase text-xs sm:text-sm">
+          🕵️ Rattie Heist Cap · Max {dailyCap} PTS/day per participant
+        </div>
+        <div className="p-3.5 sm:p-4 bg-paper text-xs sm:text-sm">
+          Participants complete any heist task below, attach photo proof, and can steal up to <b>{dailyCap} PTS per day total</b> — from one rival or split a little across several participants.
+        </div>
+      </section>
+
       {/* 1. Pending steal approvals */}
       <section className="box overflow-hidden">
         <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap justify-between gap-2">
@@ -123,7 +141,9 @@ export default function HeistAdminPanel() {
         </div>
         <div className="divide-y-2 divide-ink">
           {pending.map((r) => {
-            const victimScore = scoreOf(r.victimId);
+            const targets = Array.isArray(r.targets) && r.targets.length > 0
+              ? r.targets
+              : [{ victimId: r.victimId, victimName: r.victimName, amount: r.amount }];
             return (
               <div key={r.id} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-col sm:flex-row gap-3 min-w-0 flex-1">
@@ -138,17 +158,34 @@ export default function HeistAdminPanel() {
                       <b>{r.thiefName}</b>
                       <span className="font-mono text-xs text-mute">wants to steal</span>
                       <span className="tag bg-hot text-white">{r.amount} PTS</span>
-                      <span className="font-mono text-xs text-mute">from</span>
-                      <b>{r.victimName}</b>
-                      <span className="font-mono text-xs text-mute">(has {formatScore(victimScore)} PTS)</span>
+                      {targets.length === 1 ? (
+                        <>
+                          <span className="font-mono text-xs text-mute">from</span>
+                          <b>{targets[0].victimName}</b>
+                          <span className="font-mono text-xs text-mute">(has {formatScore(scoreOf(targets[0].victimId))} PTS)</span>
+                        </>
+                      ) : (
+                        <span className="font-mono text-xs text-mute">split across {targets.length} participants:</span>
+                      )}
                     </div>
-                    <div className="font-mono text-xs font-bold text-cobalt uppercase">Task: {r.taskTitle}</div>
+                    {targets.length > 1 && (
+                      <div className="flex flex-wrap gap-1.5 my-0.5">
+                        {targets.map((t, idx) => (
+                          <span key={`${t.victimId}-${idx}`} className="tag bg-paper text-ink !text-[10px]">
+                            {t.victimName}: -{t.amount} PTS (has {formatScore(scoreOf(t.victimId))})
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <div className="font-mono text-xs font-bold text-cobalt uppercase">
+                      Task: {r.taskTitle}
+                    </div>
                     <p className="text-sm bg-paper border-2 border-ink/20 rounded-lg px-3 py-2 whitespace-pre-line break-words">
                       {r.description}
                     </p>
                     {r.comment && (
                       <p className="text-xs font-bold bg-sun/35 border-2 border-ink/30 rounded-lg px-3 py-1.5 whitespace-pre-line break-words">
-                        💬 Note to target: “{r.comment}”
+                        💬 Note to target(s): “{r.comment}”
                       </p>
                     )}
                   </div>
@@ -161,17 +198,25 @@ export default function HeistAdminPanel() {
             );
           })}
           {pending.length === 0 && <p className="p-4 font-mono text-sm">No heist requests waiting for approval.</p>}
-          {done.map((r) => (
-            <div key={r.id} className="p-3 text-sm flex flex-wrap justify-between gap-3 text-mute">
-              <span className="min-w-0">
-                <b>{r.thiefName}</b> {r.status === 'approved' ? 'stole' : 'tried to steal'} <b>{r.grantedAmount ?? r.amount} PTS</b> from <b>{r.victimName}</b> · {r.taskTitle}
-                {r.comment && <span className="ml-2 italic">· “{r.comment}”</span>}
-              </span>
-              <span className={`font-mono font-bold shrink-0 ${r.status === 'approved' ? 'text-[#007a33]' : 'text-hot'}`}>
-                {r.status === 'approved' ? '✓ APPROVED' : '✕ REJECTED'}
-              </span>
-            </div>
-          ))}
+          {done.map((r) => {
+            const doneTargets = Array.isArray(r.grantedTargets) && r.grantedTargets.length > 0
+              ? r.grantedTargets
+              : (Array.isArray(r.targets) && r.targets.length > 0 ? r.targets : null);
+            const targetSummary = doneTargets
+              ? doneTargets.map((t) => `${t.victimName} (-${t.amount})`).join(', ')
+              : r.victimName;
+            return (
+              <div key={r.id} className="p-3 text-sm flex flex-wrap justify-between gap-3 text-mute">
+                <span className="min-w-0">
+                  <b>{r.thiefName}</b> {r.status === 'approved' ? 'stole' : 'tried to steal'} <b>{r.grantedAmount ?? r.amount} PTS</b> from <b>{targetSummary}</b> · {r.taskTitle}
+                  {r.comment && <span className="ml-2 italic">· “{r.comment}”</span>}
+                </span>
+                <span className={`font-mono font-bold shrink-0 ${r.status === 'approved' ? 'text-[#007a33]' : 'text-hot'}`}>
+                  {r.status === 'approved' ? '✓ APPROVED' : '✕ REJECTED'}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </section>
 
@@ -204,10 +249,13 @@ export default function HeistAdminPanel() {
             {allHeistTasks.map((t) => (
               <div key={t.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className={`min-w-0 flex-1 ${t.active === false ? 'opacity-50' : ''}`}>
-                  <div className="font-bold uppercase">{t.title} {t.active === false && <span className="tag bg-paper ml-1">HIDDEN</span>}</div>
-                  {t.details && <div className="text-sm text-mute">{t.details}</div>}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-bold uppercase">{t.title}</span>
+                    {t.active === false && <span className="tag bg-paper">HIDDEN</span>}
+                  </div>
+                  {t.details && <div className="text-sm text-mute mt-0.5">{t.details}</div>}
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex flex-wrap gap-1.5 shrink-0">
                   <button className="tag bg-white" onClick={() => saveHeistTask({ active: t.active === false }, t.id)}>
                     {t.active === false ? 'SHOW' : 'HIDE'}
                   </button>

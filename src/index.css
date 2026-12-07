@@ -32,12 +32,32 @@
   .btn { @apply border-[3px] border-ink rounded-xl font-mono font-extrabold uppercase px-3.5 py-1.5 text-xs sm:text-sm shadow-b4 transition-all duration-75 cursor-pointer touch-manipulation select-none
     active:translate-x-[3px] active:translate-y-[3px] active:shadow-[1px_1px_0_#111] hover:brightness-105 hover:shadow-b6 inline-flex items-center justify-center gap-2; }
   .tag { @apply border-2 border-ink rounded-md font-mono font-extrabold uppercase text-[11px] px-2 py-0.5 shadow-[1.5px_1.5px_0_#111] inline-block; }
+  button.tag, a.tag, [role="button"].tag {
+    @apply cursor-pointer select-none touch-manipulation transition-all duration-100 hover:-translate-y-[1px] hover:brightness-110 hover:ring-2 hover:ring-ink/60 hover:shadow-[2.5px_2.5px_0_#111] active:translate-x-[1.5px] active:translate-y-[1.5px] active:shadow-none active:ring-[3px] active:ring-sun active:brightness-125 disabled:opacity-45 disabled:pointer-events-none;
+  }
   .input { @apply w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-xs sm:text-sm bg-white shadow-b4 focus:outline-none focus:bg-sun/20; }
   .admin-window .input { @apply !text-[11px] sm:!text-xs !px-2.5 !py-1.5; }
+  .admin-window button:not(:disabled):active,
+  .admin-window a.btn:active,
+  .admin-window a.tag:active {
+    box-shadow: 0 0 0 3px #FFE600, 0 0 12px rgba(255, 230, 0, 0.85) !important;
+    filter: brightness(1.18);
+  }
+  @media (max-width: 639px) {
+    .admin-window .box { border-width: 2.5px; border-radius: 0.75rem; box-shadow: 3px 3px 0 #111; }
+    .admin-window .btn { padding: 0.35rem 0.65rem; font-size: 11px; border-width: 2px; border-radius: 0.6rem; box-shadow: 2px 2px 0 #111; gap: 0.35rem; }
+    .admin-window .tag { font-size: 9.5px; padding: 0.15rem 0.4rem; border-width: 1.5px; box-shadow: 1px 1px 0 #111; line-height: 1.25; }
+    .admin-window table th,
+    .admin-window table td { padding: 0.45rem 0.5rem; font-size: 11px; }
+    .admin-window select { font-size: 11px; padding: 0.25rem 0.4rem; }
+  }
   @supports (-webkit-touch-callout: none) {
     @media (max-width: 767px) {
       input.input, textarea.input, select.input {
         font-size: 16px !important;
+      }
+      .admin-window input.input, .admin-window select.input {
+        font-size: 14px !important;
       }
     }
   }
