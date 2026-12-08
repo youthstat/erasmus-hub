@@ -11,31 +11,45 @@ export default function PointNoticePopup() {
 
   return (
     <div role="alertdialog" aria-modal="true" className="fixed inset-0 z-[70] bg-ink/75 flex items-center justify-center p-4">
-      <div className={`mascot-pop max-w-md w-full border-4 border-ink rounded-2xl shadow-b8 p-6 text-center flex flex-col items-center gap-3 ${gift ? 'bg-neon text-ink' : 'bg-hot text-white'}`}>
-        <img src={sp.src} alt="" draggable={false} className="w-24 h-24 object-contain drop-shadow" />
-        <div className="tag bg-white text-ink">{gift ? 'Secret gift' : 'Heist alert'}</div>
-        <h2 className="text-3xl font-extrabold uppercase leading-tight">
-          {gift ? '🎁 You received a gift!' : '🕵️ You were robbed!'}
+      <div
+        className={`mascot-pop max-w-[300px] sm:max-w-[330px] w-full border-[3px] border-ink rounded-2xl shadow-b6 p-3.5 sm:p-4 text-center flex flex-col items-center gap-2 ${
+          gift ? 'bg-neon text-ink' : 'bg-hot text-white'
+        }`}
+      >
+        <img src={sp.src} alt="" draggable={false} className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow" />
+        <div className="tag bg-white text-ink !text-[9px] !px-2 !py-0.5">
+          {gift ? 'Secret gift' : 'Heist alert'}
+        </div>
+        <h2 className="text-base sm:text-lg font-extrabold uppercase leading-tight">
+          {gift ? 'You received a gift!' : 'You were robbed!'}
         </h2>
-        <div className={`text-4xl font-extrabold font-mono px-4 py-1.5 border-[3px] border-ink rounded-xl shadow-b4 ${gift ? 'bg-sun text-ink' : 'bg-ink text-white'}`}>
+        <div
+          className={`text-xl sm:text-2xl font-extrabold font-mono px-3 py-0.5 border-2 border-ink rounded-lg shadow-b2 ${
+            gift ? 'bg-sun text-ink' : 'bg-ink text-white'
+          }`}
+        >
           {gift ? `+${notice.amount} PTS` : `−${notice.amount} PTS`}
         </div>
-        <p className="text-sm font-bold leading-snug">
+        <p className="text-[11px] sm:text-xs font-semibold leading-snug">
           {gift
-            ? 'Someone secretly sent you points from their own stash via Rattie Patty! Who was it? My lips are sealed like a cheese vault! 🧀'
-            : 'Someone hired Rattie Patty to snatch points from your balance! Who did it? Rattie Patty never snitches! 🐭💨'}
+            ? 'Someone secretly sent you points from their own balance. Who was it? That stays a secret!'
+            : 'Someone stole points from your balance via Rattie Patty. Who did it stays anonymous!'}
         </p>
         {notice.comment && (
-          <div className="w-full border-[3px] border-ink rounded-xl bg-white text-ink p-3 shadow-b4 text-left">
-            <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">💬 Secret note attached</div>
-            <p className="text-sm font-bold whitespace-pre-line break-words">“{notice.comment}”</p>
+          <div className="w-full border-2 border-ink rounded-lg bg-white text-ink p-2 shadow-b2 text-left">
+            <div className="font-mono text-[9px] font-extrabold uppercase text-mute mb-0.5">Secret note</div>
+            <p className="text-[11px] font-bold whitespace-pre-line break-words">“{notice.comment}”</p>
           </div>
         )}
-        <button className="btn bg-white text-ink mt-2" onClick={() => dismissNotice(notice.id)}>
-          {gift ? 'Awesome, thanks!' : 'Got it!'} ✕
+        <button
+          type="button"
+          className="btn bg-white text-ink !px-3 !py-1 text-[11px] mt-0.5"
+          onClick={() => dismissNotice(notice.id)}
+        >
+          {gift ? 'Thanks!' : 'Got it'} ✕
         </button>
         {popupNotices.length > 1 && (
-          <span className="font-mono text-xs opacity-80">1 of {popupNotices.length} alerts</span>
+          <span className="font-mono text-[10px] opacity-80">1 of {popupNotices.length} alerts</span>
         )}
       </div>
     </div>

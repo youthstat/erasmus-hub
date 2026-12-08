@@ -127,7 +127,7 @@ export default function HeistAdminPanel() {
       {/* 0. Heist Stealing Rules */}
       <section className="box overflow-hidden bg-white">
         <div className="border-b-[3px] border-ink px-4 py-3 bg-ink text-white font-mono font-bold uppercase text-xs sm:text-sm">
-          🕵️ Rattie Heist Cap · Max {dailyCap} PTS/day per participant
+          Rattie Heist Cap · Max {dailyCap} PTS/day per participant
         </div>
         <div className="p-3.5 sm:p-4 bg-paper text-xs sm:text-sm">
           Participants complete any heist task below, attach photo proof, and can steal up to <b>{dailyCap} PTS per day total</b> — from one rival or split a little across several participants.
@@ -137,7 +137,7 @@ export default function HeistAdminPanel() {
       {/* 1. Pending steal approvals */}
       <section className="box overflow-hidden">
         <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap justify-between gap-2">
-          <span>🕵️ Rattie Patty heist requests · {pending.length} waiting</span>
+          <span>Rattie Patty heist requests · {pending.length} waiting</span>
         </div>
         <div className="divide-y-2 divide-ink">
           {pending.map((r) => {

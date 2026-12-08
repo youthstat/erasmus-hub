@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import MissionsSection from '../components/missions/MissionsSection.jsx';
+import ModalShell from '../components/modals/ModalShell.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { countryOf } from '../hooks/useGame.js';
 import PointsDelta from '../components/ui/PointsDelta.jsx';
@@ -18,26 +19,24 @@ import {
   SF_PROFILE_BONUS,
 } from '../config/settings.js';
 import { formatScore } from '../utils/format.js';
-import { ERASMUS_SPRITES, ERASMUS_STICKERS } from '../assets/erasmus/index.js';
+import { ERASMUS_SPRITES } from '../assets/erasmus/index.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
-import { CROCODILE_TEAM_BONUS_PTS } from '../firebase/crocodile.js';
-import kawaiiDragon from '../assets/costumes/kawaii_dragon.webp';
+import { GAME_CARDS } from './GamesPage.jsx';
 
 const NAV = [
   { id: 'schedule', sticker: V2_STICKERS.mouseCalendar, frames: ['watch1', 'watch2', 'watch3', 'watch4'], anim: 'mascot-breathe', speed: 700, to: '/schedule', title: 'Schedule', titleDesktop: 'Schedule & timeline', text: 'Daily mission timeline, pop-up session alerts, and assigned checkpoints. Check when workshops, breaks, and evening events begin each day so you never miss a beat.', cta: 'Open', ctaDesktop: 'View full schedule', cls: 'bg-sun', btn: 'bg-ink text-sun' },
-  { id: 'secret-friend', sticker: V2_STICKERS.mouseGift, frames: ['gift1', 'gift3', 'gift2', 'gift4'], anim: 'mascot-breathe', speed: 700, to: '/secret-friend', title: 'Secret friend', titleDesktop: 'Secret friend', text: `Receive your secret match, deliver gifts, and uncover who has your wishlist. Fill in your profile for +${SF_PROFILE_BONUS} PTS and swap anonymous hints before the big gala reveal.`, cta: 'Open', ctaDesktop: 'Go to secret friend', cls: 'bg-neon', btn: 'bg-ink text-neon' },
-  { id: 'killer-game', sticker: MOUSE_STICKERS.mouseSkull, frames: ['mafia1', 'mafia2', 'mafia3', 'mafia4'], anim: 'mascot-breathe', speed: 750, to: '/killer-game', title: 'Killer', titleDesktop: 'Killer game', text: 'Your secret target and mystery item are assigned. Tag rivals quietly before you get caught and stay alive until the end for +200 PTS.', cta: 'Open', ctaDesktop: 'Go to killer game', cls: 'bg-hot text-white', btn: 'bg-white text-hot' },
+  { id: 'secret-friend', sticker: V2_STICKERS.mouseGift, frames: ['gift1', 'gift3', 'gift2', 'gift4'], anim: 'mascot-breathe', speed: 700, to: '/secret-friend', title: 'Secret friend', titleDesktop: 'Secret friend', text: `Receive your secret match, deliver gifts, and uncover who has your wishlist. Fill in your profile for +${SF_PROFILE_BONUS} PTS & Outfit Coins for mouse costumes.`, cta: 'Open', ctaDesktop: 'Go to secret friend', cls: 'bg-neon', btn: 'bg-ink text-neon' },
+  { id: 'killer-game', sticker: MOUSE_STICKERS.mouseSkull, frames: ['mafia1', 'mafia2', 'mafia3', 'mafia4'], anim: 'mascot-breathe', speed: 750, to: '/killer-game', title: 'Killer', titleDesktop: 'Killer game', text: 'Your secret target and mystery item are assigned. Tag rivals quietly before you get caught and stay alive until the end for +200 PTS & Outfit Coins.', cta: 'Open', ctaDesktop: 'Go to killer game', cls: 'bg-hot text-white', btn: 'bg-white text-hot' },
   { id: 'oscar', sticker: V2_STICKERS.mouseClapper, frames: ['oscar1', 'oscar2', 'oscar3', 'oscar4'], anim: 'mascot-breathe', speed: 700, to: '/oscar', title: 'Oscar Night', titleDesktop: 'Oscar Night', text: 'Create your film crew, send your nominees to the voting, and cast your Oscar ballot. Draw your secret filming constraints and compete for Best Movie.', cta: 'Open', ctaDesktop: 'Go to Oscar Night', cls: 'bg-ink text-white', btn: 'bg-sun text-ink' },
-  { id: 'punishment', sticker: V2_STICKERS.mouseBox, frames: ['guilty1', 'guilty2', 'guilty3'], anim: 'mascot-breathe', speed: 750, to: '/punishment', title: 'Punishment box', titleDesktop: 'Punishment box', text: 'Write a fun, kind dare (+3 PTS, up to 5 a day) or pull one out of the box (−4 PTS). Open it whenever the group wants a spontaneous challenge.', cta: 'Open', ctaDesktop: 'Open the box', cls: 'bg-[#FF94B8]', btn: 'bg-ink text-white' },
-  { id: 'mouse-run', sticker: V2_STICKERS.mouseGamepad, frames: ['play2048_1', 'play2048_2', 'play2048_3', 'play2048_4'], anim: 'mascot-breathe', speed: 700, to: '/mouse-run', title: 'Rattie 2048', titleDesktop: 'Rattie 2048', text: 'Slide & merge tiles to reach 2048 whenever you have a spare minute. Your best score saves Outfit Coins automatically, and Top 3 win Hub PTS.', cta: 'Play', ctaDesktop: 'Play 2048', cls: 'bg-[#B89CFF]', btn: 'bg-ink text-white' },
-  { id: 'gossips', sticker: V2_STICKERS.mouseMegaphone, customFrames: [V2_STICKERS.mouseMegaphone], anim: 'mascot-breathe', speed: 700, to: '/gossips', title: 'Gossips', titleDesktop: 'Gossip board', text: `Share funny moments anonymously (+${GOSSIP_POINTS} PTS for every ${GOSSIP_MIN_WORDS}+ word note). Names stay hidden, and reading unlocks with the organizers’ password.`, cta: 'Open', ctaDesktop: 'Open gossip board', cls: 'bg-[#FF6E2D] text-ink', btn: 'bg-ink text-[#FF6E2D]' },
-  { id: 'reflection', sticker: V2_STICKERS.mouseHeart, frames: ['reflect1', 'reflect2', 'reflect3', 'reflect4'], anim: 'mascot-breathe', speed: 800, to: '/reflection', title: 'Reflection', titleDesktop: 'Daily reflection', text: `Gather with your evening team, answer today's questions & earn +${REFLECTION_POINTS_PER_DAY} PTS together. Also includes your private Diary.`, cta: 'Open', ctaDesktop: 'Go to reflection', cls: 'bg-cobalt text-white', btn: 'bg-white text-cobalt' },
-  { id: 'crocodile', sticker: kawaiiDragon, customFrames: [kawaiiDragon], anim: 'mascot-breathe', speed: 750, to: '/crocodile', title: 'Crocodile', titleDesktop: 'Crocodile', text: `Team charades across 5 themed categories—act words out without speaking while your squad guesses. Earn a one-time +${CROCODILE_TEAM_BONUS_PTS} PTS per player.`, cta: 'Play', ctaDesktop: 'Play Crocodile', cls: 'bg-[#00E676] text-ink', btn: 'bg-ink text-[#00E676]' },
-  { id: 'erasmus-plus', sticker: HUB_STICKERS.erasmusBadge, customFrames: [ERASMUS_SPRITES.trioWalk, ERASMUS_SPRITES.trioCurious, ERASMUS_SPRITES.trioCheer], anim: 'mascot-breathe', speed: 750, to: '/erasmus-plus', title: 'Erasmus+', titleDesktop: 'Erasmus+', text: 'Quick essentials, Youthpass competences, and official Erasmus+ links in one place. Play 9 interactive Pretty Patty mini-games to earn up to 100 PTS.', cta: 'Open', ctaDesktop: 'Open Erasmus+', cls: 'bg-[#FFE200] text-ink', btn: 'bg-ink text-[#FFE200]' },
-  { id: 'daily-voting', sticker: V2_STICKERS.mouseStarcard, customFrames: [CUSTOM_STICKERS.dailyVoting, CUSTOM_STICKERS.dailyWinner], anim: 'mascot-breathe', speed: 750, to: '/daily-voting', title: 'Daily voting', titleDesktop: 'Daily voting', text: 'Vote anonymously each day in 6+ community categories to celebrate great energy and teamwork. Winners earn Hub PTS when organizers publish results.', cta: 'Vote', ctaDesktop: 'Open daily voting', cls: 'bg-[#CBE6FF] text-ink', btn: 'bg-ink text-[#CBE6FF]' },
+  { id: 'punishment', sticker: V2_STICKERS.mouseBox, frames: ['guilty1', 'guilty2', 'guilty3'], anim: 'mascot-breathe', speed: 750, to: '/punishment', title: 'Punishment box', titleDesktop: 'Punishment box', text: 'Write a fun, kind dare (+3 PTS & Outfit Coins for mouse costumes, up to 5 a day) or pull one out of the box (−4 PTS) whenever the group wants a challenge.', cta: 'Open', ctaDesktop: 'Open the box', cls: 'bg-[#FF94B8]', btn: 'bg-ink text-white' },
+  { id: 'games', childIds: ['mouse-run', 'crocodile'], folderKey: 'games', sticker: SPRITES.play2048_1.src, frames: ['play2048_1', 'play2048_2', 'play2048_3', 'play2048_4'], anim: 'mascot-breathe', speed: 750, title: 'Games', titleDesktop: 'Games', text: 'Open the Games folder to play Rattie 2048 (Outfit Coins for mouse costumes & Top 3 prizes) or Crocodile (team charades for bonus PTS & Outfit Coins).', cta: 'Play', ctaDesktop: 'Open games folder', cls: 'bg-[#B89CFF] text-ink', btn: 'bg-ink text-white' },
+  { id: 'gossips', sticker: V2_STICKERS.mouseMegaphone, customFrames: [V2_STICKERS.mouseMegaphone], anim: 'mascot-breathe', speed: 700, to: '/gossips', title: 'Gossips', titleDesktop: 'Gossip board', text: `Share funny moments anonymously (+${GOSSIP_POINTS} PTS & Outfit Coins for every ${GOSSIP_MIN_WORDS}+ word note). Names stay hidden until organizers unlock the board.`, cta: 'Open', ctaDesktop: 'Open gossip board', cls: 'bg-[#FF6E2D] text-ink', btn: 'bg-ink text-[#FF6E2D]' },
+  { id: 'reflection', sticker: V2_STICKERS.mouseHeart, frames: ['reflect1', 'reflect2', 'reflect3', 'reflect4'], anim: 'mascot-breathe', speed: 800, to: '/reflection', title: 'Reflection', titleDesktop: 'Daily reflection', text: `Gather with your evening team, answer today's questions & earn +${REFLECTION_POINTS_PER_DAY} PTS + Outfit Coins together. Also includes your private Diary.`, cta: 'Open', ctaDesktop: 'Go to reflection', cls: 'bg-cobalt text-white', btn: 'bg-white text-cobalt' },
+  { id: 'erasmus-plus', sticker: HUB_STICKERS.erasmusBadge, customFrames: [ERASMUS_SPRITES.trioWalk, ERASMUS_SPRITES.trioCurious, ERASMUS_SPRITES.trioCheer], anim: 'mascot-breathe', speed: 750, to: '/erasmus-plus', title: 'Erasmus+', titleDesktop: 'Erasmus+', text: 'Quick essentials, Youthpass competences, and official Erasmus+ links in one place. Play 9 interactive Pretty Patty mini-games to earn up to 100 PTS & Outfit Coins.', cta: 'Open', ctaDesktop: 'Open Erasmus+', cls: 'bg-[#FFE200] text-ink', btn: 'bg-ink text-[#FFE200]' },
+  { id: 'daily-voting', sticker: V2_STICKERS.mouseStarcard, customFrames: [CUSTOM_STICKERS.dailyVoting, CUSTOM_STICKERS.dailyWinner], anim: 'mascot-breathe', speed: 750, to: '/daily-voting', title: 'Daily voting', titleDesktop: 'Daily voting', text: 'Vote anonymously each day in community categories to celebrate great teamwork. Winners earn Hub PTS & Outfit Coins when organizers publish results.', cta: 'Vote', ctaDesktop: 'Open daily voting', cls: 'bg-[#CBE6FF] text-ink', btn: 'bg-ink text-[#CBE6FF]' },
 ];
 
 // Static image by default; animates only when hovered
@@ -69,12 +68,14 @@ function CardMouse({ frames, customFrames, anim, speed = 700, hovered }) {
   );
 }
 
-function NavCard({ n, hiddenTag, dim }) {
+function NavCard({ n, hiddenTag, dim, onOpenFolder }) {
   const [hovered, setHovered] = useState(false);
-  const Wrapper = n.href ? 'a' : Link;
-  const wrapperProps = n.href
-    ? { href: n.href, target: '_blank', rel: 'noopener noreferrer' }
-    : { to: n.to };
+  const Wrapper = n.folderKey ? 'button' : n.href ? 'a' : Link;
+  const wrapperProps = n.folderKey
+    ? { type: 'button', onClick: () => onOpenFolder(n.folderKey) }
+    : n.href
+      ? { href: n.href, target: '_blank', rel: 'noopener noreferrer' }
+      : { to: n.to };
 
   return (
     <Wrapper
@@ -83,12 +84,12 @@ function NavCard({ n, hiddenTag, dim }) {
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={() => setHovered(false)}
-      className={`group relative overflow-hidden border-[2.5px] sm:border-[3px] border-ink p-3 sm:p-4 rounded-xl sm:rounded-2xl shadow-b4 sm:shadow-b6 hover:-translate-y-0.5 hover:shadow-b8 transition-all flex flex-col justify-between min-h-[96px] sm:min-h-0 min-w-0 cursor-pointer ${n.cls} ${dim(n.id)}`}
+      className={`group relative overflow-hidden border-[2.5px] sm:border-[3px] border-ink p-3 sm:p-4 rounded-xl sm:rounded-2xl shadow-b4 sm:shadow-b6 hover:-translate-y-0.5 hover:shadow-b8 transition-all flex flex-col justify-between min-h-[96px] sm:min-h-0 min-w-0 text-left cursor-pointer ${n.cls} ${dim(n.id, n.childIds)}`}
     >
       {/* Mobile (< sm): full 1-line title + visual CTA on left, vertically centered mouse sticker on the right; whole card is clickable */}
       <div className="sm:hidden flex flex-col justify-between gap-2.5 flex-1">
         <div className="relative z-10 w-full min-w-0 text-left">
-          {hiddenTag(n.id)}
+          {hiddenTag(n.id, n.childIds)}
           <h3 className="font-extrabold uppercase leading-none tracking-tight whitespace-nowrap text-[13px] xs:text-[14px]">
             {n.title}
           </h3>
@@ -107,7 +108,7 @@ function NavCard({ n, hiddenTag, dim }) {
       {/* Expanded (tablet / desktop): full sticker, title, mouse, centered description & full CTA */}
       <div className="hidden sm:flex flex-col justify-between gap-3 h-full">
         <div>
-          {hiddenTag(n.id)}
+          {hiddenTag(n.id, n.childIds)}
           <div className="flex items-center gap-1.5 min-w-0">
             {n.sticker && (
               <img src={n.sticker} alt="" draggable={false} className="w-7 h-7 sm:w-8 sm:h-8 xl:w-7 xl:h-7 object-contain shrink-0 drop-shadow-[0_1px_0_rgba(17,17,17,0.2)]" />
@@ -136,6 +137,7 @@ function NavCard({ n, hiddenTag, dim }) {
 
 export default function HomePage() {
   const { users, accountId, isAdmin, openAuth, logoutAdmin, pendingCount, lastChange, homeHidden, homeReady, dailyVotingConfig } = useApp();
+  const [gamesOpen, setGamesOpen] = useState(false);
   const dailyVotingOpen = Boolean(
     dailyVotingConfig &&
     dailyVotingConfig.status === 'active' &&
@@ -147,14 +149,23 @@ export default function HomePage() {
     if (id === 'daily-voting') return dailyVotingOpen;
     return true;
   };
-  const dim = (id) => (isAdmin && (homeHidden[id] || (id === 'daily-voting' && !dailyVotingOpen)) ? 'opacity-50' : '');
-  const hiddenTag = (id) => {
+  const visCard = (n) => (n.childIds ? (isAdmin || n.childIds.some((cid) => vis(cid))) : vis(n.id));
+  const allChildrenHidden = (childIds) => Array.isArray(childIds) && childIds.length > 0 && childIds.every((cid) => homeHidden[cid]);
+  const dim = (id, childIds) => {
+    if (!isAdmin) return '';
+    if (childIds) return allChildrenHidden(childIds) ? 'opacity-50' : '';
+    return homeHidden[id] || (id === 'daily-voting' && !dailyVotingOpen) ? 'opacity-50' : '';
+  };
+  const hiddenTag = (id, childIds) => {
     if (!isAdmin) return null;
+    if (childIds) return allChildrenHidden(childIds) ? <span className="tag bg-sun !text-[9px] sm:text-xs">HIDDEN</span> : null;
     if (homeHidden[id]) return <span className="tag bg-sun !text-[9px] sm:text-xs">HIDDEN</span>;
     if (id === 'daily-voting' && !dailyVotingOpen) return <span className="tag bg-paper !text-[9px] sm:text-xs">CLOSED</span>;
     return null;
   };
-  const cards = NAV.filter((n) => vis(n.id));
+  const cards = NAV.filter(visCard);
+  const visibleGames = GAME_CARDS.filter((g) => isAdmin || (homeReady && !homeHidden?.[g.id]));
+
   return (
     <>
       <Marquee items={HOME_MARQUEE_TOP} />
@@ -229,46 +240,80 @@ export default function HomePage() {
                   <span className="font-mono text-[11px] font-bold uppercase lg:hidden">Top 5</span>
                 </div>
                 <div className="divide-y-[2.5px] divide-ink flex-1 overflow-y-auto">
-                  {users.map((p, i) => (
-                    <div
-                      key={p.id}
-                      className={`p-2 sm:p-2.5 items-center justify-between gap-2 ${i >= 5 ? 'hidden lg:flex' : 'flex'} ${p.id === accountId ? 'bg-sun/35' : 'hover:bg-paper/60 transition-colors'}`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        {p.id === accountId ? (
-                          <Link
-                            to="/mouse-avatar"
-                            title="Wardrobe"
-                            className="shrink-0 rounded-lg hover:scale-105 hover:ring-2 hover:ring-ink transition-transform"
-                          >
-                            <MouseAvatar user={p} size="w-7 h-7 sm:w-8 sm:h-8" rounded="rounded-lg" border="border-2 border-ink" />
-                          </Link>
+                  {users.map((p, i) => {
+                    const blurMode = p.leaderboardBlur === 'row' || p.leaderboardBlur === 'points' ? p.leaderboardBlur : 'none';
+                    const isSelf = p.id === accountId;
+                    const hideRow = !isAdmin && !isSelf && blurMode === 'row';
+                    const hidePoints = !isAdmin && !isSelf && (blurMode === 'row' || blurMode === 'points');
+                    return (
+                      <div
+                        key={p.id}
+                        className={`p-2 sm:p-2.5 items-center justify-between gap-2 ${i >= 5 ? 'hidden lg:flex' : 'flex'} ${isSelf ? 'bg-sun/35' : 'hover:bg-paper/60 transition-colors'}`}
+                      >
+                        {hideRow ? (
+                          <div className="flex items-center gap-2 min-w-0" aria-label="Hidden participant">
+                            <img
+                              src={MOUSE_STICKERS.anonSunglasses}
+                              alt="Anonymous mouse"
+                              className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border-2 border-ink bg-paper object-contain p-0.5 shrink-0"
+                              draggable={false}
+                            />
+                            <div className="min-w-0">
+                              <div className="text-xs sm:text-sm truncate">
+                                <b className="font-mono uppercase tracking-wider">#{String(i + 1).padStart(2, '0')} XXXXX</b>
+                              </div>
+                              <div className="font-mono text-[10px] text-mute">Hidden</div>
+                            </div>
+                          </div>
                         ) : (
-                          <MouseAvatar user={p} size="w-7 h-7 sm:w-8 sm:h-8" rounded="rounded-lg" border="border-2 border-ink" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1 min-w-0 text-xs sm:text-sm">
-                            <b className="truncate">#{String(i + 1).padStart(2, '0')} {p.name}</b>
-                            {p.id === accountId && <span className="font-mono text-[9px] font-bold uppercase text-cobalt shrink-0">· You</span>}
-                            <RattieBadge event={p.lastRattieEvent} />
-                          </div>
-                          <div className="font-mono text-[10px] text-mute flex flex-wrap items-center gap-1.5">
-                            <span>{countryOf(p) || '—'}</span>
-                            {isAdmin && !p.isDemo && (
-                              <span
-                                className={`inline-block border border-ink rounded px-1 py-0 text-[8px] font-extrabold uppercase leading-tight ${
-                                  p.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'
-                                }`}
+                          <div className="flex items-center gap-2 min-w-0">
+                            {isSelf ? (
+                              <Link
+                                to="/mouse-avatar"
+                                title="Wardrobe"
+                                className="shrink-0 rounded-lg hover:scale-105 hover:ring-2 hover:ring-ink transition-transform"
                               >
-                                {p.fromProject === false ? 'Outside' : 'Project'}
-                              </span>
+                                <MouseAvatar user={p} size="w-7 h-7 sm:w-8 sm:h-8" rounded="rounded-lg" border="border-2 border-ink" />
+                              </Link>
+                            ) : (
+                              <MouseAvatar user={p} size="w-7 h-7 sm:w-8 sm:h-8" rounded="rounded-lg" border="border-2 border-ink" />
                             )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1 min-w-0 text-xs sm:text-sm">
+                                <b className="truncate">#{String(i + 1).padStart(2, '0')} {p.name}</b>
+                                {isSelf && <span className="font-mono text-[9px] font-bold uppercase text-cobalt shrink-0">· You</span>}
+                                {(isSelf || isAdmin) && blurMode !== 'none' && (
+                                  <span className="font-mono text-[9px] font-bold uppercase text-cobalt shrink-0">🔒</span>
+                                )}
+                                <RattieBadge event={p.lastRattieEvent} />
+                              </div>
+                              <div className="font-mono text-[10px] text-mute flex flex-wrap items-center gap-1.5">
+                                <span>{countryOf(p) || '—'}</span>
+                                {isAdmin && !p.isDemo && (
+                                  <span
+                                    className={`inline-block border border-ink rounded px-1 py-0 text-[8px] font-extrabold uppercase leading-tight ${
+                                      p.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'
+                                    }`}
+                                  >
+                                    {p.fromProject === false ? 'Outside' : 'Project'}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        )}
+                        <b className="font-mono text-xs sm:text-sm tabular-nums whitespace-nowrap shrink-0">
+                          {hidePoints ? (
+                            <span className="tracking-wider" aria-label="Hidden points">
+                              XXXXX PTS
+                            </span>
+                          ) : (
+                            <>{formatScore(p.score)} PTS<PointsDelta change={lastChange[p.id]} /></>
+                          )}
+                        </b>
                       </div>
-                      <b className="font-mono text-xs sm:text-sm tabular-nums whitespace-nowrap shrink-0">{formatScore(p.score)} PTS<PointsDelta change={lastChange[p.id]} /></b>
-                    </div>
-                  ))}
+                    );
+                  })}
                   {users.length === 0 && <p className="p-3 font-mono text-xs">No participants yet.</p>}
                 </div>
                 <div className="bg-paper border-t-[3px] border-ink p-2.5 shrink-0">
@@ -284,16 +329,52 @@ export default function HomePage() {
           <div className={`${vis('ranking') ? 'lg:col-span-7 lg:grid-cols-2' : 'lg:col-span-12 lg:grid-cols-3'} grid grid-cols-2 gap-2.5 sm:gap-3.5`}>
             {cards.map((n) => (
               <NavCard
-                key={n.to}
+                key={n.id}
                 n={n}
                 hiddenTag={hiddenTag}
                 dim={dim}
+                onOpenFolder={() => setGamesOpen(true)}
               />
             ))}
           </div>
         </section>
       </div>
       <Marquee className="bg-neon text-ink" items={HOME_MARQUEE_BOTTOM} />
+
+      {gamesOpen && (
+        <ModalShell
+          title="Games"
+          onClose={() => setGamesOpen(false)}
+          maxW="max-w-md sm:max-w-lg"
+        >
+          <div className="flex flex-wrap justify-center gap-3 py-1">
+            {visibleGames.map((item) => {
+              const hidden = isAdmin && homeHidden?.[item.id];
+              return (
+                <Link
+                  key={item.id}
+                  to={item.to}
+                  onClick={() => setGamesOpen(false)}
+                  className={`w-[calc(50%-6px)] sm:w-[170px] border-[2.5px] sm:border-[3px] border-ink rounded-2xl shadow-b4 hover:-translate-y-0.5 hover:shadow-b6 transition-all p-3.5 sm:p-4 flex flex-col items-center justify-center gap-2 text-center ${item.headerBg} ${
+                    hidden ? 'opacity-55' : ''
+                  }`}
+                >
+                  {hidden && <span className="tag bg-sun text-ink !text-[9px]">HIDDEN</span>}
+                  <img
+                    src={item.sticker}
+                    alt={item.title}
+                    className="w-14 h-14 sm:w-16 sm:h-16 object-contain drop-shadow-[0_2px_0_rgba(17,17,17,0.22)]"
+                    draggable={false}
+                  />
+                  <span className="text-xs sm:text-sm font-extrabold uppercase leading-tight">
+                    {item.title}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </ModalShell>
+      )}
     </>
   );
 }

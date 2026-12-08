@@ -562,6 +562,12 @@ export const saveUser = ({ name, country, score, email, fromProject }, id) => {
 export const setUserFromProject = (userId, fromProject) =>
   updateDoc(doc(db, 'users', userId), { fromProject: Boolean(fromProject) });
 
+export const setLeaderboardBlur = (userId, mode) => {
+  if (!userId) throw new Error('Sign in first to update leaderboard privacy.');
+  const clean = mode === 'row' || mode === 'points' ? mode : 'none';
+  return updateDoc(doc(db, 'users', userId), { leaderboardBlur: clean });
+};
+
 export async function removeUser(uid) {
   const batch = writeBatch(db);
   batch.delete(doc(db, 'users', uid));
@@ -827,7 +833,7 @@ export async function ensureOnboardingMissions(force = false) {
     }
   });
 
-  const needsSeed = force || !seedSnap.exists() || !seedSnap.data()?.onboardingV4;
+  const needsSeed = force || !seedSnap.exists() || !seedSnap.data()?.onboardingV6;
   if (needsSeed) {
     SEED_MISSIONS.forEach((m) => {
       const key = m.title.trim().toLowerCase();
@@ -839,6 +845,7 @@ export async function ensureOnboardingMissions(force = false) {
         found.data.short !== m.short ||
         found.data.details !== m.details ||
         found.data.tabPath !== m.tabPath ||
+        found.data.tabLabel !== m.tabLabel ||
         !found.data.autoClaim ||
         typeof found.data.coins !== 'number'
       ) {
@@ -860,7 +867,7 @@ export async function ensureOnboardingMissions(force = false) {
         changes++;
       }
     });
-    batch.set(seedRef, { onboardingV1: true, onboardingV2: true, onboardingV3: true, onboardingV4: true, updatedAt: serverTimestamp() }, { merge: true });
+    batch.set(seedRef, { onboardingV1: true, onboardingV2: true, onboardingV3: true, onboardingV4: true, onboardingV5: true, onboardingV6: true, updatedAt: serverTimestamp() }, { merge: true });
     changes++;
   }
 

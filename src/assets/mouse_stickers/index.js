@@ -4,6 +4,8 @@ import mouseGift from './mouse_gift.webp';
 import mouseOscar from './mouse_oscar.webp';
 import mouseMegaphone from './mouse_megaphone.webp';
 import mouseViolator from './mouse_violator.webp';
+import anonSunglasses from './anon_sunglasses.webp';
+import anonMask from './anon_mask.webp';
 
 import cardStep1 from './card_step1.webp';
 import cardStep2 from './card_step2.webp';
@@ -46,6 +48,8 @@ export const MOUSE_STICKERS = {
   mouseOscar,
   mouseMegaphone,
   mouseViolator,
+  anonSunglasses,
+  anonMask,
   cardStep1,
   cardStep2,
   cardStep3,

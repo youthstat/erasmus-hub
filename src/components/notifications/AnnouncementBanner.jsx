@@ -57,7 +57,7 @@ export default function AnnouncementBanner() {
 
   const isCeleb = liveAnnouncementAlert.type === 'celebration' || isWinner;
   const boxCls = isWinner
-    ? 'bg-gradient-to-br from-[#FFE200] via-[#FFF6B8] to-[#D6FF6B] text-ink'
+    ? 'bg-cobalt text-white'
     : isUrgent
       ? 'bg-hot text-white'
       : isCeleb
@@ -72,7 +72,7 @@ export default function AnnouncementBanner() {
             {isWinner && (
               <img src={CUSTOM_STICKERS.partyPopper} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
             )}
-            <span className="font-mono text-[9px] font-extrabold uppercase tracking-wide opacity-90 truncate">
+            <span className="font-mono text-[9px] font-extrabold uppercase tracking-wide opacity-95 truncate">
               {isWinner ? 'You won in Daily Voting!' : 'Organizer Alert'}
             </span>
           </div>
@@ -107,7 +107,7 @@ export default function AnnouncementBanner() {
               dismissLiveAnnouncementAlert();
               openNotifications();
             }}
-            className="btn bg-ink text-white !px-2 !py-0.5 text-[9px]"
+            className={`btn !px-2 !py-0.5 text-[9px] ${isWinner ? 'bg-sun text-ink' : 'bg-ink text-white'}`}
           >
             Open alerts →
           </button>

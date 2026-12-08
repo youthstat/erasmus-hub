@@ -58,20 +58,28 @@ export default function Header({ back }) {
     </button>
   );
 
-  const topNotificationButton = totalNotificationCount > 0 ? (
+  const topNotificationButton = (
     <button
       type="button"
       onClick={openNotifications}
-      aria-label={`${totalNotificationCount} new notification${totalNotificationCount === 1 ? '' : 's'}`}
+      aria-label={totalNotificationCount > 0
+        ? `${totalNotificationCount} new notification${totalNotificationCount === 1 ? '' : 's'}`
+        : 'Notifications'}
       title="Notifications"
-      className={`${iconChipCls} bg-sun text-ink relative ring-2 ring-sun/70`}
+      className={`${iconChipCls} relative ${
+        totalNotificationCount > 0
+          ? 'bg-sun text-ink ring-2 ring-sun/70'
+          : 'bg-white text-ink hover:bg-sun/50'
+      }`}
     >
       <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-      <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none shadow-[1px_1px_0_#111] pointer-events-none">
-        {totalNotificationCount > 99 ? '99+' : totalNotificationCount}
-      </span>
+      {totalNotificationCount > 0 && (
+        <span className="absolute -top-1.5 -right-1.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-extrabold leading-none shadow-[1px_1px_0_#111] pointer-events-none">
+          {totalNotificationCount > 99 ? '99+' : totalNotificationCount}
+        </span>
+      )}
     </button>
-  ) : null;
+  );
 
   const profileButton = profile ? (
     <button

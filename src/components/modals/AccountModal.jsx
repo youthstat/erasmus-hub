@@ -553,35 +553,52 @@ function Account() {
 
   return (
     <div className="flex flex-col gap-3 sm:gap-5">
-      <div className="flex items-center justify-between gap-2.5 sm:gap-3">
-        <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-          <Link to="/mouse-avatar" onClick={closeModal} title="Wardrobe" className="shrink-0 hover:scale-105 transition-transform">
-            <MouseAvatar user={profile} size="w-12 h-12 sm:w-20 sm:h-20" />
-          </Link>
-          <div className="min-w-0">
-            <div className="text-base sm:text-2xl font-extrabold uppercase break-words leading-tight">{profile.name}<RattieBadge event={profile.lastRattieEvent} /></div>
-            <div className="font-mono text-[11px] sm:text-sm text-mute">{countryOf(profile) || '—'}</div>
-            {profile.email && <div className="font-mono text-[10px] sm:text-xs text-mute truncate">{profile.email}</div>}
-            {isAdmin && !profile.isDemo && (
-              <span className={`tag !text-[9px] sm:!text-[10px] mt-1 inline-block ${profile.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
-                {profile.fromProject === false ? 'NOT IN PROJECT' : 'FROM PROJECT'}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-paper px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-3">
-        <div className="min-w-0">
-          <div className="text-lg sm:text-3xl font-extrabold leading-none">{formatScore(profile.score)} <span className="text-[11px] sm:text-sm">PTS</span></div>
-          <div className="font-mono text-[10px] sm:text-xs font-bold text-mute mt-0.5 sm:mt-1">Rank #{rank} of {users.length}</div>
-          <div className="font-mono text-[10px] sm:text-[11px] font-bold text-mute mt-0.5">{wallet2048.toLocaleString('en-US')} Coins</div>
-        </div>
-        <div className="flex flex-col items-end justify-center gap-1 sm:gap-1.5 shrink-0">
+      <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-paper p-2.5 sm:p-3.5 flex flex-col gap-2.5">
+        <div className="flex items-stretch gap-2.5 sm:gap-3.5">
           <Link
             to="/mouse-avatar"
             onClick={closeModal}
-            className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-2 !py-1 sm:!px-2.5 sm:!py-1.5 text-[10px] sm:text-[11px] inline-flex items-center justify-end gap-1 sm:gap-1.5 border-2 sm:border-[3px] rounded-lg sm:rounded-xl shadow-b2 sm:shadow-b4"
+            title="Wardrobe"
+            className="shrink-0 w-24 sm:w-32 self-stretch min-h-[106px] sm:min-h-[136px] hover:scale-[1.02] transition-transform flex"
+          >
+            <MouseAvatar
+              user={profile}
+              size="w-full h-full"
+              rounded="rounded-xl"
+              border="border-[2.5px] sm:border-[3px] border-ink"
+            />
+          </Link>
+
+          <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-base sm:text-xl font-extrabold uppercase break-words leading-tight">
+                {profile.name}<RattieBadge event={profile.lastRattieEvent} />
+              </div>
+              <div className="font-mono text-[10px] sm:text-xs text-mute mt-0.5">{countryOf(profile) || '—'}</div>
+              {profile.email && <div className="font-mono text-[10px] sm:text-xs text-mute truncate">{profile.email}</div>}
+              {isAdmin && !profile.isDemo && (
+                <span className={`tag !text-[9px] sm:!text-[10px] mt-1 inline-block ${profile.fromProject === false ? 'bg-paper text-mute' : 'bg-neon text-ink'}`}>
+                  {profile.fromProject === false ? 'NOT IN PROJECT' : 'FROM PROJECT'}
+                </span>
+              )}
+            </div>
+
+            <div className="border-2 border-ink rounded-lg bg-white px-2 py-1.5 sm:px-2.5 sm:py-2">
+              <div className="text-base sm:text-2xl font-extrabold leading-none">
+                {formatScore(profile.score)} <span className="text-[10px] sm:text-xs">PTS</span>
+              </div>
+              <div className="font-mono text-[10px] sm:text-xs font-bold text-mute mt-0.5">
+                Rank #{rank} of {users.length} · {wallet2048.toLocaleString('en-US')} Coins
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+          <Link
+            to="/mouse-avatar"
+            onClick={closeModal}
+            className="btn bg-[#DCD0FF] hover:bg-[#CEC0FF] text-ink !px-2 !py-1 sm:!px-3 sm:!py-1.5 text-[10px] sm:text-xs inline-flex items-center justify-center gap-1 sm:gap-1.5 border-2 rounded-lg shadow-b2"
           >
             <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0" draggable={false} />
             <span>Wardrobe</span>
@@ -589,7 +606,7 @@ function Account() {
           <Link
             to="/reflection?tab=diary"
             onClick={closeModal}
-            className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-2 !py-1 sm:!px-2.5 sm:!py-1.5 text-[10px] sm:text-[11px] inline-flex items-center justify-end gap-1 sm:gap-1.5 border-2 sm:border-[3px] rounded-lg sm:rounded-xl shadow-b2 sm:shadow-b4"
+            className="btn bg-[#FFF4B8] hover:bg-[#FFE875] text-ink !px-2 !py-1 sm:!px-3 sm:!py-1.5 text-[10px] sm:text-xs inline-flex items-center justify-center gap-1 sm:gap-1.5 border-2 rounded-lg shadow-b2"
           >
             <img src={V2_STICKERS.mouseHeart} alt="" className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0" draggable={false} />
             <span>Diary</span>
@@ -640,7 +657,7 @@ function Account() {
         <ul className="divide-y-2 divide-ink/10 max-h-40 sm:max-h-56 overflow-y-auto">
           {myHistory.map((l) => (
             <li key={l.id} className="px-2.5 py-1.5 sm:px-4 sm:py-2 flex items-center justify-between gap-2 text-[11px] sm:text-sm leading-snug">
-              <span className="min-w-0 break-words">{l.reason}</span><PointsDelta change={l} />
+              <span className="min-w-0 break-words">{String(l.reason || '').replace(/^(?:🕵️|🎁)\s*/u, '')}</span><PointsDelta change={l} />
             </li>
           ))}
           {myHistory.length === 0 && <li className="px-2.5 py-2 sm:px-4 sm:py-3 font-mono text-[11px] sm:text-sm text-mute">No points yet. Complete a mission!</li>}

@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { categoryColor, pointsBadgeColor } from '../../utils/categoryColor.js';
 import { PROOF_TYPES } from '../../data/categories.js';
 import { proofTypeOf, proofHintOf, normalizeUrl, deadlineText, isExpired } from '../../utils/mission.js';
+import { coinsForPoints } from '../../firebase/wallet.js';
 import ModalShell from './ModalShell.jsx';
 
 export default function MissionModal({ mission, returnToList = false }) {
@@ -28,6 +29,7 @@ export default function MissionModal({ mission, returnToList = false }) {
   const blocked = status === 'pending' || status === 'approved' || expired;
   const type = proofTypeOf(mission);
   const hint = proofHintOf(mission);
+  const coinReward = coinsForPoints(mission.points, mission.coins);
 
   const [link, setLink] = useState('');
   const [comment, setComment] = useState('');
@@ -57,6 +59,7 @@ export default function MissionModal({ mission, returnToList = false }) {
         openThanks({
           instant: Boolean(mission.autoClaim || res.autoClaim),
           points: Number(mission.points) || 0,
+          coins: Number(res.coins ?? coinReward) || 0,
           title: mission.title,
         });
       } else {
@@ -82,6 +85,11 @@ export default function MissionModal({ mission, returnToList = false }) {
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <span className={`tag shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs ${categoryColor(mission.category)}`}>{mission.category}</span>
           <span className={`tag shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs whitespace-nowrap ${pointsBadgeColor(mission.category, 'bg-sun')}`}>+{mission.points} PTS</span>
+          {coinReward > 0 && (
+            <span className="tag shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs whitespace-nowrap bg-[#DCD0FF] text-ink">
+              +{coinReward} Coins
+            </span>
+          )}
         </div>
         <span className={`font-mono text-xs font-bold ${expired ? 'text-hot' : 'text-[#4b4731]'}`}>
           {mission.recurrence}{deadlineText(mission) && ` // ${expired ? 'CLOSED' : 'UNTIL'} ${deadlineText(mission)}`}
@@ -115,8 +123,8 @@ export default function MissionModal({ mission, returnToList = false }) {
           {hint && <p className="text-xs font-medium mt-0.5">{hint}</p>}
           <p className="font-mono text-[11px] font-bold text-[#4b4731] mt-0.5">
             {mission.autoClaim
-              ? `Instant points: tap Done to collect +${mission.points} PTS.`
-              : `Submit your proof below — moderators review it and credit +${mission.points} PTS.`}
+              ? `Instant reward: tap Done to collect +${mission.points} PTS${coinReward > 0 ? ` and +${coinReward} Outfit Coins for mouse costumes in the Wardrobe` : ''}.`
+              : `Submit your proof below — moderators review it and credit +${mission.points} PTS${coinReward > 0 ? ` and +${coinReward} Outfit Coins` : ''}.`}
           </p>
         </div>
 

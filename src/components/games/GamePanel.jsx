@@ -218,13 +218,10 @@ export default function GamePanel({ game }) {
                 {busy ? '…' : c.getBtn} →
               </button>
             ) : (
-              <div className="w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-[#FFF4B8] px-3.5 py-3 shadow-b4 text-center flex flex-col gap-1">
+              <div className="w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-[#FFF4B8] px-3.5 py-2.5 shadow-b4 text-center">
                 <div className="font-mono text-xs sm:text-sm font-extrabold uppercase text-ink">
-                  🔒 Waiting for organizers to open the reveal
+                  🔒 Waiting for organizers to open {c.title}
                 </div>
-                <p className="text-[11px] sm:text-xs font-medium text-ink/85 leading-snug">
-                  Your match is being prepared automatically. As soon as the organizers allow opening {c.title}, the button will unlock here so you can view it.
-                </p>
               </div>
             )}
           </div>

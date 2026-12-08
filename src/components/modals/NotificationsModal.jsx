@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
 import { MOUSE_STICKERS } from '../../assets/mouse_stickers/index.js';
 import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
+import { SPRITES } from '../mascot/sprites.js';
 import { WheelGearIcon } from '../ui/WheelIcons.jsx';
 import NotificationTemplateCard from '../notifications/NotificationTemplateCard.jsx';
 
@@ -224,13 +225,13 @@ export default function NotificationsModal() {
 
       {/* Personalized Daily Voting Winner Celebration */}
       {showOrg && myWins.length > 0 && (
-        <div className="border-2 border-ink rounded-xl bg-gradient-to-br from-[#FFE200] via-[#FFF8D2] to-[#C8FF4D] p-2.5 shadow-b2 flex items-center gap-2">
+        <div className="border-2 border-ink rounded-xl bg-cobalt text-white p-2.5 shadow-b2 flex items-center gap-2">
           <img src={CUSTOM_STICKERS.dailyWinner} alt="" className="w-8 h-8 object-contain shrink-0" draggable={false} />
           <div className="min-w-0 flex-1">
-            <div className="font-extrabold uppercase text-xs text-ink">
+            <div className="font-extrabold uppercase text-xs text-white">
               Our Winners!
             </div>
-            <p className="text-[11px] font-medium text-ink/90 truncate">
+            <p className="text-[11px] font-medium text-white/90 truncate">
               {myWins.slice(0, 2).map((w) => {
                 const wonCats = (w.categories || [])
                   .filter((c) => (c.winners || []).some((u) => u.userId === profile.id))
@@ -285,28 +286,28 @@ export default function NotificationsModal() {
           {personalNotices.map((n) => (
             <div
               key={n.id}
-              className={`border-2 border-ink rounded-xl p-2.5 shadow-b2 flex items-center justify-between gap-2 ${
+              className={`border-2 border-ink rounded-lg p-2 shadow-b2 flex items-center justify-between gap-2 ${
                 n.kind === 'gift' ? 'bg-neon/35 text-ink' : 'bg-hot/15 text-ink'
               }`}
             >
-              <div className="flex items-center gap-2 min-w-0 flex-1 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 text-[11px]">
                 <img
-                  src={n.kind === 'gift' ? MOUSE_STICKERS.mouseGift : MOUSE_STICKERS.mouseThief}
+                  src={n.kind === 'gift' ? SPRITES.gift3.src : SPRITES.thief2.src}
                   alt=""
-                  className="w-6 h-6 object-contain shrink-0"
+                  className="w-5 h-5 object-contain shrink-0"
                   draggable={false}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="font-extrabold uppercase">
-                    {n.kind === 'gift' ? `Secret gift +${n.amount} PTS` : `Rattie heist −${n.amount} PTS`}
+                  <div className="font-extrabold uppercase leading-tight">
+                    {n.kind === 'gift' ? `Secret gift +${n.amount} PTS` : `You were robbed −${n.amount} PTS`}
                   </div>
-                  {n.comment && <p className="text-[11px] mt-0.5 break-words">“{n.comment}”</p>}
+                  {n.comment && <p className="text-[10px] mt-0.5 break-words leading-snug">“{n.comment}”</p>}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => dismissNotice(n.id)}
-                className="tag bg-white text-ink !text-[9px] cursor-pointer shrink-0"
+                className="tag bg-white text-ink !text-[9px] !px-1.5 !py-0.5 cursor-pointer shrink-0"
               >
                 OK
               </button>

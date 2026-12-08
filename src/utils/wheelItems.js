@@ -3,6 +3,7 @@ import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
+import { SPRITES } from '../components/mascot/sprites.js';
 import kawaiiDragon from '../assets/costumes/kawaii_dragon.webp';
 
 export const DEFAULT_HIDDEN_IDS = [
@@ -15,6 +16,7 @@ export const DEFAULT_HIDDEN_IDS = [
   'gossips',
   'erasmus-plus',
   'daily-voting',
+  'games',
   'mouse-avatar',
   'media',
 ];
@@ -65,11 +67,12 @@ export const WHEEL_ITEM_CATALOG = [
   { id: 'secret-friend', label: 'Secret Friend', img: V2_STICKERS.mouseGift, to: '/secret-friend', gate: 'secret-friend' },
   { id: 'killer-game', label: 'Killer', img: MOUSE_STICKERS.mouseSkull, to: '/killer-game', gate: 'killer-game' },
   { id: 'crocodile', label: 'Crocodile', img: kawaiiDragon, to: '/crocodile', gate: 'crocodile' },
-  { id: 'mouse-run', label: '2048', img: V2_STICKERS.mouseGamepad, to: '/mouse-run', gate: 'mouse-run' },
+  { id: 'mouse-run', label: '2048', img: SPRITES.play2048_1.src, to: '/mouse-run', gate: 'mouse-run' },
   { id: 'oscar', label: 'Oscar', img: V2_STICKERS.mouseClapper, to: '/oscar', gate: 'oscar' },
   { id: 'punishment', label: 'Punishment', img: V2_STICKERS.mouseBox, to: '/punishment', gate: 'punishment' },
   { id: 'gossips', label: 'Gossips', img: V2_STICKERS.mouseMegaphone, to: '/gossips', gate: 'gossips' },
   { id: 'erasmus-plus', label: 'Erasmus+', img: HUB_STICKERS.erasmusBadge, to: '/erasmus-plus', gate: 'erasmus-plus' },
+  { id: 'games', label: 'Games', img: SPRITES.play2048_1.src, to: '/games' },
   { id: 'mouse-avatar', label: 'My Mouse', img: HUB_STICKERS.wardrobeBanner, to: '/mouse-avatar' },
   { id: 'media', label: 'Photos', img: V2_STICKERS.uiCamera, action: 'media' },
 ];

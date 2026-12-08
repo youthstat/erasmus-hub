@@ -540,7 +540,7 @@ export default function BottomBar() {
             </div>
             <h3 className="text-xl font-extrabold uppercase">Shared folder coming soon!</h3>
             <p className="text-sm font-medium">
-              The organizers will add the shared folder link here soon so everyone can upload their photos and videos from the exchange.
+              The organizers will add the shared folder link here soon so everyone can upload their photos and videos from the project.
             </p>
             <button type="button" className="btn bg-sun text-xs" onClick={() => setMediaNotice(false)}>Got it</button>
           </div>

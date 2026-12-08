@@ -138,5 +138,7 @@ service cloud.firestore {
     match /kgPlayers/{id} { allow read, write: if isSignedIn(); }
     match /kgClaims/{id} { allow read, write: if isSignedIn(); }
     match /kgItemClaims/{id} { allow read, write: if isSignedIn(); }
+    match /secretDealTasks/{id} { allow read, write: if isSignedIn(); }
+    match /secretDeals/{id} { allow read, write: if isSignedIn(); }
   }
 }

@@ -146,7 +146,7 @@ const slot = (id, time, title, category, overrides = {}) => ({
 export function buildDefaultSchedule() {
   return {
     programTitle: 'AI and Young People',
-    subtitle: 'Erasmus+ Youth Exchange · Daily Timetable',
+    subtitle: 'Erasmus+ Project · Daily Timetable',
     days: [
       {
         id: 'day_1',
@@ -387,7 +387,7 @@ export function subscribeSchedule(cb, onErr = noop) {
         const d = snap.data();
         cb({
           programTitle: d.programTitle || 'AI and Young People',
-          subtitle: d.subtitle || 'Erasmus+ Youth Exchange · Daily Timetable',
+          subtitle: d.subtitle || 'Erasmus+ Project · Daily Timetable',
           days: d.days,
         });
       } else {

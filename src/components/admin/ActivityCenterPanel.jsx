@@ -6,11 +6,13 @@ import { sendBrandedEmail } from '../../firebase/notify.js';
 import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl, getRattieEmailBase64 } from '../../utils/passwordResetEmail.js';
 import SubmissionsPanel from './SubmissionsPanel.jsx';
 import HeistAdminPanel from './HeistAdminPanel.jsx';
+import SecretDealAdminPanel from './SecretDealAdminPanel.jsx';
 
 const TABS = [
   ['all', '📋 Everything'],
   ['missions', '🎯 Missions'],
   ['heists', '🕵️ Heists'],
+  ['secret-deal', '🃏 Secret Deal'],
   ['reflections', '🪞 Reflections'],
   ['passwords', '🔑 Password Help'],
   ['punishments', '📦 Punishments'],
@@ -27,6 +29,7 @@ export default function ActivityCenterPanel() {
     users,
     submissions,
     stealRequests,
+    pendingSecretDealsCount,
     reflectionConfig,
     reflectionLogs,
     punishments,
@@ -212,9 +215,10 @@ export default function ActivityCenterPanel() {
           let badge = null;
           if (id === 'missions' && pendingMissions.length > 0) badge = pendingMissions.length;
           if (id === 'heists' && pendingHeists.length > 0) badge = pendingHeists.length;
+          if (id === 'secret-deal' && pendingSecretDealsCount > 0) badge = pendingSecretDealsCount;
           if (id === 'reflections' && pendingReflections.length > 0) badge = pendingReflections.length;
           if (id === 'passwords' && pendingPwResets.length > 0) badge = pendingPwResets.length;
-          const totalWaiting = pendingMissions.length + pendingHeists.length + pendingReflections.length + pendingPwResets.length;
+          const totalWaiting = pendingMissions.length + pendingHeists.length + (pendingSecretDealsCount || 0) + pendingReflections.length + pendingPwResets.length;
           if (id === 'all' && totalWaiting > 0) badge = totalWaiting;
           return (
             <button
@@ -357,6 +361,8 @@ export default function ActivityCenterPanel() {
       {tab === 'missions' && <SubmissionsPanel />}
 
       {tab === 'heists' && <HeistAdminPanel />}
+
+      {tab === 'secret-deal' && <SecretDealAdminPanel />}
 
       {tab === 'reflections' && (
         <section className="box overflow-hidden">

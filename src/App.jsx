@@ -31,6 +31,9 @@ const CrocodilePage = lazy(() => import('./pages/CrocodilePage.jsx'));
 const DailyVotingPage = lazy(() => import('./pages/DailyVotingPage.jsx'));
 const CopyrightPage = lazy(() => import('./pages/CopyrightPage.jsx'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'));
+const GamesPage = lazy(() => import('./pages/GamesPage.jsx'));
+const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage.jsx'));
+const SecretDealPage = lazy(() => import('./pages/SecretDealPage.jsx'));
 
 function RouteLoader() {
   return (
@@ -50,6 +53,7 @@ export default function App() {
     missionAlert, dismissMissionAlert,
     passwordResetAlert, dismissPasswordResetAlert,
     reflectionAlert, dismissReflectionAlert,
+    secretDealAlert, dismissSecretDealAlert,
   } = useApp();
 
   const [isOnline, setIsOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
@@ -175,6 +179,38 @@ export default function App() {
       {!isOnline && (
         <div role="status" className="sticky top-0 z-50 bg-[#FFE600] text-ink border-b-[3px] border-ink px-3 py-2 font-mono text-[11px] sm:text-xs font-extrabold uppercase text-center">
           ⚠ Offline mode — waiting for Wi-Fi. Changes will sync when reconnected.
+          {secretDealAlert && (
+            <div className="border-[3px] border-ink rounded-2xl bg-[#FFB703] text-ink shadow-b8 p-3.5 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="font-mono text-[11px] font-extrabold uppercase text-ink">
+                  {secretDealAlert.status === 'proof_pending'
+                    ? '📝 Secret Deal Proof Notes'
+                    : "🃏 New Rattie's Secret Deal"}
+                </div>
+                <div className="font-extrabold text-sm uppercase leading-tight mt-0.5 truncate">
+                  {secretDealAlert.userName || 'Participant'} · {secretDealAlert.price || 0} PTS
+                </div>
+                <p className="font-mono text-xs text-ink/85 mt-0.5 truncate">
+                  {secretDealAlert.taskTitle || secretDealAlert.cardName || 'Proposal'}
+                </p>
+                <Link
+                  to="/admin?w=secret-deal"
+                  onClick={dismissSecretDealAlert}
+                  className="btn bg-ink text-[#FFB703] !px-2.5 !py-1 text-[11px] mt-2 inline-flex"
+                >
+                  Open Secret Deal Inbox →
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={dismissSecretDealAlert}
+                aria-label="Dismiss alert"
+                className="w-7 h-7 border-2 border-ink rounded-lg bg-white text-ink font-black flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
         </div>
       )}
       {isOnline && reconnectedBanner && (
@@ -187,7 +223,7 @@ export default function App() {
           <span>Database error: {error}</span><button onClick={() => setError('')}>✕</button>
         </div>
       )}
-      {isAdmin && (helpTicketAlert || missionAlert || passwordResetAlert || reflectionAlert) && (
+      {isAdmin && (helpTicketAlert || missionAlert || passwordResetAlert || reflectionAlert || secretDealAlert) && (
         <div className="fixed top-3 right-3 left-3 sm:left-auto sm:w-96 z-50 flex flex-col gap-2">
           {helpTicketAlert && (
             <div className="border-[3px] border-ink rounded-2xl bg-[#FFE600] shadow-b8 p-3.5 flex items-start justify-between gap-3">
@@ -350,7 +386,10 @@ export default function App() {
             <Route path="/gossips" element={<Gate id="gossips"><GossipBoardPage /></Gate>} />
             <Route path="/crocodile" element={<Gate id="crocodile"><CrocodilePage /></Gate>} />
             <Route path="/erasmus-plus" element={<Gate id="erasmus-plus"><ErasmusPlusPage /></Gate>} />
+            <Route path="/games" element={<GamesPage />} />
+            <Route path="/activities" element={<ActivitiesPage />} />
             <Route path="/daily-voting" element={<Gate id="daily-voting"><DailyVotingPage /></Gate>} />
+            <Route path="/secret-deal" element={<SecretDealPage />} />
           </Routes>
         </Suspense>
       </main>

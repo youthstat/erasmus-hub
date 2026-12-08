@@ -100,6 +100,48 @@
         "title": { "type": "string" },
         "fields": { "type": "object" }
       }
+    },
+    "SecretDealTask": {
+      "title": "SecretDealTask",
+      "description": "Organizer-managed task catalog for Rattie's Secret Deal",
+      "type": "object",
+      "properties": {
+        "tier": { "type": "string", "enum": ["starter", "creator", "high"] },
+        "title": { "type": "string" },
+        "details": { "type": "string" },
+        "suggestedPts": { "type": "integer" },
+        "proofHint": { "type": "string" },
+        "active": { "type": "boolean" }
+      }
+    },
+    "SecretDeal": {
+      "title": "SecretDeal",
+      "description": "Participant Secret Deal contract, proof notes, organizer dare state, and admin notes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "mode": { "type": "string", "enum": ["earn", "challenge", "barter", "custom"] },
+        "cardKey": { "type": "string" },
+        "cardName": { "type": "string" },
+        "cardPts": { "type": "integer" },
+        "taskId": { "type": "string" },
+        "taskTitle": { "type": "string" },
+        "targetOrganizer": { "type": "string" },
+        "give": { "type": "string" },
+        "want": { "type": "string" },
+        "notes": { "type": "string" },
+        "price": { "type": "integer" },
+        "pointsDirection": { "type": "string", "enum": ["earn", "spend", "none"] },
+        "status": { "type": "string", "enum": ["wait", "raised", "deal", "proof_pending", "no", "fold", "done"] },
+        "reply": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "proofPhoto": { "type": "string" },
+        "proofLink": { "type": "string" },
+        "proofNote": { "type": "string" },
+        "lost": { "type": "boolean" },
+        "finalDelta": { "type": "integer" }
+      }
     }
   },
   "firestore": {
@@ -109,6 +151,8 @@
     "/dailyVotingPayouts/{payoutId}": { "schema": "DailyVotingPayout", "description": "Point reward idempotency ledger" },
     "/dailyCategorySuggestions/{suggId}": { "schema": "DailyCategorySuggestion", "description": "Participant category suggestions" },
     "/announcements/{annId}": { "schema": "Announcement", "description": "Organizer notifications and results alerts" },
-    "/notificationTemplates/{tplId}": { "schema": "NotificationTemplate", "description": "Saved reusable notification presets" }
+    "/notificationTemplates/{tplId}": { "schema": "NotificationTemplate", "description": "Saved reusable notification presets" },
+    "/secretDealTasks/{taskId}": { "schema": "SecretDealTask", "description": "Rattie's Secret Deal tiered mission templates" },
+    "/secretDeals/{dealId}": { "schema": "SecretDeal", "description": "Rattie's Secret Deal contracts, proofs, and Fate Deck outcomes" }
   }
 }

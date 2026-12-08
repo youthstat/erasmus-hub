@@ -13,6 +13,7 @@ import * as announcementsApi from '../firebase/announcements.js';
 import * as dailyVotingApi from '../firebase/dailyVoting.js';
 import * as scheduleApi from '../firebase/schedule.js';
 import * as mouseChallengesApi from '../firebase/mouseChallenges.js';
+import * as secretDealApi from '../firebase/secretDeal.js';
 import { coinsForPoints } from '../firebase/wallet.js';
 import { subscribeTickets } from '../firebase/help.js';
 import { ADMIN_PASSWORD, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../config/settings.js';
@@ -93,6 +94,8 @@ export function AppProvider({ children }) {
   const seenResetIdsRef = useRef(null);
   const [reflectionAlert, setReflectionAlert] = useState(null);
   const seenReflIdsRef = useRef(null);
+  const [secretDealAlert, setSecretDealAlert] = useState(null);
+  const seenSecretDealIdsRef = useRef(null);
   const [my2048Best, setMy2048Best] = useState(0);
   const [homeHidden, setHomeHiddenState] = useState({});   // sections the admin switched off for participants
   const [homeReady, setHomeReady] = useState(false);
@@ -117,6 +120,9 @@ export function AppProvider({ children }) {
     tasks: mouseChallengesApi.SEED_MOUSE_CHALLENGES,
   });
   const [myMouseChallenge, setMyMouseChallenge] = useState(null);
+  const [secretDealTasks, setSecretDealTasks] = useState([]);
+  const [secretDeals, setSecretDeals] = useState([]);
+  const [mySecretDeals, setMySecretDeals] = useState([]);
   const [wheelPrefs, setWheelPrefs] = useState(() => loadWheelPrefs(store.get()));
   const [error, setErrorState] = useState('');
 
@@ -166,6 +172,7 @@ export function AppProvider({ children }) {
     api.ensureDemoAccounts().catch(() => {});
     api.ensureOnboardingMissions().catch(() => {});
     mouseChallengesApi.ensureMouseChallengesSeeded().catch(() => {});
+    secretDealApi.ensureSecretDealTasksSeeded().catch(() => {});
     const offs = [
       api.subscribeMissions(setMissions, onErr),
       api.subscribeUsers(setUsers, onErr),
@@ -194,6 +201,7 @@ export function AppProvider({ children }) {
       scheduleApi.subscribeSchedule(setSchedule, onErr),
       scheduleApi.subscribeScheduleAttendance(setScheduleAttendance, onErr),
       mouseChallengesApi.subscribeMouseChallenges(setMouseChallengesConfig, onErr),
+      secretDealApi.subscribeSecretDealTasks(setSecretDealTasks, onErr),
     ];
     if (isAdmin) {
       offs.push(
@@ -259,6 +267,30 @@ export function AppProvider({ children }) {
       );
       offs.push(dailyVotingApi.subscribeDailyVotes(setDailyVotes, onErr));
       offs.push(dailyVotingApi.subscribeCategorySuggestions(setDailySuggestions, onErr));
+      offs.push(
+        secretDealApi.subscribeAllSecretDeals((rows) => {
+          setSecretDeals(rows);
+          const prevSeen = seenSecretDealIdsRef.current;
+          const keyOf = (d) => `${d.id}_${d.status}`;
+          if (!prevSeen) {
+            seenSecretDealIdsRef.current = new Set(rows.map(keyOf));
+            return;
+          }
+          const newest = rows.find((d) => !prevSeen.has(keyOf(d)) && (d.status === 'wait' || d.status === 'proof_pending'));
+          rows.forEach((d) => prevSeen.add(keyOf(d)));
+          if (newest) {
+            setSecretDealAlert(newest);
+            if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
+              try {
+                new window.Notification(
+                  newest.status === 'proof_pending' ? '📝 Secret Deal Proof Notes' : "🃏 New Rattie's Secret Deal",
+                  { body: `${newest.userName || 'Participant'} · ${newest.taskTitle || newest.cardName || 'Proposal'}` },
+                );
+              } catch { /* ignore notification errors */ }
+            }
+          }
+        }, onErr),
+      );
     } else if (accountId) {
       offs.push(api.subscribeMySubmissions(accountId, setSubmissions, onErr));
     } else {
@@ -271,6 +303,7 @@ export function AppProvider({ children }) {
       offs.push(chat.subscribeReceived(accountId, setSfReceived, onErr));
       offs.push(dailyVotingApi.subscribeMyDailyVotes(accountId, setMyDailyVotes, onErr));
       offs.push(mouseChallengesApi.subscribeMyMouseChallengeState(accountId, setMyMouseChallenge, onErr));
+      offs.push(secretDealApi.subscribeMySecretDeals(accountId, setMySecretDeals, onErr));
       offs.push(
         onSnapshot(
           doc(db, 'game2048Scores', accountId),
@@ -285,6 +318,7 @@ export function AppProvider({ children }) {
       setSfReceived([]);
       setMyDailyVotes([]);
       setMyMouseChallenge(null);
+      setMySecretDeals([]);
       setMy2048Best(0);
     }
     if (!isAdmin) {
@@ -295,6 +329,7 @@ export function AppProvider({ children }) {
       setPasswordResets([]);
       setDailyVotes([]);
       setDailySuggestions([]);
+      setSecretDeals([]);
       setHelpTicketAlert(null);
       seenHelpIdsRef.current = null;
       setMissionAlert(null);
@@ -303,6 +338,8 @@ export function AppProvider({ children }) {
       seenResetIdsRef.current = null;
       setReflectionAlert(null);
       seenReflIdsRef.current = null;
+      setSecretDealAlert(null);
+      seenSecretDealIdsRef.current = null;
     }
     return () => offs.forEach((o) => o());
   }, [uid, isAdmin, accountId]);
@@ -372,12 +409,18 @@ export function AppProvider({ children }) {
   const openHelpCount = useMemo(() => helpTickets.filter((t) => t.status !== 'done').length, [helpTickets]);
   const pendingPasswordResetCount = useMemo(() => passwordResets.filter((r) => r.status === 'pending').length, [passwordResets]);
   const pendingReflectionCount = useMemo(() => reflectionLogs.filter((l) => l.status === 'pending').length, [reflectionLogs]);
+  const activeSecretDealTasks = useMemo(() => secretDealTasks.filter((t) => t.active !== false), [secretDealTasks]);
+  const pendingSecretDealsCount = useMemo(
+    () => secretDeals.filter((d) => d.status === 'wait' || d.status === 'proof_pending' || (d.mode === 'challenge' && d.status === 'deal')).length,
+    [secretDeals],
+  );
   const pendingCount =
     submissions.filter((s) => s.status === 'pending').length +
     stealRequests.filter((r) => r.status === 'pending').length +
     openHelpCount +
     pendingPasswordResetCount +
-    pendingReflectionCount;
+    pendingReflectionCount +
+    pendingSecretDealsCount;
 
   // last point change of every participant (shown next to the score) + own history
   const lastChange = useMemo(() => {
@@ -580,6 +623,7 @@ export function AppProvider({ children }) {
     deleteMission: (id) => run(() => api.removeMission(id)),
     saveUser: (data, id) => run(() => api.saveUser(data, id)),
     setUserFromProject: (userId, fromProject) => run(() => api.setUserFromProject(userId, fromProject)),
+    setLeaderboardBlur: (mode) => run(() => api.setLeaderboardBlur(accountId, mode)),
     resetAccount: (id) => run(() => api.resetAccount(id)),
     // removing a person also keeps the games consistent (contracts pass on / links are freed)
     removeUser: (id) => run(async () => {
@@ -663,6 +707,19 @@ export function AppProvider({ children }) {
     saveMouseChallengeTask: (data, id) => mouseChallengesApi.saveMouseChallengeTask(data, id),
     deleteMouseChallengeTask: (id) => mouseChallengesApi.deleteMouseChallengeTask(id),
     resetMouseChallengesToSeed: () => mouseChallengesApi.resetMouseChallengesToSeed(),
+    createSecretDeal: (payload) => secretDealApi.createSecretDeal({
+      ...payload,
+      userId: accountId,
+      userName: profile?.name || 'Participant',
+    }),
+    respondSecretDeal: (dealId, payload) => secretDealApi.respondSecretDeal(dealId, payload),
+    respondSecretDealCounteroffer: (dealId, accept) => secretDealApi.respondCounteroffer(dealId, accountId, accept),
+    submitSecretDealProof: (dealId, payload) => secretDealApi.submitSecretDealProof(dealId, accountId, payload),
+    reviewSecretDealProof: (dealId, payload) => secretDealApi.reviewSecretDealProof(dealId, payload),
+    resolveSecretDealChallenge: (dealId, payload) => secretDealApi.resolveChallengeDeal(dealId, payload),
+    saveSecretDealTask: (data, id) => secretDealApi.saveSecretDealTask(data, id),
+    deleteSecretDealTask: (id) => secretDealApi.deleteSecretDealTask(id),
+    resetSecretDealTasksToSeed: () => secretDealApi.resetSecretDealTasksToSeed(),
   };
 
   return (
@@ -674,6 +731,8 @@ export function AppProvider({ children }) {
       dailyVotingConfig, dailyVotes, myDailyVotes, dailyResults, dailySuggestions,
       schedule, scheduleAttendance,
       mouseChallengesConfig, myMouseChallenge,
+      secretDealTasks: activeSecretDealTasks, allSecretDealTasks: secretDealTasks, secretDeals, mySecretDeals, pendingSecretDealsCount,
+      secretDealAlert, dismissSecretDealAlert: () => setSecretDealAlert(null),
       punishments, helpTickets, openHelpCount, passwordResets, pendingPasswordResetCount, pendingReflectionCount,
       helpTicketAlert, dismissHelpAlert: () => setHelpTicketAlert(null),
       missionAlert, dismissMissionAlert: () => setMissionAlert(null),

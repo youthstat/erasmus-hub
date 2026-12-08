@@ -1,35 +1,25 @@
 import { ERASMUS_ESSENTIALS, OFFICIAL_LINKS } from '../../data/erasmusGames.js';
-import { ERASMUS_PROPS, ERASMUS_SPRITES } from '../../assets/erasmus/index.js';
+import { ERASMUS_PROPS } from '../../assets/erasmus/index.js';
 
 export default function ErasmusEssentials({ onStartJourney }) {
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
       {/* Intro & Action CTA */}
-      <div className="box shadow-b8 p-4 sm:p-7 bg-white flex flex-row items-center justify-between gap-3 sm:gap-5">
-        <div className="flex-1 min-w-0 flex flex-col gap-2">
-          <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-cobalt">
-            Erasmus+ Handbook · Official Essentials
-          </div>
-          <h2 className="text-xl sm:text-3xl font-extrabold uppercase leading-tight">
-            Everything you need before your journey
-          </h2>
-          <p className="text-xs sm:text-base font-medium text-ink/90 leading-relaxed max-w-3xl">
-            {ERASMUS_ESSENTIALS.intro}
-          </p>
-          {onStartJourney && (
-            <button type="button" onClick={onStartJourney} className="btn bg-neon text-ink !px-3.5 !py-1.5 text-[11px] sm:text-xs self-start mt-1">
-              Go to Journey Map →
-            </button>
-          )}
+      <div className="box shadow-b8 p-4 sm:p-7 bg-white flex flex-col gap-2">
+        <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-cobalt">
+          Erasmus+ Handbook · Official Essentials
         </div>
-        <div className="flex items-center justify-center shrink-0">
-          <img
-            src={ERASMUS_SPRITES.trioWalk}
-            alt="Pretty Patty explorer with backpack"
-            draggable={false}
-            className="w-20 h-20 sm:w-28 sm:h-28 object-contain mascot-breathe"
-          />
-        </div>
+        <h2 className="text-xl sm:text-3xl font-extrabold uppercase leading-tight">
+          Everything you need before your journey
+        </h2>
+        <p className="text-xs sm:text-base font-medium text-ink/90 leading-relaxed max-w-3xl">
+          {ERASMUS_ESSENTIALS.intro}
+        </p>
+        {onStartJourney && (
+          <button type="button" onClick={onStartJourney} className="btn bg-neon text-ink !px-3.5 !py-1.5 text-[11px] sm:text-xs self-start mt-1">
+            Go to Journey Map →
+          </button>
+        )}
       </div>
 
       {/* Key Actions KA1 / KA2 / KA3 */}

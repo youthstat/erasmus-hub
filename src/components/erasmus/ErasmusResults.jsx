@@ -1,5 +1,5 @@
 import { ERASMUS_PROPS, ERASMUS_SPRITES } from '../../assets/erasmus/index.js';
-import { JOURNEY_STOPS, OFFICIAL_LINKS, getRatingLevel } from '../../data/erasmusGames.js';
+import { JOURNEY_STOPS, OFFICIAL_LINKS } from '../../data/erasmusGames.js';
 import { MAX_STOP_ATTEMPTS } from '../../firebase/erasmus.js';
 
 const AXES = [
@@ -100,7 +100,6 @@ export default function ErasmusResults({
     100,
     JOURNEY_STOPS.reduce((sum, s) => sum + (Number(games[s.id]?.best) || 0), 0),
   );
-  const rating = getRatingLevel(totalScore);
   const finalBest = Number(games[9]?.best) || 0;
 
   const competenceRatios = {};
@@ -129,16 +128,17 @@ export default function ErasmusResults({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            <span className={`tag text-xs px-2.5 py-0.5 ${rating.badge}`}>{rating.title}</span>
             <span className="font-mono text-xs font-bold text-mute">
               Final Test: {finalBest}/30 PTS
             </span>
           </div>
 
-          <p className="text-xs sm:text-sm font-medium text-ink/90 leading-relaxed">{rating.note}</p>
+          <p className="text-xs sm:text-sm font-medium text-ink/90 leading-relaxed">
+            Your 8-axis Youthpass Radar updates automatically as you complete stops across Pretty Patty’s Competence Trail.
+          </p>
 
           <div className="p-2.5 sm:p-3 rounded-xl border-2 border-ink bg-paper text-[11px] sm:text-xs font-medium">
-            <b>Youthpass Tip:</b> Use the scores on your 8-axis chart below to pick which competences felt strongest and which ones you practised most during your Youth Exchange reflection!
+            <b>Youthpass Tip:</b> Use the scores on your 8-axis chart below to pick which competences felt strongest and which ones you practised most during your project reflection!
           </div>
 
           <div className="flex flex-wrap gap-2 pt-0.5">

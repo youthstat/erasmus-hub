@@ -1487,7 +1487,7 @@ export function FinalTestGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinis
             <div className="font-mono text-xs font-extrabold uppercase text-cobalt">Youthpass Ceremony</div>
             <h3 className="text-xl font-extrabold uppercase">Certificate Scroll Unlocked!</h3>
             <p className="text-sm font-medium mt-1">
-              Open your full 8-axis Youthpass Radar Chart &amp; rating tier now to see every competence in action.
+              Open your full 8-axis Youthpass Radar Chart now to see every competence in action.
             </p>
           </div>
           {onOpenResults && (

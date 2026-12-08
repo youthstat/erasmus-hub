@@ -1,5 +1,5 @@
 import { ERASMUS_BGS, ERASMUS_PROPS, ERASMUS_SPRITES } from '../../assets/erasmus/index.js';
-import { JOURNEY_STOPS, getRatingLevel } from '../../data/erasmusGames.js';
+import { JOURNEY_STOPS } from '../../data/erasmusGames.js';
 import { MAX_STOP_ATTEMPTS } from '../../firebase/erasmus.js';
 
 export default function JourneyMap({
@@ -14,7 +14,6 @@ export default function JourneyMap({
     JOURNEY_STOPS.reduce((sum, s) => sum + (Number(games[s.id]?.best) || 0), 0),
   );
   const completedCount = JOURNEY_STOPS.filter((s) => (games[s.id]?.attempts || 0) > 0).length;
-  const rating = getRatingLevel(totalEarned);
 
   return (
     <div className="flex flex-col gap-4">
@@ -73,7 +72,7 @@ export default function JourneyMap({
               Handbook &amp; Links
             </button>
             <button type="button" onClick={onOpenResults} className="btn bg-sun text-ink !px-2.5 !py-1 text-[11px]">
-              Youthpass Radar ({rating.title})
+              Youthpass Radar
             </button>
           </div>
         </div>

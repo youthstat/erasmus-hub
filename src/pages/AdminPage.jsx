@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext.jsx';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
+import { DEAL_STICKERS } from '../assets/deal_stickers/index.js';
 import kawaiiDragon from '../assets/costumes/kawaii_dragon.webp';
 
 const MissionsSection = lazy(() => import('../components/missions/MissionsSection.jsx'));
@@ -25,6 +26,7 @@ const CrocodileAdminPanel = lazy(() => import('../components/admin/CrocodileAdmi
 const AnnouncementsAdminPanel = lazy(() => import('../components/admin/AnnouncementsAdminPanel.jsx'));
 const DailyVotingAdminPanel = lazy(() => import('../components/admin/DailyVotingAdminPanel.jsx'));
 const ScheduleAdminPanel = lazy(() => import('../components/admin/ScheduleAdminPanel.jsx'));
+const SecretDealAdminPanel = lazy(() => import('../components/admin/SecretDealAdminPanel.jsx'));
 const LeaderboardTable = lazy(() => import('../components/leaderboard/LeaderboardTable.jsx'));
 
 function AdminPanelLoader() {
@@ -48,6 +50,7 @@ export default function AdminPage() {
     openHelpCount,
     pendingPasswordResetCount,
     pendingReflectionCount,
+    pendingSecretDealsCount,
     allAnnouncements,
     dailyVotes,
     dailySuggestions,
@@ -62,7 +65,7 @@ export default function AdminPage() {
 
   const pendingMissions = submissions.filter((s) => s.status === 'pending');
   const pendingSteals = stealRequests.filter((r) => r.status === 'pending');
-  const totalPending = pendingMissions.length + pendingSteals.length + (openHelpCount || 0) + (pendingPasswordResetCount || 0) + (pendingReflectionCount || 0);
+  const totalPending = pendingMissions.length + pendingSteals.length + (openHelpCount || 0) + (pendingPasswordResetCount || 0) + (pendingReflectionCount || 0) + (pendingSecretDealsCount || 0);
 
   const activeId = searchParams.get('w') || null;
   const applyWindow = (id) => {
@@ -158,6 +161,7 @@ export default function AdminPage() {
         { id: 'punishment', icon: V2_STICKERS.mouseBox, label: 'Punish Box', labelDesktop: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
         { id: 'game2048', icon: V2_STICKERS.mouseGamepad, label: 'Rattie 2048', labelDesktop: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
         { id: 'heists', icon: MOUSE_STICKERS.mouseThief, label: 'Heists', labelDesktop: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
+        { id: 'secret-deal', icon: DEAL_STICKERS.ask, label: 'Secret Deal', labelDesktop: "Rattie's Secret Deal", badge: pendingSecretDealsCount, cls: 'bg-[#1F172E] text-[#FFB703]', node: <SecretDealAdminPanel /> },
         { id: 'reflection', icon: V2_STICKERS.mouseHeart, label: 'Reflection', labelDesktop: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel onDirtyChange={setWindowDirty} /> },
         { id: 'crocodile', icon: kawaiiDragon, label: 'Crocodile', labelDesktop: 'Crocodile Phrases', cls: 'bg-[#00E676] text-ink', node: <CrocodileAdminPanel /> },
         { id: 'erasmus', icon: HUB_STICKERS.erasmusBadge, label: 'Erasmus+', labelDesktop: 'Erasmus+ Claims', cls: 'bg-[#FFE200] text-ink', node: <ErasmusAdminPanel /> },
@@ -284,7 +288,7 @@ export default function AdminPage() {
               </div>
               <div className="p-3 sm:p-5 bg-paper grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
                 {section.items.map((item) => {
-                  const isUrgent = ['activity', 'help', 'heists', 'reflection'].includes(item.id);
+                  const isUrgent = ['activity', 'help', 'heists', 'secret-deal', 'reflection'].includes(item.id);
                   const badgeCls = isUrgent && !item.cls.includes('bg-hot') && !item.cls.includes('bg-[#FF4B72]')
                     ? 'bg-hot text-white'
                     : isUrgent

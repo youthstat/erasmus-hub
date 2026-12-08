@@ -140,7 +140,7 @@ export async function giftPoints(senderId, recipientId, rawAmount, rawComment = 
     tx.set(doc(collection(db, 'pointsLog')), {
       userId: recipientId,
       delta: amount,
-      reason: comment ? `🎁 Secret gift received: “${comment}”` : '🎁 Secret gift received!',
+      reason: comment ? `Secret gift received: “${comment}”` : 'Secret gift received!',
       createdAt: serverTimestamp(),
     });
     tx.set(doc(collection(db, 'pointNotices')), {
@@ -335,7 +335,7 @@ export async function approveStealRequest(req) {
       tx.set(doc(collection(db, 'pointsLog')), {
         userId: a.victimId,
         delta: -a.amount,
-        reason: comment ? `🕵️ You were robbed: “${comment}”` : '🕵️ You were robbed!',
+        reason: comment ? `You were robbed: “${comment}”` : 'You were robbed!',
         createdAt: serverTimestamp(),
       });
       tx.set(doc(collection(db, 'pointNotices')), {
