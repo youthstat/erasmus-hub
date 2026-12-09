@@ -73,6 +73,16 @@ import dealCoins from '../../assets/deal_stickers/coins.webp';
 import dealSmug from '../../assets/deal_stickers/smug.webp';
 import dealParty from '../../assets/deal_stickers/party.webp';
 import dealLook from '../../assets/deal_stickers/look.webp';
+import rescue1 from '../../assets/mouse/rescue1.webp';
+import rescue2 from '../../assets/mouse/rescue2.webp';
+import rescue3 from '../../assets/mouse/rescue3.webp';
+import rescue4 from '../../assets/mouse/rescue4.webp';
+import rescue5 from '../../assets/mouse/rescue5.webp';
+import rescue6 from '../../assets/mouse/rescue6.webp';
+import rescue7 from '../../assets/mouse/rescue7.webp';
+import rescue8 from '../../assets/mouse/rescue8.webp';
+import rescue9 from '../../assets/mouse/rescue9.webp';
+import rescue10 from '../../assets/mouse/rescue10.webp';
 import passwordResetImg from '../../assets/images/rattie_password_reset_1796302906600.jpg';
 
 export const SPRITES = {
@@ -148,5 +158,15 @@ export const SPRITES = {
   dealSmug: { src: dealSmug, w: 140, h: 135 },
   dealParty: { src: dealParty, w: 140, h: 131 },
   dealLook: { src: dealLook, w: 140, h: 116 },
+  rescue1: { src: rescue1, w: 119, h: 140 },
+  rescue2: { src: rescue2, w: 103, h: 140 },
+  rescue3: { src: rescue3, w: 118, h: 140 },
+  rescue4: { src: rescue4, w: 98, h: 140 },
+  rescue5: { src: rescue5, w: 133, h: 140 },
+  rescue6: { src: rescue6, w: 104, h: 140 },
+  rescue7: { src: rescue7, w: 115, h: 140 },
+  rescue8: { src: rescue8, w: 125, h: 140 },
+  rescue9: { src: rescue9, w: 118, h: 140 },
+  rescue10: { src: rescue10, w: 123, h: 140 },
   passwordReset: { src: passwordResetImg, w: 512, h: 512 },
 };

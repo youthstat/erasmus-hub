@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
-import { Banner, Card, List } from '../components/games/RulesBits.jsx';
+import { AnimatedMouse, Banner, Card, List } from '../components/games/RulesBits.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { createTicket } from '../firebase/help.js';
 import { CONTACTS, HELP_CATEGORIES, PRIORITIES, COMMON_RESOLUTIONS } from '../config/settings.js';
-import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
+import { SPRITES } from '../components/mascot/sprites.js';
 
 const L = ({ t, children }) => <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">{t}{children}</label>;
 const EMPTY = () => ({ reason: '', comment: '', priority: 'normal', location: '', text: '', contact: '' });
@@ -93,7 +93,11 @@ export default function HelpPage() {
       <Marquee className="bg-hot text-white" items={['ASK THE TEAM', 'ORGANIZERS & FACILITATORS ARE ON CALL', `EMERGENCY: ${contacts.emergencyNumber || '112'}`]} />
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-5 sm:gap-8">
         <Header back />
-        <Banner title="Ask the Team" cls="bg-cobalt text-white">
+        <Banner
+          title="Ask the Team"
+          cls="bg-cobalt text-white"
+          frames={['rescue1', 'rescue3', 'rescue4', 'rescue6', 'rescue7', 'rescue8', 'rescue10', 'rescue5']}
+        >
           A question, a problem or a notice for the organizers and facilitators — send it anonymously or with your name. If someone is in danger, call {contacts.emergencyNumber || '112'} first.
         </Banner>
 
@@ -106,7 +110,12 @@ export default function HelpPage() {
             </div>
             {sent ? (
               <div className="p-5 sm:p-6 bg-neon flex flex-col gap-3 items-start">
-                <div className="text-4xl">{sent.isFacilitator ? '🙋' : '✅'}</div>
+                <img
+                  src={sent.isFacilitator ? SPRITES.rescue4.src : SPRITES.rescue10.src}
+                  alt=""
+                  draggable={false}
+                  className="w-16 h-16 object-contain mascot-pop drop-shadow-[0_3px_0_rgba(17,17,17,0.22)]"
+                />
                 <h2 className="text-xl sm:text-2xl font-extrabold uppercase">
                   {sent.isFacilitator ? `Facilitator Pinged! Case #${sent.caseNo}` : `Sent! Case #${sent.caseNo}`}
                 </h2>
@@ -235,8 +244,11 @@ export default function HelpPage() {
           <aside className="flex flex-col gap-4">
             <Card title="Emergency & on-duty contacts" cls="bg-white">
               <div className="flex items-center gap-3 pb-1">
-                <img src={ERASMUS_STICKERS.firstaid} alt="" className="w-10 h-10 object-contain shrink-0" draggable={false} />
-                <img src={ERASMUS_STICKERS.lifebuoy} alt="" className="w-10 h-10 object-contain shrink-0" draggable={false} />
+                <AnimatedMouse
+                  frames={['rescue7', 'rescue8', 'rescue9', 'rescue10', 'rescue3', 'rescue4']}
+                  speed={850}
+                  className="w-14 h-14"
+                />
                 <span className="font-mono text-xs font-extrabold uppercase text-hot">On-call organizer support</span>
               </div>
               <div>

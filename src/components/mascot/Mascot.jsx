@@ -85,6 +85,10 @@ const JOKES_PAGE = {
     'Polishing that golden trophy for our Top 3 champions! 🏆✨',
     'Keep stacking Hub PTS and Outfit Coins — the podium is calling! 🥇🐭',
   ],
+  help: [
+    'Rescue mouse on standby with my lifebuoy & first-aid kit! Never hesitate to ask! 🛟🩺',
+    'Need a facilitator or quick support? Say where you are and I’ll sprint right over! 🐭💨',
+  ],
 };
 
 const JOKES_THANKS_GOSSIP = [
@@ -226,6 +230,15 @@ function themeForPath(pathname) {
       peek: ['trophy1', 'trophy5'],
       edge: 'trophy3',
       hello: 'trophy3',
+    };
+  }
+  if (pathname.startsWith('/ask')) {
+    return {
+      key: 'help',
+      sit: ['rescue1', 'rescue2', 'rescue4', 'rescue5', 'rescue6', 'rescue8', 'rescue9', 'rescue10'],
+      peek: ['rescue1', 'rescue6'],
+      edge: 'rescue3',
+      hello: 'rescue4',
     };
   }
   return {
