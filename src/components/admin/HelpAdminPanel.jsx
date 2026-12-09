@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../../context/AppContext.jsx';
 import { subscribeTickets, setTicketStatus, removeTicket } from '../../firebase/help.js';
 import { PRIORITIES } from '../../config/settings.js';
@@ -72,15 +73,27 @@ export default function HelpAdminPanel() {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Live In-App & Browser Notifications */}
+      {/* Live In-App & Browser Notifications + Link to Telegram Tab */}
       <section className="box overflow-hidden bg-white">
         <div className="bg-[#00E676] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2">
             <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-            <span>Instant In-App Admin Alerts</span>
+            <span>Instant In-App &amp; Telegram Alerts</span>
           </span>
         </div>
-        <div className="p-4 bg-paper flex flex-col gap-4">
+        <div className="p-4 bg-paper flex flex-col gap-3">
+          <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="font-mono text-xs font-extrabold uppercase">✈️ Telegram Alerts &amp; Screen Checkboxes</div>
+              <p className="text-xs text-mute font-medium mt-0.5">
+                Configure your Telegram connection link, Bot Token, and choose which screens send alerts in the dedicated Telegram tab.
+              </p>
+            </div>
+            <Link to="/admin?w=telegram" className="btn bg-[#38BDF8] text-ink text-xs whitespace-nowrap">
+              Open Telegram Tab
+            </Link>
+          </div>
+
           <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="font-mono text-xs font-extrabold uppercase">Live Browser Alerts</div>
@@ -184,27 +197,45 @@ export default function HelpAdminPanel() {
           <button className="tag bg-white text-ink" onClick={() => setOnlyNew(!onlyNew)}>{onlyNew ? 'SHOW ALL' : 'SHOW NEW ONLY'}</button>
         </div>
         <div className="divide-y-2 divide-ink">
-          {rows.map((t) => (
-            <div key={t.id} className={`p-4 flex flex-col gap-2 ${t.status === 'done' ? 'opacity-60' : ''} ${t.priority === 'emergency' && t.status !== 'done' ? 'bg-hot/15' : ''}`}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="tag bg-ink text-white">CASE #{t.caseNo}</span>
-                <span className="tag bg-sun">{t.categoryTitle}</span>
-                {t.priority && t.priority !== 'normal' && <span className="tag bg-hot text-white">{PRIORITIES.find((p) => p.id === t.priority)?.id.toUpperCase()}</span>}
-                <span className="font-mono text-xs text-mute ml-auto">{when(t)}</span>
-              </div>
-              <div className="font-mono text-xs">from <b>{t.anonymous ? 'Anonymous 🔒' : t.userName}</b>{t.contact && <> · contact: {t.contact}</>}{t.location && <> · location: {t.location}</>}</div>
-              {t.absence ? (
-                <div className="text-sm border-[3px] border-ink rounded-lg bg-white p-3 grid sm:grid-cols-2 gap-x-4 gap-y-1">
-                  <div className="sm:col-span-2"><b>Reason:</b> {t.absence.reason}</div>
-                  {t.absence.comment && <div className="sm:col-span-2"><b>Comment:</b> {t.absence.comment}</div>}
+          {rows.map((t) => {
+            const isFac = t.category === 'facilitator';
+            return (
+              <div
+                key={t.id}
+                className={`p-4 flex flex-col gap-2 ${t.status === 'done' ? 'opacity-60' : ''} ${
+                  t.priority === 'emergency' && t.status !== 'done'
+                    ? 'bg-hot/15'
+                    : isFac && t.status !== 'done'
+                      ? 'bg-[#FFF8DB]'
+                      : ''
+                }`}
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="tag bg-ink text-white">CASE #{t.caseNo}</span>
+                  <span className={`tag ${isFac ? 'bg-hot text-white' : 'bg-sun'}`}>
+                    {isFac ? '🙋 FACILITATOR HELP' : t.categoryTitle}
+                  </span>
+                  {t.priority && t.priority !== 'normal' && <span className="tag bg-hot text-white">{PRIORITIES.find((p) => p.id === t.priority)?.id.toUpperCase()}</span>}
+                  <span className="font-mono text-xs text-mute ml-auto">{when(t)}</span>
                 </div>
-              ) : <p className="whitespace-pre-line break-words text-sm">{t.text}</p>}
-              <div className="flex gap-2">
-                <button className="tag bg-neon" onClick={() => run(() => setTicketStatus(t.id, t.status === 'done' ? 'new' : 'done'))}>{t.status === 'done' ? 'REOPEN' : '✓ DONE'}</button>
-                <button className="tag bg-white" onClick={() => confirm('Delete this message?') && run(() => removeTicket(t.id))}>DELETE</button>
+                <div className="font-mono text-xs">
+                  from <b>{t.anonymous ? 'Anonymous 🔒' : t.userName}</b>
+                  {t.contact && <> · contact: {t.contact}</>}
+                  {t.location && <> · <b className="text-hot">📍 {t.location}</b></>}
+                </div>
+                {t.absence ? (
+                  <div className="text-sm border-[3px] border-ink rounded-lg bg-white p-3 grid sm:grid-cols-2 gap-x-4 gap-y-1">
+                    <div className="sm:col-span-2"><b>Reason:</b> {t.absence.reason}</div>
+                    {t.absence.comment && <div className="sm:col-span-2"><b>Comment:</b> {t.absence.comment}</div>}
+                  </div>
+                ) : <p className="whitespace-pre-line break-words text-sm">{t.text}</p>}
+                <div className="flex gap-2">
+                  <button className="tag bg-neon" onClick={() => run(() => setTicketStatus(t.id, t.status === 'done' ? 'new' : 'done'))}>{t.status === 'done' ? 'REOPEN' : '✓ DONE'}</button>
+                  <button className="tag bg-white" onClick={() => confirm('Delete this message?') && run(() => removeTicket(t.id))}>DELETE</button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           {rows.length === 0 && <p className="p-4 font-mono text-sm">{onlyNew ? 'No new messages.' : 'No messages yet.'}</p>}
         </div>
       </section>

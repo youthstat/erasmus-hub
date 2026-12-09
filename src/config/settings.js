@@ -32,7 +32,9 @@ export const CONTACTS = {
   infoDesk: 'Info desk in the central hall',
 };
 export const ADMIN_NOTIFY_EMAIL = 'demianets20@gmail.com'; // пошта для сповіщень про звернення "Ask the Team"
-export const HELP_NOTIFY_WEBHOOK_URL = '';                 // URL Google Apps Script (Email + Telegram), можна також вставити в адмінці
+export const TELEGRAM_BOT_TOKEN = '';                      // токен Telegram-бота (можна вписати тут або в Адмінці → Help Desk)
+export const TELEGRAM_CHAT_ID = '';                        // ID чату або групи Telegram для сповіщень
+export const HELP_NOTIFY_WEBHOOK_URL = '';                 // або URL Google Apps Script / Cloudflare Worker, можна також вставити в адмінці
 export const RESET_EMAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbzRIWNbjQw5cyGjHhaBt-gTw4FDwUM6A0PLxX3N6_TJjossIMauhlOwORG8Ix8Oni8rrA/exec'; // URL скрипта для листів скидання пароля HUB FOR YOUTH
 
 /* ---------- Rattie Patty (мишка) ---------- */
@@ -40,8 +42,72 @@ export const GOSSIP_POINTS = 5;          // балів за один госіп
 export const GOSSIP_MIN_WORDS = 4;       // мінімум слів (більше трьох = 4+)
 export const MAX_GOSSIP_LENGTH = 500;    // максимум символів
 
-/* Категорії звернень. kind: 'absence' = окрема форма "запізнитись / відсутній на сесії"; решта мають однакові поля */
+export const TELEGRAM_ALERT_SCREENS = [
+  {
+    id: 'facilitator_help',
+    label: 'Facilitator Help',
+    screen: 'Ask the Team → Facilitator Help',
+    description: 'When a participant requests a facilitator at their location.',
+    sticker: V2_STICKERS.uiChatQuestion,
+  },
+  {
+    id: 'help_ticket',
+    label: 'Ask the Team (Help Desk)',
+    screen: 'Ask the Team → Other Categories',
+    description: 'Medical, room, conflict, absence, travel, or general questions.',
+    sticker: V2_STICKERS.mouseAlert,
+  },
+  {
+    id: 'mission_submission',
+    label: 'Missions & Challenges',
+    screen: 'Home Missions / Schedule / Mouse Challenge',
+    description: 'When a participant submits a mission or activity challenge for approval.',
+    sticker: V2_STICKERS.mouseTarget,
+  },
+  {
+    id: 'heist_pending',
+    label: 'Rattie Heists',
+    screen: 'Rattie Heists Page',
+    description: 'When a participant submits a heist steal request for review.',
+    sticker: MOUSE_STICKERS.mouseThief,
+  },
+  {
+    id: 'secret_deal',
+    label: "Rattie's Secret Deal",
+    screen: 'Secret Deal Page',
+    description: 'Proposals/dares to Organizers, proof notes, or reported deals.',
+    sticker: V2_STICKERS.uiHandshake,
+  },
+  {
+    id: 'reflection_submitted',
+    label: 'Daily Reflection',
+    screen: 'Daily Reflection Page',
+    description: 'When a team marks today’s reflection as completed.',
+    sticker: V2_STICKERS.mouseHeart,
+  },
+  {
+    id: 'password_reset_request',
+    label: 'Password Reset Requests',
+    screen: 'Account Sign-in Modal',
+    description: 'When a participant asks for admin password reset unlock.',
+    sticker: V2_STICKERS.uiLock,
+  },
+  {
+    id: 'admin_digest',
+    label: 'Admin Report & Gossips',
+    screen: 'Rattie "-" Digest Command',
+    description: 'Summary report of pending reviews and gossip dump triggered via "-".',
+    sticker: V2_STICKERS.mouseChat,
+  },
+];
+
+export const DEFAULT_TELEGRAM_SCREENS = Object.fromEntries(
+  TELEGRAM_ALERT_SCREENS.map((s) => [s.id, true]),
+);
+
+/* Категорії звернень. kind: 'absence' = окрема форма "запізнитись / відсутній на сесії"; kind: 'facilitator' = виклик фасилітатора; решта мають однакові поля */
 export const HELP_CATEGORIES = [
+  { id: 'facilitator', icon: '🙋', sticker: V2_STICKERS.uiChatQuestion, glyph: HUB_STICKERS.iconChat, shortTitle: 'Facilitator', title: 'Facilitator Help', kind: 'facilitator', hint: 'Not sure how a task, mission, or game works? Write where you are right now and a facilitator will come help you.' },
   { id: 'absence',  icon: '🏃', sticker: HUB_STICKERS.helpAbsence, glyph: HUB_STICKERS.iconAlarm, shortTitle: 'Absence', title: 'Late / absent notice', kind: 'absence', hint: 'Tell the organizers that you will be late or absent and why. Write in the comment anything they should know.' },
   { id: 'medical',  icon: '🏥', sticker: HUB_STICKERS.helpMedical, glyph: HUB_STICKERS.iconHeart, shortTitle: 'Medical', title: 'Medical & wellbeing', hint: 'Symptoms, medication, first aid. In an emergency call the number on the right first.' },
   { id: 'room',     icon: '🏠', sticker: HUB_STICKERS.helpRoom, glyph: HUB_STICKERS.iconBed, shortTitle: 'Room', title: 'Accommodation & room', hint: 'Lost key, heating, noise, linen, Wi-Fi in the room.' },

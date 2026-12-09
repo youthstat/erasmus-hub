@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ModalShell from '../modals/ModalShell.jsx';
 import MouseAvatar from '../ui/MouseAvatar.jsx';
+import PWAInstallButton from '../ui/PWAInstallButton.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatScore } from '../../utils/format.js';
 import { ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
@@ -67,9 +68,11 @@ export default function Header({ back }) {
         : 'Notifications'}
       title="Notifications"
       className={`${iconChipCls} relative ${
-        totalNotificationCount > 0
-          ? 'bg-sun text-ink ring-2 ring-sun/70'
-          : 'bg-white text-ink hover:bg-sun/50'
+        totalNotificationCount > 1
+          ? 'notif-slow-blink'
+          : totalNotificationCount === 1
+            ? 'bg-sun text-ink ring-2 ring-sun/70'
+            : 'bg-white text-ink hover:bg-sun/50'
       }`}
     >
       <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
@@ -134,6 +137,7 @@ export default function Header({ back }) {
           )}
           {mediaButton}
           {topNotificationButton}
+          <PWAInstallButton />
           {profileButton}
         </div>
       </header>

@@ -8,6 +8,7 @@ import smug from './smug.webp';
 import back from './back.webp';
 import party from './party.webp';
 import look from './look.webp';
+import pointerHand from './pointer_hand.webp';
 
 export const DEAL_STICKERS = {
   ask,
@@ -20,4 +21,5 @@ export const DEAL_STICKERS = {
   back,
   party,
   look,
+  pointerHand,
 };

@@ -73,6 +73,18 @@ const JOKES_PAGE = {
     'Zero talking, maximum dramatic waving! Even a dragon mouse can mime a pizza! 🐉🍕',
     'Gestures only! Don’t worry, my tail won’t give away the secret word! 🤫🐊',
   ],
+  secretDeal: [
+    'Shhh… cloak on, cards ready! Got a secret deal to pitch today? 🃏🖤',
+    'No risk until you both agree — let’s make an offer nobody can resist! 🤝✨',
+  ],
+  voting: [
+    'Every ballot counts! Drop your pick into the box — 100% anonymous! 🗳️🐭',
+    'Don’t forget to vote before the box closes! Who shines brightest today? ✔️✨',
+  ],
+  leaderboard: [
+    'Polishing that golden trophy for our Top 3 champions! 🏆✨',
+    'Keep stacking Hub PTS and Outfit Coins — the podium is calling! 🥇🐭',
+  ],
 };
 
 const JOKES_THANKS_GOSSIP = [
@@ -187,6 +199,33 @@ function themeForPath(pathname) {
       peek: ['play2048_1', 'play2048_3'],
       edge: 'play2048_2',
       hello: 'hello',
+    };
+  }
+  if (pathname.startsWith('/secret-deal')) {
+    return {
+      key: 'secretDeal',
+      sit: ['dealHand', 'dealWow', 'dealThink', 'dealCoins', 'dealSmug', 'dealLook'],
+      peek: ['dealPeek', 'dealAsk'],
+      edge: 'dealPeek',
+      hello: 'dealParty',
+    };
+  }
+  if (pathname.startsWith('/daily-voting')) {
+    return {
+      key: 'voting',
+      sit: ['vote1', 'vote2', 'vote3', 'vote4', 'vote5'],
+      peek: ['vote1', 'vote4'],
+      edge: 'vote4',
+      hello: 'vote5',
+    };
+  }
+  if (pathname.startsWith('/leaderboard')) {
+    return {
+      key: 'leaderboard',
+      sit: ['trophy1', 'trophy2', 'trophy3', 'trophy4', 'trophy5'],
+      peek: ['trophy1', 'trophy5'],
+      edge: 'trophy3',
+      hello: 'trophy3',
     };
   }
   return {

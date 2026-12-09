@@ -9,9 +9,12 @@ import {
 
 export default function SecretDealAdminPanel() {
   const {
+    users,
     secretDeals,
     allSecretDealTasks,
+    sendAdminSecretDeal,
     respondSecretDeal,
+    resolveReportedSecretDeal,
     reviewSecretDealProof,
     resolveSecretDealChallenge,
     saveSecretDealTask,
@@ -19,8 +22,17 @@ export default function SecretDealAdminPanel() {
     resetSecretDealTasksToSeed,
   } = useApp();
 
+  // Admin -> Participants broadcast deal form state
+  const [offerAll, setOfferAll] = useState(true);
+  const [offerUserIds, setOfferUserIds] = useState([]);
+  const [offerTitle, setOfferTitle] = useState('');
+  const [offerDesc, setOfferDesc] = useState('');
+  const [offerPts, setOfferPts] = useState(40);
+  const [offerBusy, setOfferBusy] = useState(false);
+
   // Per-deal draft inputs for organizer reply notes / price / settlement
   const [dealDrafts, setDealDrafts] = useState({});
+  const [reportDrafts, setReportDrafts] = useState({});
   const [proofNotes, setProofNotes] = useState({});
   const [zoomPhoto, setZoomPhoto] = useState('');
   const [busyId, setBusyId] = useState('');
@@ -38,10 +50,11 @@ export default function SecretDealAdminPanel() {
   const [confirmDelId, setConfirmDelId] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const pendingProposals = secretDeals.filter((d) => d.status === 'wait');
-  const pendingProofs = secretDeals.filter((d) => d.status === 'proof_pending');
-  const activeDares = secretDeals.filter((d) => d.mode === 'challenge' && d.status === 'deal');
-  const activeDeals = secretDeals.filter((d) => d.mode !== 'challenge' && d.status === 'deal');
+  const reportedDeals = secretDeals.filter((d) => d.status === 'reported');
+  const pendingProposals = secretDeals.filter((d) => d.targetType !== 'participant' && d.status === 'wait');
+  const pendingProofs = secretDeals.filter((d) => (d.targetType !== 'participant' || d.issuedByAdmin) && d.status === 'proof_pending');
+  const activeDares = secretDeals.filter((d) => d.targetType !== 'participant' && d.mode === 'challenge' && d.status === 'deal');
+  const activeDeals = secretDeals.filter((d) => (d.targetType !== 'participant' || d.issuedByAdmin) && d.mode !== 'challenge' && d.status === 'deal');
   const finishedDeals = secretDeals.filter((d) => ['done', 'no', 'fold', 'raised'].includes(d.status)).slice(0, 25);
 
   const getDraft = (d) => dealDrafts[d.id] || { reply: '', price: String(d.price ?? 50) };
@@ -88,11 +101,68 @@ export default function SecretDealAdminPanel() {
       setMsg({
         kind: 'ok',
         text: completedByOrganizer
-          ? `${d.targetOrganizer || 'Organizer'} completed dare — deducted −${(Number(d.price) || 0) * 3} PTS from ${d.userName}.`
-          : `Dare not completed — awarded +${d.cardPts || 25} PTS to ${d.userName}!`,
+          ? `${d.targetOrganizer || 'Organizer'} fulfilled dare — deducted −${Number(d.price) || 0} PTS from ${d.userName}.`
+          : `Dare declined — 0 PTS awarded or deducted from ${d.userName}.`,
       });
     } catch (err) {
       setMsg({ kind: 'err', text: err.message || 'Could not resolve dare.' });
+    } finally {
+      setBusyId('');
+    }
+  };
+
+  const toggleOfferUser = (uid) => {
+    setOfferUserIds((prev) => (prev.includes(uid) ? prev.filter((x) => x !== uid) : [...prev, uid]));
+  };
+
+  const handleSendAdminOffer = async (e) => {
+    e.preventDefault();
+    if (offerBusy) return;
+    setOfferBusy(true);
+    setMsg(null);
+    try {
+      const count = await sendAdminSecretDeal({
+        sendToAll: offerAll,
+        targetUserIds: offerUserIds,
+        title: offerTitle,
+        description: offerDesc,
+        rewardPts: offerPts,
+      });
+      setOfferTitle('');
+      setOfferDesc('');
+      setMsg({
+        kind: 'ok',
+        text: `Sent organizer deal (+${offerPts} PTS) to ${count} participant${count === 1 ? '' : 's'}!`,
+      });
+    } catch (err) {
+      setMsg({ kind: 'err', text: err.message || 'Could not send deal offer.' });
+    } finally {
+      setOfferBusy(false);
+    }
+  };
+
+  const handleResolveReport = async (d, mode = 'penalize') => {
+    setBusyId(d.id);
+    setMsg(null);
+    const rd = reportDrafts[d.id] || { extra: 0, note: '' };
+    const extraPenalty = mode === 'penalize' ? Math.max(0, Math.round(Number(rd.extra) || 0)) : 0;
+    const returnStake = mode === 'return';
+    try {
+      await resolveReportedSecretDeal(d.id, {
+        extraPenalty,
+        returnStake,
+        adminNote: rd.note || '',
+      });
+      setMsg({
+        kind: 'ok',
+        text: returnStake
+          ? `Returned held ${d.heldPoints || 0} PTS to ${d.userName} & resolved report.`
+          : extraPenalty > 0
+            ? `Report resolved! Extra −${extraPenalty} PTS deducted from ${d.userName}.`
+            : `Report marked resolved for ${d.userName}.`,
+      });
+    } catch (err) {
+      setMsg({ kind: 'err', text: err.message || 'Could not resolve report.' });
     } finally {
       setBusyId('');
     }
@@ -194,10 +264,13 @@ export default function SecretDealAdminPanel() {
             Rattie&apos;s Secret Deal · Admin Inbox
           </h3>
           <p className="text-xs text-white/85 mt-0.5">
-            All participant deals, custom proposals, organizer dares (3× deduction vs card win), and completion proof notes arrive directly here in real time.
+            All participant deals, custom proposals, organizer dares (1× stake if fulfilled, 0 PTS if declined), and completion proof notes arrive directly here in real time.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {reportedDeals.length > 0 && (
+            <span className="tag bg-hot text-white">{reportedDeals.length} reports</span>
+          )}
           <span className="tag bg-sun text-ink">{pendingProposals.length} new proposals</span>
           <span className="tag bg-[#B89CFF] text-ink">{pendingProofs.length} proof notes</span>
           {activeDares.length > 0 && (
@@ -213,6 +286,203 @@ export default function SecretDealAdminPanel() {
           <span>{msg.text}</span>
           <button type="button" onClick={() => setMsg(null)} className="tag bg-white text-ink !text-[10px]">✕</button>
         </div>
+      )}
+
+      {/* SEND DEAL TO EVERYONE OR SPECIFIC PARTICIPANTS */}
+      <section className="box overflow-hidden">
+        <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-3 font-mono font-extrabold uppercase">
+          Send Secret Deal Offer to Participants
+        </div>
+        <form onSubmit={handleSendAdminOffer} className="p-4 bg-white flex flex-col gap-3">
+          <p className="text-xs text-mute">
+            Offer a deal to everyone or selected participants. If they accept and complete it, you confirm to award the points; if they decline, 0 PTS are deducted.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setOfferAll(true)}
+              className={`tag cursor-pointer ${offerAll ? 'bg-cobalt text-white' : 'bg-white text-ink'}`}
+            >
+              Everyone ({users.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setOfferAll(false)}
+              className={`tag cursor-pointer ${!offerAll ? 'bg-cobalt text-white' : 'bg-white text-ink'}`}
+            >
+              Pick Specific Participants ({offerUserIds.length})
+            </button>
+          </div>
+
+          {!offerAll && (
+            <div className="border-2 border-ink rounded-xl bg-paper p-2.5 max-h-40 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              {users.map((u) => {
+                const checked = offerUserIds.includes(u.id);
+                return (
+                  <label
+                    key={u.id}
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs font-bold cursor-pointer ${
+                      checked ? 'bg-sun border-ink text-ink' : 'bg-white border-ink/20 text-ink'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleOfferUser(u.id)}
+                    />
+                    <span className="truncate">{u.name}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="grid sm:grid-cols-12 gap-2.5">
+            <div className="sm:col-span-9">
+              <label className="font-mono text-[10px] font-bold uppercase block mb-1">Deal Title *</label>
+              <input
+                type="text"
+                required
+                maxLength={100}
+                value={offerTitle}
+                onChange={(e) => setOfferTitle(e.target.value)}
+                placeholder="e.g. Host Tonight's Icebreaker / Help Film Today's Recap"
+                className="input shadow-none"
+              />
+            </div>
+            <div className="sm:col-span-3">
+              <label className="font-mono text-[10px] font-bold uppercase block mb-1">Reward PTS *</label>
+              <input
+                type="number"
+                min={5}
+                max={300}
+                required
+                value={offerPts}
+                onChange={(e) => setOfferPts(e.target.value)}
+                className="input shadow-none text-right tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-mono text-[10px] font-bold uppercase block mb-1">Task / Deal Details *</label>
+            <textarea
+              rows={2}
+              required
+              maxLength={600}
+              value={offerDesc}
+              onChange={(e) => setOfferDesc(e.target.value)}
+              placeholder="Explain what they need to do to earn the reward..."
+              className="input shadow-none text-xs font-sans"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={offerBusy}
+            className="btn bg-neon text-ink text-xs self-start disabled:opacity-50"
+          >
+            {offerBusy
+              ? 'Sending Deal…'
+              : offerAll
+                ? `Send Deal to All (${users.length})`
+                : `Send Deal to Selected (${offerUserIds.length})`}
+          </button>
+        </form>
+      </section>
+
+      {/* 0. REPORTED P2P PROPOSALS (RESPECT & CONDUCT) */}
+      {reportedDeals.length > 0 && (
+        <section className="box overflow-hidden">
+          <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-extrabold uppercase">
+            ⚑ Reported Respect Concerns · {reportedDeals.length} needing review
+          </div>
+          <div className="divide-y-2 divide-ink bg-white">
+            {reportedDeals.map((d) => {
+              const rd = reportDrafts[d.id] || { extra: d.price || 20, note: '' };
+              const setRd = (patch) => setReportDrafts((prev) => ({
+                ...prev,
+                [d.id]: { ...rd, ...patch },
+              }));
+              return (
+                <div key={d.id} className="p-4 flex flex-col gap-3 bg-[#FFF4F6]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="tag bg-hot text-white !text-[10px]">
+                        Reported by: {d.reportedByName || d.targetUserName}
+                      </span>
+                      <span className="tag bg-ink text-[#FFB703] !text-[10px]">
+                        Sender: {d.userName} {d.anonymous ? '(was Anonymous)' : ''}
+                      </span>
+                    </div>
+                    <span className="tag bg-white text-ink !text-[10px] tabular-nums">
+                      Offered {d.price} PTS · Already deducted −{Math.abs(d.finalDelta || d.price * 2)} PTS
+                    </span>
+                  </div>
+
+                  <div className="bg-white border-2 border-ink rounded-xl p-3 text-xs">
+                    <div className="font-mono text-[10px] font-extrabold uppercase text-hot">Recipient&apos;s Report Note</div>
+                    <p className="font-bold mt-0.5 whitespace-pre-line break-words">{d.reportReason}</p>
+                  </div>
+
+                  <div className="bg-paper border border-ink/30 rounded-xl p-2.5 text-xs space-y-1">
+                    <div className="font-mono text-[10px] font-bold uppercase text-mute">
+                      Original Proposal: {d.taskTitle || 'Secret Deal'}
+                    </div>
+                    {d.give && <p><b>Offered:</b> {d.give}</p>}
+                    {d.want && <p><b>Conditions:</b> {d.want}</p>}
+                    {d.notes && <p><b>Notes:</b> {d.notes}</p>}
+                  </div>
+
+                  <div className="grid sm:grid-cols-12 gap-2 items-end">
+                    <div className="sm:col-span-6">
+                      <label className="font-mono text-[10px] font-bold uppercase block mb-1">
+                        Organizer Note to Sender (optional)
+                      </label>
+                      <input
+                        type="text"
+                        maxLength={400}
+                        value={rd.note}
+                        onChange={(e) => setRd({ note: e.target.value })}
+                        placeholder="Reminder about respectful communication..."
+                        className="input shadow-none bg-white"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="font-mono text-[10px] font-bold uppercase block mb-1">Extra Penalty</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={500}
+                        value={rd.extra}
+                        onChange={(e) => setRd({ extra: e.target.value })}
+                        className="input shadow-none bg-white text-right tabular-nums"
+                      />
+                    </div>
+                    <div className="sm:col-span-4 flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        disabled={busyId === d.id}
+                        onClick={() => handleResolveReport(d, 'penalize')}
+                        className="btn bg-hot text-white text-xs flex-1"
+                      >
+                        Forfeit {Number(rd.extra) > 0 ? `+ −${Number(rd.extra)}` : ''} &amp; Resolve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyId === d.id}
+                        onClick={() => handleResolveReport(d, 'return')}
+                        className="btn bg-white text-ink text-xs"
+                      >
+                        Return {d.heldPoints || 0} &amp; Resolve
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
 
       {/* 1. NEW PROPOSALS & CUSTOM DEALS INBOX */}
@@ -231,9 +501,6 @@ export default function SecretDealAdminPanel() {
                   <div className="flex flex-wrap items-center gap-2">
                     <b className="text-sm">{d.userName}</b>
                     <span className={`tag !text-[10px] ${modeMeta.badgeCls}`}>{modeMeta.shortLabel}</span>
-                    <span className="tag bg-[#1F172E] text-[#FFB703] !text-[10px]">
-                      {d.cardName} {d.cardPts ? `(+${d.cardPts} PTS)` : ''}
-                    </span>
                     {isDare && d.targetOrganizer && (
                       <span className="tag bg-white text-ink !text-[10px]">
                         Target: {d.targetOrganizer}
@@ -242,7 +509,7 @@ export default function SecretDealAdminPanel() {
                   </div>
                   <span className="tag bg-neon text-ink tabular-nums">
                     {isDare
-                      ? `Offers ${d.price} PTS (3× = ${d.price * 3})`
+                      ? `Dare Stake: −${d.price} PTS (1×)`
                       : d.price > 0
                         ? `${d.pointsDirection === 'spend' ? '−' : '+'}${d.price} PTS`
                         : 'Barter / 0 PTS'}
@@ -253,7 +520,7 @@ export default function SecretDealAdminPanel() {
                   {d.give && (
                     <div className="bg-paper border border-ink/25 rounded-lg p-2.5">
                       <div className="font-mono text-[10px] font-bold uppercase text-mute">
-                        {isDare ? 'Participant offers' : 'Participant commits'}
+                        {isDare ? 'Participant note' : 'Participant commits'}
                       </div>
                       <p className="mt-0.5 whitespace-pre-line break-words">{d.give}</p>
                     </div>
@@ -336,15 +603,15 @@ export default function SecretDealAdminPanel() {
                       onClick={() => handleResolveDare(d, true)}
                       className="tag bg-ink text-white cursor-pointer"
                     >
-                      ✓ {d.targetOrganizer || 'Organizer'} Did It Immediately (−{d.price * 3} PTS)
+                      ✓ {d.targetOrganizer || 'Organizer'} Fulfilled Dare (−{d.price} PTS)
                     </button>
                     <button
                       type="button"
                       disabled={busyId === d.id}
                       onClick={() => handleResolveDare(d, false)}
-                      className="tag bg-neon text-ink cursor-pointer"
+                      className="tag bg-white text-ink cursor-pointer"
                     >
-                      ★ Organizer Refuses Dare (+{d.cardPts || 25} PTS to {d.userName})
+                      ✕ Decline / Cancel Dare (0 PTS)
                     </button>
                   </div>
                 )}
@@ -357,7 +624,7 @@ export default function SecretDealAdminPanel() {
         </div>
       </section>
 
-      {/* 2. ACTIVE ORGANIZER DARES (3x vs CARD WIN) */}
+      {/* 2. ACTIVE ORGANIZER DARES (1x STAKE ON FULFILLMENT) */}
       {activeDares.length > 0 && (
         <section className="box overflow-hidden">
           <div className="bg-[#FF4B72] text-white border-b-[3px] border-ink px-4 py-3 font-mono font-extrabold uppercase">
@@ -370,14 +637,11 @@ export default function SecretDealAdminPanel() {
                   <div className="flex flex-wrap items-center gap-2">
                     <b className="text-sm">{d.userName}</b>
                     <span className="tag bg-ink text-white !text-[10px]">
-                      Target: {d.targetOrganizer || 'Organizer'}
-                    </span>
-                    <span className="tag bg-sun text-ink !text-[10px]">
-                      Card: {d.cardName} (+{d.cardPts || 25} PTS)
+                      For: {d.targetOrganizer || 'Organizer'}
                     </span>
                   </div>
                   <span className="font-mono text-xs font-extrabold tabular-nums">
-                    Offer {d.price} PTS → 3× = −{d.price * 3} PTS
+                    Stake: −{d.price} PTS (1× if fulfilled)
                   </span>
                 </div>
                 <p className="text-xs bg-paper border border-ink/25 rounded-lg p-2.5">
@@ -396,17 +660,17 @@ export default function SecretDealAdminPanel() {
                     type="button"
                     disabled={busyId === d.id}
                     onClick={() => handleResolveDare(d, true)}
-                    className="btn bg-hot text-white text-xs"
+                    className="btn bg-neon text-ink text-xs"
                   >
-                    ✓ Completed (−{d.price * 3} PTS)
+                    ✓ Fulfilled (−{d.price} PTS)
                   </button>
                   <button
                     type="button"
                     disabled={busyId === d.id}
                     onClick={() => handleResolveDare(d, false)}
-                    className="btn bg-neon text-ink text-xs"
+                    className="btn bg-white text-ink text-xs"
                   >
-                    ★ Failed (+{d.cardPts || 25} PTS)
+                    ✕ Declined / Cancelled (0 PTS)
                   </button>
                 </div>
               </div>
@@ -437,9 +701,12 @@ export default function SecretDealAdminPanel() {
                   )}
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <b className="text-sm">{d.userName}</b>
+                      <b className="text-sm">{d.issuedByAdmin ? d.targetUserName : d.userName}</b>
+                      {d.issuedByAdmin && (
+                        <span className="tag bg-cobalt text-white !text-[10px]">Organizer Offer</span>
+                      )}
                       <span className={`tag !text-[10px] ${isSubmitted ? 'bg-[#B89CFF] text-ink' : 'bg-cobalt text-white'}`}>
-                        {isSubmitted ? 'Proof Notes Ready' : 'Approved · In Progress'}
+                        {isSubmitted ? 'Completion Note Ready' : 'Accepted · In Progress'}
                       </span>
                       <span className="tag bg-[#FFB703] text-ink !text-[10px]">
                         {d.price > 0 ? `${d.pointsDirection === 'spend' ? '−' : '+'}${d.price} PTS` : 'Barter / 0 PTS'}
@@ -653,7 +920,10 @@ export default function SecretDealAdminPanel() {
           {finishedDeals.map((d) => (
             <div key={d.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="min-w-0 flex-1">
-                <b>{d.userName}</b> · {d.mode === 'challenge' ? `Dare for ${d.targetOrganizer || 'Organizer'}` : (d.taskTitle || d.cardName)}
+                <b>{d.userName}</b>
+                {d.targetType === 'participant' && d.targetUserName ? ` → ${d.targetUserName}` : ''}
+                {' · '}
+                {d.mode === 'challenge' ? `Dare for ${d.targetOrganizer || 'Organizer'}` : (d.taskTitle || 'Secret Deal')}
                 {d.result && <div className="text-[11px] text-mute">{d.result}</div>}
                 {d.adminNote && <div className="text-[11px] text-cobalt">Note: “{d.adminNote}”</div>}
               </div>

@@ -474,9 +474,11 @@ export default function BottomBar() {
                   className={`absolute w-[46px] sm:w-[54px] flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl border ${
                     isDragging ? '' : 'transition-[transform,opacity] duration-200 ease-out'
                   } cursor-pointer ${
-                    active
-                      ? 'bg-white border-ink text-ink shadow-sm'
-                      : 'bg-white border-transparent hover:border-ink/20 text-ink'
+                    item.id === 'alerts' && item.badge > 1
+                      ? 'notif-slow-blink border-ink'
+                      : active
+                        ? 'bg-white border-ink text-ink shadow-sm'
+                        : 'bg-white border-transparent hover:border-ink/20 text-ink'
                   }`}
                 >
                   <div className="relative">

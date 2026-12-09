@@ -5,6 +5,7 @@ import MouseAvatar from '../components/ui/MouseAvatar.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { countryOf } from '../hooks/useGame.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
+import { SPRITES } from '../components/mascot/sprites.js';
 import { computeDailyWindowState } from '../utils/kyivTime.js';
 
 function CategoryExplanationModal({ category, onClose }) {
@@ -535,9 +536,9 @@ export default function DailyVotingPage() {
               ) : hasVotedToday ? (
                 <div className="box p-5 sm:p-6 bg-gradient-to-br from-[#FFF9D6] via-white to-[#D7ECFF] shadow-b6 flex flex-col items-center text-center gap-2.5">
                   <img
-                    src={CUSTOM_STICKERS.badgeCheck}
+                    src={SPRITES.vote5.src}
                     alt=""
-                    className="w-12 h-12 object-contain"
+                    className="w-16 h-16 object-contain"
                     draggable={false}
                   />
                   <h2 className="text-lg sm:text-xl font-extrabold uppercase text-ink">

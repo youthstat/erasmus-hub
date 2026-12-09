@@ -1,4 +1,4 @@
-import { GOSSIP_POINTS, GOSSIP_MIN_WORDS, MAX_GOSSIP_LENGTH, ADMIN_PASSWORD, CONTACTS, MEDIA_UPLOAD_URL, ADMIN_NOTIFY_EMAIL, HELP_NOTIFY_WEBHOOK_URL, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../config/settings.js';
+import { GOSSIP_POINTS, GOSSIP_MIN_WORDS, MAX_GOSSIP_LENGTH, ADMIN_PASSWORD, CONTACTS, MEDIA_UPLOAD_URL, ADMIN_NOTIFY_EMAIL, HELP_NOTIFY_WEBHOOK_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, DEFAULT_TELEGRAM_SCREENS, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../config/settings.js';
 import {
   collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy,
   serverTimestamp, increment, writeBatch, limit, getDoc, getDocs, runTransaction, arrayUnion,
@@ -1107,22 +1107,34 @@ async function gossipId(userId, text) {
   return [...new Uint8Array(buf)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function resolveAlertWebhookUrl(customWebhookUrl = '') {
-  const clean = String(customWebhookUrl || '').trim();
-  if (/^https:\/\//i.test(clean)) return clean;
+async function resolveAlertConfig(customWebhookUrl = '') {
+  const clean = String(customWebhookUrl || HELP_NOTIFY_WEBHOOK_URL || '').trim();
+  let webhookUrl = /^https:\/\//i.test(clean) ? clean : '';
+  let telegramBotToken = String(TELEGRAM_BOT_TOKEN || '').trim();
+  let telegramChatId = String(TELEGRAM_CHAT_ID || '').trim();
   try {
     const hubSnap = await getDoc(doc(db, 'settings', 'hub'));
-    const stored = hubSnap.exists() ? String(hubSnap.data()?.notifyWebhookUrl || '').trim() : '';
-    if (/^https:\/\//i.test(stored)) return stored;
+    if (hubSnap.exists()) {
+      const d = hubSnap.data() || {};
+      if (!webhookUrl && typeof d.notifyWebhookUrl === 'string' && /^https:\/\//i.test(d.notifyWebhookUrl.trim())) {
+        webhookUrl = d.notifyWebhookUrl.trim();
+      }
+      if (!telegramBotToken && typeof d.telegramBotToken === 'string') {
+        telegramBotToken = d.telegramBotToken.trim();
+      }
+      if (!telegramChatId && typeof d.telegramChatId === 'string') {
+        telegramChatId = d.telegramChatId.trim();
+      }
+    }
   } catch {
     // ignore fallback lookup errors
   }
-  return '';
+  return { webhookUrl, telegramBotToken, telegramChatId };
 }
 
 export async function sendAdminTelegramDigest({ includeGossips = true } = {}, customWebhookUrl = '') {
   const [
-    webhookUrl,
+    alertConfig,
     pendingSubsSnap,
     pendingHeistsSnap,
     pendingReflSnap,
@@ -1130,7 +1142,7 @@ export async function sendAdminTelegramDigest({ includeGossips = true } = {}, cu
     pendingResetsSnap,
     gossipsSnap,
   ] = await Promise.all([
-    resolveAlertWebhookUrl(customWebhookUrl),
+    resolveAlertConfig(customWebhookUrl),
     getDocs(query(collection(db, 'submissions'), where('status', '==', 'pending'))),
     getDocs(query(collection(db, 'stealRequests'), where('status', '==', 'pending'))),
     getDocs(query(collection(db, 'reflectionLogs'), where('status', '==', 'pending'))),
@@ -1196,7 +1208,7 @@ export async function sendAdminTelegramDigest({ includeGossips = true } = {}, cu
       adminEmail: ADMIN_NOTIFY_EMAIL,
       createdAt: new Date().toISOString(),
     },
-    webhookUrl,
+    alertConfig,
   );
 
   if (includeGossips && gossipsList.length > 0) {
@@ -1229,7 +1241,7 @@ export async function sendAdminTelegramDigest({ includeGossips = true } = {}, cu
           adminEmail: ADMIN_NOTIFY_EMAIL,
           createdAt: new Date().toISOString(),
         },
-        webhookUrl,
+        alertConfig,
       );
       if (i + 1 < chunks.length) {
         await new Promise((res) => setTimeout(res, 250));
@@ -1297,7 +1309,10 @@ export const setAllHomeHidden = (ids, hidden) => setDoc(doc(db, 'settings', 'hom
    settings/hub  { mediaUploadUrl, notifyWebhookUrl, contacts: { dutyName, dutyPhone, telegram, medicalRoom, infoDesk, emergencyNumber } } */
 export const DEFAULT_HUB_SETTINGS = {
   mediaUploadUrl: MEDIA_UPLOAD_URL,
+  telegramBotToken: TELEGRAM_BOT_TOKEN || '',
+  telegramChatId: TELEGRAM_CHAT_ID || '',
   notifyWebhookUrl: HELP_NOTIFY_WEBHOOK_URL || '',
+  telegramScreens: DEFAULT_TELEGRAM_SCREENS,
   resetEmailWebhookUrl: RESET_EMAIL_WEBHOOK_URL || '',
   contacts: {
     dutyName: CONTACTS.dutyName || 'Duty coordinator (24/7)',
@@ -1318,9 +1333,13 @@ export const subscribeHubSettings = (cb, onErr = noop) =>
       const mergedContacts = { ...DEFAULT_HUB_SETTINGS.contacts, ...rawContacts };
       if (mergedContacts.telegram === '@erasmus_duty') mergedContacts.telegram = '';
       if (String(mergedContacts.dutyPhone || '').trim().startsWith('+380')) mergedContacts.dutyPhone = '';
+      const rawScreens = d.telegramScreens && typeof d.telegramScreens === 'object' ? d.telegramScreens : {};
       cb({
         mediaUploadUrl: typeof d.mediaUploadUrl === 'string' ? d.mediaUploadUrl : MEDIA_UPLOAD_URL,
+        telegramBotToken: typeof d.telegramBotToken === 'string' ? d.telegramBotToken : (TELEGRAM_BOT_TOKEN || ''),
+        telegramChatId: typeof d.telegramChatId === 'string' ? d.telegramChatId : (TELEGRAM_CHAT_ID || ''),
         notifyWebhookUrl: typeof d.notifyWebhookUrl === 'string' ? d.notifyWebhookUrl : (HELP_NOTIFY_WEBHOOK_URL || ''),
+        telegramScreens: { ...DEFAULT_TELEGRAM_SCREENS, ...rawScreens },
         resetEmailWebhookUrl: (typeof d.resetEmailWebhookUrl === 'string' && d.resetEmailWebhookUrl.trim())
           ? d.resetEmailWebhookUrl
           : (RESET_EMAIL_WEBHOOK_URL || ''),

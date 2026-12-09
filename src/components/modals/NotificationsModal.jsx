@@ -22,6 +22,7 @@ export default function NotificationsModal() {
     unreadAnnouncements,
     unreadSfMessages,
     myNotices,
+    incomingSecretDeals,
     dailyResults,
     dismissNotice,
     markAnnouncementsRead,
@@ -70,7 +71,10 @@ export default function NotificationsModal() {
 
   const personalNotices = (myNotices || []).filter((n) => n.kind !== 'admin');
   const adminNotices = (myNotices || []).filter((n) => n.kind === 'admin');
-  const secretCount = unreadSfMessages.length + personalNotices.length;
+  const pendingIncomingDeals = (incomingSecretDeals || []).filter((d) => d.status === 'wait');
+  const noticeDealIds = new Set(personalNotices.filter((n) => n.dealId).map((n) => n.dealId));
+  const extraIncomingDeals = pendingIncomingDeals.filter((d) => !noticeDealIds.has(d.id));
+  const secretCount = unreadSfMessages.length + personalNotices.length + extraIncomingDeals.length;
   const orgCount = announcements.length + adminNotices.length;
   const totalCount = secretCount + orgCount;
 
@@ -283,36 +287,103 @@ export default function NotificationsModal() {
             </button>
           ))}
 
-          {personalNotices.map((n) => (
-            <div
-              key={n.id}
-              className={`border-2 border-ink rounded-lg p-2 shadow-b2 flex items-center justify-between gap-2 ${
-                n.kind === 'gift' ? 'bg-neon/35 text-ink' : 'bg-hot/15 text-ink'
-              }`}
+          {extraIncomingDeals.map((d) => (
+            <button
+              key={`sd-${d.id}`}
+              type="button"
+              onClick={() => {
+                closeModal();
+                navigate('/secret-deal?tab=incoming');
+              }}
+              className="w-full text-left border-2 border-ink rounded-xl p-2.5 bg-[#FFF3B0] hover:bg-sun/65 shadow-b2 flex items-start justify-between gap-2 cursor-pointer transition"
             >
-              <div className="flex items-center gap-1.5 min-w-0 flex-1 text-[11px]">
-                <img
-                  src={n.kind === 'gift' ? SPRITES.gift3.src : SPRITES.thief2.src}
-                  alt=""
-                  className="w-5 h-5 object-contain shrink-0"
-                  draggable={false}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="font-extrabold uppercase leading-tight">
-                    {n.kind === 'gift' ? `Secret gift +${n.amount} PTS` : `You were robbed −${n.amount} PTS`}
-                  </div>
-                  {n.comment && <p className="text-[10px] mt-0.5 break-words leading-snug">“{n.comment}”</p>}
+              <div className="min-w-0 flex-1">
+                <div className="font-mono text-[10px] font-extrabold uppercase text-ink">
+                  🃏 Secret Deal Offer (+{d.price} PTS)
                 </div>
+                <div className="font-bold text-xs truncate mt-0.5">
+                  {d.anonymous ? 'From Anonymous Participant' : `From ${d.userName || 'Participant'}`}
+                </div>
+                <p className="text-[11px] text-ink/80 truncate">{d.taskTitle || d.give || d.notes}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => dismissNotice(n.id)}
-                className="tag bg-white text-ink !text-[9px] !px-1.5 !py-0.5 cursor-pointer shrink-0"
-              >
-                OK
-              </button>
-            </div>
+              <span className="tag bg-ink text-[#FFB703] !text-[9px] shrink-0">Reply →</span>
+            </button>
           ))}
+
+          {personalNotices.map((n) => {
+            if (n.kind === 'secret_deal') {
+              return (
+                <div
+                  key={n.id}
+                  className="border-2 border-ink rounded-lg p-2.5 shadow-b2 flex items-center justify-between gap-2 bg-[#FFF3B0] text-ink"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissNotice(n.id);
+                      closeModal();
+                      navigate(`/secret-deal?tab=${n.tab || 'incoming'}`);
+                    }}
+                    className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                  >
+                    <img
+                      src={V2_STICKERS.mouseStarcard}
+                      alt=""
+                      className="w-6 h-6 object-contain shrink-0"
+                      draggable={false}
+                    />
+                    <div className="min-w-0 flex-1 text-[11px]">
+                      <div className="font-extrabold uppercase leading-tight">
+                        {n.title || `New Secret Deal (+${n.amount} PTS)`}
+                      </div>
+                      {n.comment && <p className="text-[10px] mt-0.5 break-words leading-snug">{n.comment}</p>}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissNotice(n.id);
+                      closeModal();
+                      navigate(`/secret-deal?tab=${n.tab || 'incoming'}`);
+                    }}
+                    className="tag bg-ink text-[#FFB703] !text-[9px] cursor-pointer shrink-0"
+                  >
+                    Open →
+                  </button>
+                </div>
+              );
+            }
+            return (
+              <div
+                key={n.id}
+                className={`border-2 border-ink rounded-lg p-2 shadow-b2 flex items-center justify-between gap-2 ${
+                  n.kind === 'gift' ? 'bg-neon/35 text-ink' : 'bg-hot/15 text-ink'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 min-w-0 flex-1 text-[11px]">
+                  <img
+                    src={n.kind === 'gift' ? SPRITES.gift3.src : SPRITES.thief2.src}
+                    alt=""
+                    className="w-5 h-5 object-contain shrink-0"
+                    draggable={false}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-extrabold uppercase leading-tight">
+                      {n.kind === 'gift' ? `Secret gift +${n.amount} PTS` : `You were robbed −${n.amount} PTS`}
+                    </div>
+                    {n.comment && <p className="text-[10px] mt-0.5 break-words leading-snug">“{n.comment}”</p>}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismissNotice(n.id)}
+                  className="tag bg-white text-ink !text-[9px] !px-1.5 !py-0.5 cursor-pointer shrink-0"
+                >
+                  OK
+                </button>
+              </div>
+            );
+          })}
 
           {secretCount === 0 && (
             <div className="border-2 border-ink/40 rounded-xl bg-paper px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
@@ -332,11 +403,24 @@ export default function NotificationsModal() {
       {/* Organizer Announcements & Voting Results */}
       {showOrg && (
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-1.5">
-            <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
-            <h3 className="font-mono text-[11px] font-extrabold uppercase text-ink">
-              From organizers
-            </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+              <h3 className="font-mono text-[11px] font-extrabold uppercase text-ink">
+                From organizers
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                closeModal();
+                navigate('/ask?topic=facilitator');
+              }}
+              className="tag bg-hot text-white hover:opacity-90 !text-[10px] cursor-pointer shrink-0 inline-flex items-center gap-1"
+            >
+              <span>🙋</span>
+              <span>Facilitator Help</span>
+            </button>
           </div>
 
           {adminNotices.length > 0 && (

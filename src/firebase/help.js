@@ -23,54 +23,60 @@ export async function createTicket(t, notifyOptions = {}) {
     tx.set(ref, { ...t, caseNo, status: 'new', createdAt: serverTimestamp() });
   });
 
+  const isFacilitator = t.category === 'facilitator';
   const summaryMessage = t.absence
     ? `Reason: ${t.absence.reason}${t.absence.comment ? ` | Comment: ${t.absence.comment}` : ''}`
-    : t.text;
+    : (isFacilitator
+      ? `Location: ${t.location || 'Not specified'}${t.text ? ` | Question: ${t.text}` : ''}`
+      : t.text);
 
-  // Non-blocking external alert to Google Apps Script (Telegram / Email)
-  dispatchAdminAlert(
+  const who = t.anonymous ? 'Anonymous' : (t.userName || 'Participant');
+
+  // External alert to Telegram Bot API and/or Google Apps Script / Cloudflare Worker
+  const telegramSent = await dispatchAdminAlert(
     {
-      event: 'help_ticket',
-      title: `🆘 Ask the Team · Case #${caseNo}`,
+      event: isFacilitator ? 'facilitator_help' : 'help_ticket',
+      title: isFacilitator
+        ? `🙋 FACILITATOR NEEDED · Case #${caseNo}`
+        : `🆘 Ask the Team · Case #${caseNo}`,
       caseNo,
       category: t.categoryTitle || t.category || 'Help request',
-      priority: t.priority || 'normal',
-      from: t.anonymous ? 'Anonymous' : (t.userName || 'Participant'),
+      priority: t.priority || (isFacilitator ? 'urgent' : 'normal'),
+      from: who,
       location: t.location || '',
       contact: t.contact || '',
       message: summaryMessage || '',
+      text: isFacilitator
+        ? `🙋 FACILITATOR HELP NEEDED (#${caseNo})\n👤 From: ${who}\n📍 Where: ${t.location || 'Not specified'}${t.text ? `\n❓ Question: ${t.text}` : ''}${t.contact ? `\n📱 Contact: ${t.contact}` : ''}`
+        : undefined,
       adminEmail: String(notifyOptions.notifyEmail || ADMIN_NOTIFY_EMAIL || '').trim(),
       createdAt: new Date().toISOString(),
     },
-    notifyOptions.webhookUrl,
+    notifyOptions,
   );
 
-  return caseNo;
+  return { caseNo, telegramSent };
 }
 
-export async function sendTestHelpNotification(webhookUrl) {
-  const clean = String(webhookUrl || HELP_NOTIFY_WEBHOOK_URL || '').trim();
-  if (!/^https:\/\//i.test(clean)) {
-    throw new Error('Paste a valid https:// Telegram Webhook URL first.');
-  }
-  const sent = await dispatchAdminAlert(
-    {
-      event: 'help_test',
-      title: '🔔 Test Alert · Hub for Youth',
-      caseNo: 'TEST',
-      category: 'Ask the Team & Missions',
-      priority: 'urgent',
-      from: 'Admin Panel Check',
-      location: 'Hub for Youth',
-      contact: ADMIN_NOTIFY_EMAIL,
-      message: 'If you see this message in Telegram, instant alerts for Ask the Team & Mission messages are working!',
-      adminEmail: ADMIN_NOTIFY_EMAIL,
-      createdAt: new Date().toISOString(),
-    },
-    clean,
-  );
-  if (!sent) throw new Error('Could not reach the notification URL.');
-  return true;
+export async function sendTestHelpNotification(configOrUrl) {
+  const { sendTelegramTestDirect } = await import('./notify.js');
+  const opts = typeof configOrUrl === 'object' && configOrUrl !== null
+    ? configOrUrl
+    : { webhookUrl: configOrUrl || HELP_NOTIFY_WEBHOOK_URL };
+
+  return sendTelegramTestDirect(opts, {
+    event: 'help_test',
+    title: '🔔 Test Alert · Hub for Youth',
+    caseNo: 'TEST',
+    category: 'Ask the Team & Missions',
+    priority: 'urgent',
+    from: 'Admin Panel Check',
+    location: 'Hub for Youth',
+    contact: ADMIN_NOTIFY_EMAIL,
+    message: 'If you see this message in Telegram, instant alerts for Facilitator Help, Ask the Team & Missions are working!',
+    adminEmail: ADMIN_NOTIFY_EMAIL,
+    createdAt: new Date().toISOString(),
+  });
 }
 
 export const setTicketStatus = (id, status) => updateDoc(doc(db, 'helpTickets', id), { status });

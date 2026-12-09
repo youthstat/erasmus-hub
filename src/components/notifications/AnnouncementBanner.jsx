@@ -4,29 +4,6 @@ import { useApp } from '../../context/AppContext.jsx';
 import { CUSTOM_STICKERS } from '../../assets/custom_stickers/index.js';
 import NotificationTemplateCard from './NotificationTemplateCard.jsx';
 
-function playSoftChime() {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const now = ctx.currentTime;
-    [523.25, 659.25].forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.11);
-      gain.gain.setValueAtTime(0.06, now + idx * 0.11);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.25);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + idx * 0.11);
-      osc.stop(now + idx * 0.11 + 0.26);
-    });
-  } catch {
-    /* ignore audio restrictions */
-  }
-}
-
 export default function AnnouncementBanner() {
   const {
     profile,
@@ -40,12 +17,6 @@ export default function AnnouncementBanner() {
 
   const popupsEnabled = wheelPrefs?.livePopups !== false;
   const isUrgent = Boolean(liveAnnouncementAlert && (liveAnnouncementAlert.urgent === true || liveAnnouncementAlert.type === 'urgent'));
-
-  useEffect(() => {
-    if (isUrgent && popupsEnabled) {
-      playSoftChime();
-    }
-  }, [liveAnnouncementAlert?.id, isUrgent, popupsEnabled]);
 
   if (!liveAnnouncementAlert || !popupsEnabled || !isUrgent) return null;
 

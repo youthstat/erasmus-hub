@@ -27,6 +27,7 @@ const AnnouncementsAdminPanel = lazy(() => import('../components/admin/Announcem
 const DailyVotingAdminPanel = lazy(() => import('../components/admin/DailyVotingAdminPanel.jsx'));
 const ScheduleAdminPanel = lazy(() => import('../components/admin/ScheduleAdminPanel.jsx'));
 const SecretDealAdminPanel = lazy(() => import('../components/admin/SecretDealAdminPanel.jsx'));
+const TelegramAdminPanel = lazy(() => import('../components/admin/TelegramAdminPanel.jsx'));
 const LeaderboardTable = lazy(() => import('../components/leaderboard/LeaderboardTable.jsx'));
 
 function AdminPanelLoader() {
@@ -148,6 +149,7 @@ export default function AdminPage() {
         },
         { id: 'leaderboard', icon: V2_STICKERS.mousePodium, label: 'Leaderboard', labelDesktop: 'Participants & Leaderboard', badge: users.length, cls: 'bg-white text-ink', node: <LeaderboardTable /> },
         { id: 'media', icon: V2_STICKERS.uiCamera, label: 'Media Link', labelDesktop: 'Photo & Video Link', cls: 'bg-[#00E676] text-ink', node: <MediaLinkAdminPanel /> },
+        { id: 'telegram', icon: V2_STICKERS.uiPlane, label: 'Telegram', labelDesktop: 'Telegram Alerts', cls: 'bg-[#38BDF8] text-ink', node: <TelegramAdminPanel /> },
         { id: 'help', icon: V2_STICKERS.mouseAlert, label: 'Help Desk', labelDesktop: 'Ask the Team & Contacts', badge: openHelpCount, cls: 'bg-hot text-white', node: <HelpAdminPanel /> },
         { id: 'home', icon: V2_STICKERS.uiGear, label: 'Home Screen', labelDesktop: 'Home Screen', cls: 'bg-[#B89CFF] text-ink', node: <HomeControlPanel /> },
       ],

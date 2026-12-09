@@ -107,6 +107,8 @@ export function AppProvider({ children }) {
   const [readAnnIds, setReadAnnIds] = useState(() => new Set());
   const [liveAnnouncementAlert, setLiveAnnouncementAlert] = useState(null);
   const seenVisibleAnnIdsRef = useRef(null);
+  const seenNoticeIdsRef = useRef(null);
+  const seenSfNotifIdsRef = useRef(null);
   const [dailyVotingConfig, setDailyVotingConfig] = useState(null);
   const [dailyVotes, setDailyVotes] = useState([]);
   const [myDailyVotes, setMyDailyVotes] = useState([]);
@@ -123,6 +125,7 @@ export function AppProvider({ children }) {
   const [secretDealTasks, setSecretDealTasks] = useState([]);
   const [secretDeals, setSecretDeals] = useState([]);
   const [mySecretDeals, setMySecretDeals] = useState([]);
+  const [incomingSecretDeals, setIncomingSecretDeals] = useState([]);
   const [wheelPrefs, setWheelPrefs] = useState(() => loadWheelPrefs(store.get()));
   const [error, setErrorState] = useState('');
 
@@ -139,6 +142,8 @@ export function AppProvider({ children }) {
     setAnnClearedState(annClearedStore.get(accountId));
     setReadAnnIds(new Set());
     seenVisibleAnnIdsRef.current = null;
+    seenNoticeIdsRef.current = null;
+    seenSfNotifIdsRef.current = null;
     setLiveAnnouncementAlert(null);
     setWheelPrefs(loadWheelPrefs(accountId));
   }, [accountId]);
@@ -276,16 +281,25 @@ export function AppProvider({ children }) {
             seenSecretDealIdsRef.current = new Set(rows.map(keyOf));
             return;
           }
-          const newest = rows.find((d) => !prevSeen.has(keyOf(d)) && (d.status === 'wait' || d.status === 'proof_pending'));
+          const newest = rows.find(
+            (d) =>
+              !prevSeen.has(keyOf(d)) &&
+              (d.status === 'reported' || (d.targetType !== 'participant' && (d.status === 'wait' || d.status === 'proof_pending'))),
+          );
           rows.forEach((d) => prevSeen.add(keyOf(d)));
           if (newest) {
             setSecretDealAlert(newest);
             if (typeof window !== 'undefined' && 'Notification' in window && window.Notification.permission === 'granted') {
               try {
-                new window.Notification(
-                  newest.status === 'proof_pending' ? '📝 Secret Deal Proof Notes' : "🃏 New Rattie's Secret Deal",
-                  { body: `${newest.userName || 'Participant'} · ${newest.taskTitle || newest.cardName || 'Proposal'}` },
-                );
+                const titleText = newest.status === 'reported'
+                  ? '⚑ Respect Concern Reported'
+                  : newest.status === 'proof_pending'
+                    ? '📝 Secret Deal Proof Notes'
+                    : "🃏 New Rattie's Secret Deal";
+                const bodyText = newest.status === 'reported'
+                  ? `${newest.reportedByName || 'Recipient'} reported ${newest.userName || 'Sender'} (${newest.price || 0} PTS)`
+                  : `${newest.userName || 'Participant'} · ${newest.taskTitle || 'Proposal'}`;
+                new window.Notification(titleText, { body: bodyText });
               } catch { /* ignore notification errors */ }
             }
           }
@@ -297,13 +311,28 @@ export function AppProvider({ children }) {
       setSubmissions([]);
     }
     if (accountId) {
-      offs.push(rattie.subscribeMyNotices(accountId, setMyNotices, onErr));
+      offs.push(
+        rattie.subscribeMyNotices(
+          accountId,
+          (rows) => {
+            setMyNotices(rows);
+            const prevSeen = seenNoticeIdsRef.current;
+            if (!prevSeen) {
+              seenNoticeIdsRef.current = new Set(rows.map((r) => r.id));
+              return;
+            }
+            rows.forEach((r) => prevSeen.add(r.id));
+          },
+          onErr,
+        ),
+      );
       offs.push(rattie.subscribeMyStealRequests(accountId, setMyStealRequests, onErr));
       offs.push(games.subscribePlayer('sf', accountId, setMySfPlayer, onErr));
       offs.push(chat.subscribeReceived(accountId, setSfReceived, onErr));
       offs.push(dailyVotingApi.subscribeMyDailyVotes(accountId, setMyDailyVotes, onErr));
       offs.push(mouseChallengesApi.subscribeMyMouseChallengeState(accountId, setMyMouseChallenge, onErr));
       offs.push(secretDealApi.subscribeMySecretDeals(accountId, setMySecretDeals, onErr));
+      offs.push(secretDealApi.subscribeIncomingSecretDeals(accountId, setIncomingSecretDeals, onErr));
       offs.push(
         onSnapshot(
           doc(db, 'game2048Scores', accountId),
@@ -319,6 +348,7 @@ export function AppProvider({ children }) {
       setMyDailyVotes([]);
       setMyMouseChallenge(null);
       setMySecretDeals([]);
+      setIncomingSecretDeals([]);
       setMy2048Best(0);
     }
     if (!isAdmin) {
@@ -411,7 +441,14 @@ export function AppProvider({ children }) {
   const pendingReflectionCount = useMemo(() => reflectionLogs.filter((l) => l.status === 'pending').length, [reflectionLogs]);
   const activeSecretDealTasks = useMemo(() => secretDealTasks.filter((t) => t.active !== false), [secretDealTasks]);
   const pendingSecretDealsCount = useMemo(
-    () => secretDeals.filter((d) => d.status === 'wait' || d.status === 'proof_pending' || (d.mode === 'challenge' && d.status === 'deal')).length,
+    () =>
+      secretDeals.filter(
+        (d) =>
+          d.status === 'reported' ||
+          (d.issuedByAdmin && d.status === 'proof_pending') ||
+          (d.targetType !== 'participant' &&
+            (d.status === 'proof_pending' || d.status === 'wait' || (d.mode === 'challenge' && d.status === 'deal'))),
+      ).length,
     [secretDeals],
   );
   const pendingCount =
@@ -456,6 +493,16 @@ export function AppProvider({ children }) {
     return [...fromFriend, ...fromWard].sort((a, b) => b.ts - a.ts);
   }, [accountId, sfTargetId, users, sfReceived, sfWardMsgs]);
 
+  useEffect(() => {
+    if (!accountId) return;
+    const prevSeen = seenSfNotifIdsRef.current;
+    if (!prevSeen) {
+      seenSfNotifIdsRef.current = new Set(unreadSfMessages.map((m) => m.id));
+      return;
+    }
+    unreadSfMessages.forEach((m) => prevSeen.add(m.id));
+  }, [accountId, unreadSfMessages]);
+
   const unreadAnnouncements = useMemo(() => (
     announcements.filter((a) => {
       if (readAnnIds.has(a.id)) return false;
@@ -465,8 +512,13 @@ export function AppProvider({ children }) {
     })
   ), [announcements, readAnnIds, annReadMs]);
 
+  const extraIncomingSecretCount = useMemo(() => {
+    const noticeDealIds = new Set(myNotices.filter((n) => n.dealId).map((n) => n.dealId));
+    return incomingSecretDeals.filter((d) => d.status === 'wait' && !noticeDealIds.has(d.id)).length;
+  }, [incomingSecretDeals, myNotices]);
+
   const totalNotificationCount =
-    unreadAnnouncements.length + unreadSfMessages.length + myNotices.length;
+    unreadAnnouncements.length + unreadSfMessages.length + myNotices.length + extraIncomingSecretCount;
 
   const markAnnouncementsRead = () => {
     const newestMs = announcements.reduce((max, a) => {
@@ -712,7 +764,14 @@ export function AppProvider({ children }) {
       userId: accountId,
       userName: profile?.name || 'Participant',
     }),
+    sendAdminSecretDeal: (payload) => secretDealApi.sendAdminSecretDeal({
+      ...payload,
+      allUsers: users,
+    }),
     respondSecretDeal: (dealId, payload) => secretDealApi.respondSecretDeal(dealId, payload),
+    respondP2PSecretDeal: (dealId, payload) => secretDealApi.respondP2PSecretDeal(dealId, accountId, payload),
+    finalizeP2PCounteroffer: (dealId, payload) => secretDealApi.finalizeP2PCounteroffer(dealId, accountId, payload),
+    resolveReportedSecretDeal: (dealId, payload) => secretDealApi.resolveReportedSecretDeal(dealId, payload),
     respondSecretDealCounteroffer: (dealId, accept) => secretDealApi.respondCounteroffer(dealId, accountId, accept),
     submitSecretDealProof: (dealId, payload) => secretDealApi.submitSecretDealProof(dealId, accountId, payload),
     reviewSecretDealProof: (dealId, payload) => secretDealApi.reviewSecretDealProof(dealId, payload),
@@ -731,7 +790,7 @@ export function AppProvider({ children }) {
       dailyVotingConfig, dailyVotes, myDailyVotes, dailyResults, dailySuggestions,
       schedule, scheduleAttendance,
       mouseChallengesConfig, myMouseChallenge,
-      secretDealTasks: activeSecretDealTasks, allSecretDealTasks: secretDealTasks, secretDeals, mySecretDeals, pendingSecretDealsCount,
+      secretDealTasks: activeSecretDealTasks, allSecretDealTasks: secretDealTasks, secretDeals, mySecretDeals, incomingSecretDeals, pendingSecretDealsCount,
       secretDealAlert, dismissSecretDealAlert: () => setSecretDealAlert(null),
       punishments, helpTickets, openHelpCount, passwordResets, pendingPasswordResetCount, pendingReflectionCount,
       helpTicketAlert, dismissHelpAlert: () => setHelpTicketAlert(null),

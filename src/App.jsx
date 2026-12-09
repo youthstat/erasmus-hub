@@ -179,38 +179,6 @@ export default function App() {
       {!isOnline && (
         <div role="status" className="sticky top-0 z-50 bg-[#FFE600] text-ink border-b-[3px] border-ink px-3 py-2 font-mono text-[11px] sm:text-xs font-extrabold uppercase text-center">
           ⚠ Offline mode — waiting for Wi-Fi. Changes will sync when reconnected.
-          {secretDealAlert && (
-            <div className="border-[3px] border-ink rounded-2xl bg-[#FFB703] text-ink shadow-b8 p-3.5 flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="font-mono text-[11px] font-extrabold uppercase text-ink">
-                  {secretDealAlert.status === 'proof_pending'
-                    ? '📝 Secret Deal Proof Notes'
-                    : "🃏 New Rattie's Secret Deal"}
-                </div>
-                <div className="font-extrabold text-sm uppercase leading-tight mt-0.5 truncate">
-                  {secretDealAlert.userName || 'Participant'} · {secretDealAlert.price || 0} PTS
-                </div>
-                <p className="font-mono text-xs text-ink/85 mt-0.5 truncate">
-                  {secretDealAlert.taskTitle || secretDealAlert.cardName || 'Proposal'}
-                </p>
-                <Link
-                  to="/admin?w=secret-deal"
-                  onClick={dismissSecretDealAlert}
-                  className="btn bg-ink text-[#FFB703] !px-2.5 !py-1 text-[11px] mt-2 inline-flex"
-                >
-                  Open Secret Deal Inbox →
-                </Link>
-              </div>
-              <button
-                type="button"
-                onClick={dismissSecretDealAlert}
-                aria-label="Dismiss alert"
-                className="w-7 h-7 border-2 border-ink rounded-lg bg-white text-ink font-black flex items-center justify-center shrink-0 cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-          )}
         </div>
       )}
       {isOnline && reconnectedBanner && (
@@ -229,13 +197,18 @@ export default function App() {
             <div className="border-[3px] border-ink rounded-2xl bg-[#FFE600] shadow-b8 p-3.5 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-[11px] font-extrabold uppercase text-hot">
-                  🆘 New Ask the Team · Case #{helpTicketAlert.caseNo}
+                  {helpTicketAlert.category === 'facilitator'
+                    ? `🙋 Facilitator Needed · Case #${helpTicketAlert.caseNo}`
+                    : `🆘 New Ask the Team · Case #${helpTicketAlert.caseNo}`}
                 </div>
                 <div className="font-extrabold text-sm uppercase leading-tight mt-0.5 truncate">
-                  {helpTicketAlert.categoryTitle || 'Help Request'}
+                  {helpTicketAlert.category === 'facilitator' && helpTicketAlert.location
+                    ? `📍 ${helpTicketAlert.location}`
+                    : (helpTicketAlert.categoryTitle || 'Help Request')}
                 </div>
                 <p className="font-mono text-xs text-ink/85 mt-0.5 truncate">
                   From: {helpTicketAlert.anonymous ? 'Anonymous 🔒' : (helpTicketAlert.userName || 'Participant')}
+                  {helpTicketAlert.category !== 'facilitator' && helpTicketAlert.location ? ` · 📍 ${helpTicketAlert.location}` : ''}
                 </p>
                 <Link
                   to="/admin?w=help"
@@ -339,6 +312,52 @@ export default function App() {
               <button
                 type="button"
                 onClick={dismissReflectionAlert}
+                aria-label="Dismiss alert"
+                className="w-7 h-7 border-2 border-ink rounded-lg bg-white text-ink font-black flex items-center justify-center shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          {secretDealAlert && (
+            <div className={`border-[3px] border-ink rounded-2xl shadow-b8 p-3.5 flex items-start justify-between gap-3 ${
+              secretDealAlert.status === 'reported' ? 'bg-hot text-white' : 'bg-[#FFB703] text-ink'
+            }`}>
+              <div className="min-w-0 flex-1">
+                <div className={`font-mono text-[11px] font-extrabold uppercase ${
+                  secretDealAlert.status === 'reported' ? 'text-white' : 'text-ink'
+                }`}>
+                  {secretDealAlert.status === 'reported'
+                    ? '⚑ Respect Concern Reported'
+                    : secretDealAlert.status === 'proof_pending'
+                      ? '📝 Secret Deal Proof Notes'
+                      : "🃏 New Rattie's Secret Deal"}
+                </div>
+                <div className="font-extrabold text-sm uppercase leading-tight mt-0.5 truncate">
+                  {secretDealAlert.status === 'reported'
+                    ? `${secretDealAlert.reportedByName || 'Recipient'} reported ${secretDealAlert.userName || 'Sender'} (${secretDealAlert.price || 0} PTS)`
+                    : `${secretDealAlert.userName || 'Participant'} · ${secretDealAlert.price || 0} PTS`}
+                </div>
+                <p className={`font-mono text-xs mt-0.5 truncate ${
+                  secretDealAlert.status === 'reported' ? 'text-white/90' : 'text-ink/85'
+                }`}>
+                  {secretDealAlert.status === 'reported'
+                    ? (secretDealAlert.reportReason || 'See Secret Deal Inbox')
+                    : (secretDealAlert.taskTitle || secretDealAlert.give || 'Proposal')}
+                </p>
+                <Link
+                  to="/admin?w=secret-deal"
+                  onClick={dismissSecretDealAlert}
+                  className={`btn !px-2.5 !py-1 text-[11px] mt-2 inline-flex ${
+                    secretDealAlert.status === 'reported' ? 'bg-white text-ink' : 'bg-ink text-[#FFB703]'
+                  }`}
+                >
+                  Open Secret Deal Inbox →
+                </Link>
+              </div>
+              <button
+                type="button"
+                onClick={dismissSecretDealAlert}
                 aria-label="Dismiss alert"
                 className="w-7 h-7 border-2 border-ink rounded-lg bg-white text-ink font-black flex items-center justify-center shrink-0 cursor-pointer"
               >

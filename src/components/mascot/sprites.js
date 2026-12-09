@@ -54,6 +54,25 @@ import reflect1 from '../../assets/mouse/reflect1.webp';
 import reflect2 from '../../assets/mouse/reflect2.webp';
 import reflect3 from '../../assets/mouse/reflect3.webp';
 import reflect4 from '../../assets/mouse/reflect4.webp';
+import vote1 from '../../assets/mouse/vote1.webp';
+import vote2 from '../../assets/mouse/vote2.webp';
+import vote3 from '../../assets/mouse/vote3.webp';
+import vote4 from '../../assets/mouse/vote4.webp';
+import vote5 from '../../assets/mouse/vote5.webp';
+import trophy1 from '../../assets/mouse/trophy1.webp';
+import trophy2 from '../../assets/mouse/trophy2.webp';
+import trophy3 from '../../assets/mouse/trophy3.webp';
+import trophy4 from '../../assets/mouse/trophy4.webp';
+import trophy5 from '../../assets/mouse/trophy5.webp';
+import dealAsk from '../../assets/deal_stickers/ask.webp';
+import dealHand from '../../assets/deal_stickers/hand.webp';
+import dealWow from '../../assets/deal_stickers/wow.webp';
+import dealThink from '../../assets/deal_stickers/think.webp';
+import dealPeek from '../../assets/deal_stickers/peek.webp';
+import dealCoins from '../../assets/deal_stickers/coins.webp';
+import dealSmug from '../../assets/deal_stickers/smug.webp';
+import dealParty from '../../assets/deal_stickers/party.webp';
+import dealLook from '../../assets/deal_stickers/look.webp';
 import passwordResetImg from '../../assets/images/rattie_password_reset_1796302906600.jpg';
 
 export const SPRITES = {
@@ -110,5 +129,24 @@ export const SPRITES = {
   reflect2: { src: reflect2, w: 140, h: 104 },
   reflect3: { src: reflect3, w: 140, h: 133 },
   reflect4: { src: reflect4, w: 140, h: 124 },
+  vote1: { src: vote1, w: 139, h: 140 },
+  vote2: { src: vote2, w: 137, h: 140 },
+  vote3: { src: vote3, w: 131, h: 140 },
+  vote4: { src: vote4, w: 130, h: 140 },
+  vote5: { src: vote5, w: 114, h: 140 },
+  trophy1: { src: trophy1, w: 139, h: 140 },
+  trophy2: { src: trophy2, w: 122, h: 140 },
+  trophy3: { src: trophy3, w: 110, h: 140 },
+  trophy4: { src: trophy4, w: 121, h: 140 },
+  trophy5: { src: trophy5, w: 112, h: 140 },
+  dealAsk: { src: dealAsk, w: 122, h: 140 },
+  dealHand: { src: dealHand, w: 140, h: 136 },
+  dealWow: { src: dealWow, w: 136, h: 140 },
+  dealThink: { src: dealThink, w: 140, h: 140 },
+  dealPeek: { src: dealPeek, w: 129, h: 140 },
+  dealCoins: { src: dealCoins, w: 140, h: 134 },
+  dealSmug: { src: dealSmug, w: 140, h: 135 },
+  dealParty: { src: dealParty, w: 140, h: 131 },
+  dealLook: { src: dealLook, w: 140, h: 116 },
   passwordReset: { src: passwordResetImg, w: 512, h: 512 },
 };

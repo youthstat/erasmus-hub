@@ -1,86 +1,84 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Header from '../components/layout/Header.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { DEAL_STICKERS } from '../assets/deal_stickers/index.js';
 import {
+  SECRET_DEAL_COUNTER_MAX_PRICE,
+  SECRET_DEAL_DAILY_LIMIT,
+  SECRET_DEAL_MAX_PRICE,
+  SECRET_DEAL_MIN_PRICE,
   SECRET_DEAL_MODES,
   SECRET_DEAL_STATUS,
-  SECRET_DEAL_TIERS,
-  TRUMP_CARDS,
+  todayDealKey,
 } from '../firebase/secretDeal.js';
 import { fileToCover } from '../utils/image.js';
 import { formatScore } from '../utils/format.js';
 
-function playCardFx(kind) {
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const now = ctx.currentTime;
-    const notes = kind === 'bust'
-      ? [220, 146.83]
-      : kind === 'jackpot'
-        ? [523.25, 659.25, 783.99, 1046.5]
-        : [523.25, 659.25];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = kind === 'bust' ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(freq, now + i * 0.08);
-      gain.gain.setValueAtTime(0.06, now + i * 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now + i * 0.08);
-      osc.stop(now + i * 0.08 + 0.24);
-    });
-  } catch {
-    /* ignore audio restrictions */
-  }
-}
+const ADMIN_TARGET_VALUE = '__ADMIN__';
 
 const STATUS_BADGE = {
   wait: 'bg-sun text-ink',
+  p2p_counter: 'bg-[#FFB703] text-ink',
   raised: 'bg-[#FFB703] text-ink',
   deal: 'bg-cobalt text-white',
   proof_pending: 'bg-[#B89CFF] text-ink',
-  no: 'bg-hot text-white',
+  reported: 'bg-hot text-white',
+  no: 'bg-paper text-ink',
   fold: 'bg-paper text-mute',
   done: 'bg-ink text-white',
 };
 
-const MODE_KEYS = ['earn', 'challenge', 'barter', 'custom'];
+const ADMIN_MODE_KEYS = ['custom', 'barter', 'earn', 'challenge'];
+const P2P_MODE_KEYS = ['custom', 'barter'];
 
 export default function SecretDealPage() {
   const {
     profile,
-    secretDealTasks,
+    users,
     mySecretDeals,
+    incomingSecretDeals,
     openAccount,
     createSecretDeal,
+    respondP2PSecretDeal,
+    finalizeP2PCounteroffer,
     respondSecretDealCounteroffer,
     submitSecretDealProof,
   } = useApp();
 
-  // view: 'lobby' | 'cards' | 'terms' | 'detail'
-  const [view, setView] = useState('lobby');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramTab = searchParams.get('tab');
+  const initialTab = paramTab === 'incoming' || paramTab === 'sent' ? paramTab : 'propose';
+
+  // tab: 'propose' | 'incoming' | 'sent' | 'detail'
+  const [tab, setTab] = useState(initialTab);
+  const [cardFlipped, setCardFlipped] = useState(false);
   const [activeDealId, setActiveDealId] = useState(null);
   const [showRules, setShowRules] = useState(true);
 
-  // 6-card draw & deal proposal draft
-  const [deckOrder, setDeckOrder] = useState(() => [...TRUMP_CARDS].sort(() => Math.random() - 0.5));
-  const [pickedCard, setPickedCard] = useState(null);
-  const [mode, setMode] = useState('earn'); // 'earn' | 'challenge' | 'barter' | 'custom'
-  const [selectedTaskId, setSelectedTaskId] = useState('');
+  // Deal form state (inside single flipped eggplant card)
+  // recipientChoice: '' | '__ADMIN__' | <participant userId>
+  const [recipientChoice, setRecipientChoice] = useState('');
+  const [anonymous, setAnonymous] = useState(false);
+  const [mode, setMode] = useState('custom');
   const [taskTitle, setTaskTitle] = useState('');
   const [targetOrganizer, setTargetOrganizer] = useState('');
   const [give, setGive] = useState('');
   const [want, setWant] = useState('');
+  const [showExtraDetails, setShowExtraDetails] = useState(false);
   const [notes, setNotes] = useState('');
-  const [price, setPrice] = useState(50);
-  const [pointsDirection, setPointsDirection] = useState('earn'); // 'earn' | 'spend' | 'none'
+  const [price, setPrice] = useState(SECRET_DEAL_MIN_PRICE);
+  const [pointsDirection, setPointsDirection] = useState('spend');
 
-  // Completion proof notes state
+  // Incoming inbox inline counteroffer / report / admin completion state
+  const [counterOpenId, setCounterOpenId] = useState(null);
+  const [counterPriceDraft, setCounterPriceDraft] = useState(40);
+  const [counterTermsDraft, setCounterTermsDraft] = useState('');
+  const [reportOpenId, setReportOpenId] = useState(null);
+  const [reportText, setReportText] = useState('');
+  const [adminProofDrafts, setAdminProofDrafts] = useState({});
+
+  // Sent deal completion proof notes state
   const [proofNote, setProofNote] = useState('');
   const [proofLink, setProofLink] = useState('');
   const [proofPhoto, setProofPhoto] = useState('');
@@ -88,109 +86,214 @@ export default function SecretDealPage() {
 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const myScore = Math.max(0, Math.floor(Number(profile?.score) || 0));
+  useEffect(() => {
+    if (paramTab === 'incoming' || paramTab === 'sent') {
+      setTab(paramTab);
+    }
+  }, [paramTab]);
+
+  const isAdminTarget = recipientChoice === ADMIN_TARGET_VALUE;
+  const targetType = isAdminTarget ? 'admin' : 'participant';
+
+  const todayKey = todayDealKey();
+  const sentTodayCount = useMemo(
+    () => (mySecretDeals || []).filter((d) => d.dayKey === todayKey).length,
+    [mySecretDeals, todayKey],
+  );
+  const remainingToday = Math.max(0, SECRET_DEAL_DAILY_LIMIT - sentTodayCount);
+
+  const otherParticipants = useMemo(
+    () =>
+      (users || [])
+        .filter((u) => profile && u.id !== profile.id)
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))),
+    [users, profile],
+  );
+
+  const pendingIncoming = useMemo(
+    () => (incomingSecretDeals || []).filter((d) => d.status === 'wait' || (d.issuedByAdmin && d.status === 'deal')),
+    [incomingSecretDeals],
+  );
 
   const activeDeal = useMemo(
-    () => mySecretDeals.find((d) => d.id === activeDealId) || null,
+    () => (mySecretDeals || []).find((d) => d.id === activeDealId) || null,
     [mySecretDeals, activeDealId],
   );
 
-  const resetDraft = (nextMode = 'earn', card = null) => {
+  const switchTab = (nextTab) => {
     setErr('');
-    setPickedCard(card);
-    setMode(nextMode);
-    setSelectedTaskId('');
+    setNotice('');
+    setTab(nextTab);
+    if (nextTab !== 'incoming' && nextTab !== 'sent' && searchParams.get('tab')) {
+      setSearchParams({}, { replace: true });
+    }
+  };
+
+  const resetDraft = () => {
+    setErr('');
+    setRecipientChoice('');
+    setAnonymous(false);
+    setMode('custom');
     setTaskTitle('');
     setTargetOrganizer('');
     setGive('');
     setWant('');
+    setShowExtraDetails(false);
     setNotes('');
-    setPrice(card?.cardPts || (nextMode === 'challenge' ? Math.min(20, Math.max(5, myScore)) : 50));
-    setPointsDirection(nextMode === 'challenge' ? 'spend' : nextMode === 'earn' ? 'earn' : 'earn');
+    setPrice(SECRET_DEAL_MIN_PRICE);
+    setPointsDirection('spend');
   };
 
-  const startCardDraw = () => {
-    resetDraft('earn', null);
-    setDeckOrder([...TRUMP_CARDS].sort(() => Math.random() - 0.5));
-    setView('cards');
-  };
-
-  const startDirectCustomProposal = () => {
-    resetDraft('custom', null);
-    setView('terms');
-  };
-
-  const handleFlipMysteryCard = (card) => {
-    if (pickedCard) return;
-    playCardFx('flip');
-    setPickedCard(card);
-    setPrice(card.cardPts);
+  const handleRecipientChange = (val) => {
+    setErr('');
+    setRecipientChoice(val);
+    if (val === ADMIN_TARGET_VALUE) {
+      setMode('custom');
+      setPointsDirection('earn');
+      setPrice((prev) => Math.min(SECRET_DEAL_MAX_PRICE, Math.max(SECRET_DEAL_MIN_PRICE, Number(prev) || 30)));
+    } else {
+      if (!P2P_MODE_KEYS.includes(mode)) setMode('custom');
+      setPointsDirection('spend');
+      setPrice((prev) => Math.min(SECRET_DEAL_MAX_PRICE, Math.max(SECRET_DEAL_MIN_PRICE, Number(prev) || SECRET_DEAL_MIN_PRICE)));
+    }
   };
 
   const switchMode = (nextMode) => {
     setErr('');
     setMode(nextMode);
+    if (!isAdminTarget) {
+      setPointsDirection('spend');
+      setPrice((prev) => Math.min(SECRET_DEAL_MAX_PRICE, Math.max(SECRET_DEAL_MIN_PRICE, Number(prev) || SECRET_DEAL_MIN_PRICE)));
+      return;
+    }
     if (nextMode === 'challenge') {
       setPointsDirection('spend');
-      setPrice((prev) => {
-        const cap = Math.max(1, myScore || 10);
-        return Math.min(cap, Math.max(5, Number(prev) || 15));
-      });
+      setPrice((prev) => Math.min(SECRET_DEAL_MAX_PRICE, Math.max(SECRET_DEAL_MIN_PRICE, Number(prev) || SECRET_DEAL_MIN_PRICE)));
     } else if (nextMode === 'earn') {
       setPointsDirection('earn');
-      setPrice(pickedCard?.cardPts || 50);
+      setPrice((prev) => Math.min(SECRET_DEAL_MAX_PRICE, Math.max(SECRET_DEAL_MIN_PRICE, Number(prev) || 40)));
     } else if (nextMode === 'barter') {
-      setPointsDirection('none');
-      setPrice(0);
+      setPointsDirection('earn');
+      setPrice((prev) => Math.min(SECRET_DEAL_MAX_PRICE, Math.max(SECRET_DEAL_MIN_PRICE, Number(prev) || 30)));
     } else {
       setPointsDirection('earn');
-      setPrice(pickedCard?.cardPts || 40);
+      setPrice((prev) => Math.min(SECRET_DEAL_MAX_PRICE, Math.max(SECRET_DEAL_MIN_PRICE, Number(prev) || 30)));
     }
-  };
-
-  const applyTemplateTask = (task) => {
-    setErr('');
-    setSelectedTaskId(task.id);
-    setTaskTitle(task.title);
-    setGive(task.details || task.title);
-    setWant(`+${task.suggestedPts} PTS upon organizer confirmation`);
-    setPrice(Math.min(300, Math.max(10, Number(task.suggestedPts) || 40)));
   };
 
   const handleCreateDeal = async (e) => {
     e.preventDefault();
     if (busy) return;
     setErr('');
+    setNotice('');
     setBusy(true);
     try {
-      const cardMeta = pickedCard || {
-        k: 'custom',
-        title: mode === 'custom' ? 'Custom Proposal' : SECRET_DEAL_MODES[mode]?.shortLabel || 'Secret Deal',
-        cardPts: 25,
-      };
+      const targetUser = !isAdminTarget
+        ? otherParticipants.find((u) => u.id === recipientChoice) || null
+        : null;
       const id = await createSecretDeal({
+        targetType,
+        targetUserId: !isAdminTarget ? recipientChoice : null,
+        targetUserName: !isAdminTarget ? (targetUser?.name || '') : 'Facilitators / Organizers',
+        anonymous: !isAdminTarget ? anonymous : false,
         mode,
-        cardKey: cardMeta.k,
-        cardName: cardMeta.title,
-        cardPts: cardMeta.cardPts,
-        taskId: selectedTaskId || null,
-        taskTitle: taskTitle.trim() || SECRET_DEAL_MODES[mode]?.label,
+        taskId: null,
+        taskTitle: taskTitle.trim(),
         targetOrganizer,
         give,
         want,
-        notes,
+        notes: showExtraDetails ? notes : '',
         price,
         pointsDirection,
       });
-      playCardFx('jackpot');
+      setCardFlipped(false);
+      resetDraft();
       setActiveDealId(id);
       setProofNote('');
       setProofLink('');
       setProofPhoto('');
-      setView('detail');
+      setNotice(
+        !isAdminTarget
+          ? `Deal sent privately to ${targetUser?.name || 'participant'}! (0 PTS taken now — points settle only when you both agree)`
+          : 'Deal sent to Facilitators / Organizers!',
+      );
+      setTab('detail');
     } catch (error) {
       setErr(error.message || 'Could not send proposal.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleP2PAction = async (deal, action, extra = {}) => {
+    if (busy) return;
+    setErr('');
+    setNotice('');
+    setBusy(true);
+    try {
+      await respondP2PSecretDeal(deal.id, {
+        action,
+        note: extra.note || '',
+        counterPrice: extra.counterPrice,
+        counterTerms: extra.counterTerms || '',
+      });
+      setReportOpenId(null);
+      setReportText('');
+      setCounterOpenId(null);
+      setCounterTermsDraft('');
+      if (action === 'accept') {
+        setNotice(
+          deal.issuedByAdmin
+            ? `Accepted! Complete the deal and send your confirmation note to earn +${deal.price} PTS.`
+            : `Deal agreed! +${deal.price} PTS transferred to your balance.`,
+        );
+      } else if (action === 'counter') {
+        setNotice(`Counteroffer sent (${extra.counterPrice} PTS)! 0 PTS deducted from you — waiting for sender's final decision.`);
+      } else if (action === 'decline') {
+        setNotice('Declined cleanly — 0 PTS deducted.');
+      } else {
+        setNotice('Report sent to Organizers for review.');
+      }
+    } catch (error) {
+      setErr(error.message || 'Could not process your response.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleFinalizeP2PCounter = async (deal, accept) => {
+    if (busy || !deal) return;
+    setErr('');
+    setNotice('');
+    setBusy(true);
+    try {
+      await finalizeP2PCounteroffer(deal.id, { accept });
+      setNotice(
+        accept
+          ? `Deal finalized! ${deal.counterPrice || deal.price} PTS transferred to ${deal.targetUserName || 'participant'}.`
+          : 'Terms declined — deal closed cleanly with 0 PTS deducted.',
+      );
+    } catch (error) {
+      setErr(error.message || 'Could not finalize deal.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmitAdminOfferCompletion = async (deal) => {
+    if (busy) return;
+    setErr('');
+    setNotice('');
+    setBusy(true);
+    try {
+      const noteText = adminProofDrafts[deal.id] || 'Completed as agreed!';
+      await submitSecretDealProof(deal.id, { proofNote: noteText });
+      setAdminProofDrafts((prev) => ({ ...prev, [deal.id]: '' }));
+      setNotice(`Sent completion note to Organizers! (+${deal.price} PTS pending confirmation)`);
+    } catch (error) {
+      setErr(error.message || 'Could not submit completion note.');
     } finally {
       setBusy(false);
     }
@@ -202,7 +305,6 @@ export default function SecretDealPage() {
     setBusy(true);
     try {
       await respondSecretDealCounteroffer(activeDeal.id, accept);
-      playCardFx(accept ? 'flip' : 'bust');
     } catch (error) {
       setErr(error.message || 'Could not update deal.');
     } finally {
@@ -236,7 +338,6 @@ export default function SecretDealPage() {
       setProofNote('');
       setProofLink('');
       setProofPhoto('');
-      playCardFx('flip');
     } catch (error) {
       setErr(error.message || 'Could not submit proof notes.');
     } finally {
@@ -246,20 +347,21 @@ export default function SecretDealPage() {
 
   const openDeal = (deal) => {
     setErr('');
+    setNotice('');
     setProofNote('');
     setProofLink('');
     setProofPhoto('');
     setActiveDealId(deal.id);
-    setView('detail');
+    setTab('detail');
   };
 
-  const resolvedCardPts = pickedCard?.cardPts || 25;
+  const activeModeKeys = isAdminTarget ? ADMIN_MODE_KEYS : P2P_MODE_KEYS;
 
   return (
     <div className="max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5">
       <Header back />
 
-      {/* Title Banner (Avatar, Background & Name Preserved) */}
+      {/* Title Banner (Eggplant Theme Preserved) */}
       <section className="box bg-[#1F172E] text-white p-4 sm:p-6 shadow-b8 relative overflow-hidden">
         <div className="flex flex-col sm:flex-row items-center gap-4">
           <img
@@ -270,11 +372,16 @@ export default function SecretDealPage() {
           />
           <div className="flex-1 text-center sm:text-left">
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <span className="tag bg-[#FFB703] text-ink">Name Your Price &amp; Terms</span>
-              <span className="tag bg-white text-ink">6 Mystery Cards</span>
+              <span className="tag bg-[#FFB703] text-ink">Free to Send</span>
+              <span className="tag bg-white text-ink tabular-nums">
+                Stake: {SECRET_DEAL_MIN_PRICE}–{SECRET_DEAL_MAX_PRICE} PTS
+              </span>
+              <span className="tag bg-white text-ink tabular-nums">
+                {remainingToday}/{SECRET_DEAL_DAILY_LIMIT} Left Today
+              </span>
               {profile && (
                 <span className="tag bg-neon text-ink tabular-nums">
-                  Your Balance: {formatScore(profile.score)} PTS
+                  Balance: {formatScore(profile.score)} PTS
                 </span>
               )}
             </div>
@@ -282,7 +389,7 @@ export default function SecretDealPage() {
               Rattie&apos;s Secret Deal
             </h1>
             <p className="text-xs sm:text-sm text-white/85 mt-1 max-w-xl leading-relaxed">
-              Draw 1 of 6 mystery cards, propose your own price and conditions to the organizers — earn points for tasks, dare a specific organizer at 3× stakes, or pitch a custom barter deal.
+              Flip open the deal card to negotiate private deals with participants (20–100 PTS) or send a proposal or dare to Facilitators / Organizers.
             </p>
           </div>
         </div>
@@ -293,7 +400,7 @@ export default function SecretDealPage() {
           <img src={DEAL_STICKERS.peek} alt="" className="w-20 h-20 object-contain" draggable={false} />
           <h2 className="text-xl font-extrabold uppercase">Sign in to negotiate a Secret Deal</h2>
           <p className="text-sm text-mute max-w-md">
-            Log in or register first so your proposals, organizer notes, and leaderboard point settlements stay linked to your account.
+            Log in or register first so your proposals, incoming deals, and leaderboard transfers stay linked to your account.
           </p>
           <button type="button" onClick={() => openAccount(null)} className="btn bg-neon text-ink">
             Sign in / Register
@@ -301,45 +408,91 @@ export default function SecretDealPage() {
         </section>
       ) : (
         <>
-          {/* Professional Terms & Rules Explanation */}
+          {/* Professional Rules, Privacy & Conditions */}
           <section className="box bg-white overflow-hidden">
             <button
               type="button"
               onClick={() => setShowRules((v) => !v)}
               className="w-full px-4 py-2.5 bg-sun border-b-[3px] border-ink flex items-center justify-between gap-2 font-mono text-xs font-extrabold uppercase text-ink cursor-pointer"
             >
-              <span>Deal Terms, Conditions &amp; How It Works</span>
-              <span>{showRules ? 'Hide ▲' : 'Read Terms ▼'}</span>
+              <span>Deal Rules, Confidentiality &amp; Conditions</span>
+              <span>{showRules ? 'Hide ▲' : 'Read Rules ▼'}</span>
             </button>
             {showRules && (
               <div className="p-4 grid sm:grid-cols-2 gap-3 text-xs leading-relaxed bg-paper">
                 <div className="border-2 border-ink rounded-xl bg-white p-3 space-y-1">
-                  <div className="font-mono font-extrabold uppercase text-cobalt">1 · Draw 1 of 6 Mystery Cards</div>
+                  <div className="font-mono font-extrabold uppercase text-cobalt">1 · Free to Send · 20–100 PTS</div>
                   <p className="text-ink/85">
-                    Tap any face-down card on Rattie&apos;s table to reveal its mystery point value (+15 to +100 PTS). Unlimited deals, no daily cap.
+                    Sending proposals is <b>free</b> (up to <b>{SECRET_DEAL_DAILY_LIMIT} deals/day</b>). Stake/offer is between <b>{SECRET_DEAL_MIN_PRICE} and {SECRET_DEAL_MAX_PRICE} PTS</b> — nothing is deducted until both sides agree on the final deal.
                   </p>
                 </div>
                 <div className="border-2 border-ink rounded-xl bg-white p-3 space-y-1">
-                  <div className="font-mono font-extrabold uppercase text-cobalt">2 · Propose Your Price &amp; Conditions</div>
+                  <div className="font-mono font-extrabold uppercase text-[#15803D]">2 · Counteroffers &amp; Final Agreement</div>
                   <p className="text-ink/85">
-                    Pitch a task you will deliver for points, propose a mutual barter swap (&ldquo;you do X, I do Y&rdquo;), or send an open custom proposal in Notes directly to the Admin Inbox.
+                    Recipients can <b>Accept</b>, <b>Decline</b> (0 PTS lost), or <b>Counter / Raise Terms</b> (at <b>0 PTS cost</b> to them). Points transfer from the original sender&apos;s balance only once you agree on the final terms.
+                  </p>
+                </div>
+                <div className="border-2 border-ink rounded-xl bg-white p-3 space-y-1">
+                  <div className="font-mono font-extrabold uppercase text-cobalt">3 · Deals &amp; Dares with Organizers</div>
+                  <p className="text-ink/85">
+                    Pitching something you can do for Organizers lets you earn <b>extra +PTS</b> depending on your stake — <b>not guaranteed, it depends on the deal</b>. For an <b>Organizer Dare</b>, your exact stake is deducted (<b>1×</b>) only if they fulfill it; if Organizers decline or cancel, <b>you receive nothing (0 PTS)</b>.
                   </p>
                 </div>
                 <div className="border-2 border-ink rounded-xl bg-[#FFE8EE] p-3 space-y-1">
-                  <div className="font-mono font-extrabold uppercase text-hot">3 · Challenge an Organizer (3× Stakes vs Card Bonus)</div>
+                  <div className="font-mono font-extrabold uppercase text-hot">4 · Privacy Notice &amp; Respectful Conduct</div>
                   <p className="text-ink/90">
-                    Name a specific organizer and offer points from your balance for them to perform your dare. <b>If they approve &amp; complete it, 3× your offered points are deducted</b> from your score. <b>If they fail or decline the dare, you win the bonus points of the mystery card you drew!</b>
-                  </p>
-                </div>
-                <div className="border-2 border-ink rounded-xl bg-white p-3 space-y-1">
-                  <div className="font-mono font-extrabold uppercase text-[#15803D]">4 · Completion Notes &amp; Organizer Reply</div>
-                  <p className="text-ink/85">
-                    Once approved, complete your agreement and log all proofs and details inside <b>Completion Notes</b>. Organizers review your notes and send back their confirmation note along with your points update.
+                    <b>All Secret Deals are private</b> — nobody else can see them except you and the recipient. However, if a recipient reports a problem or inappropriate conduct, <b>your full message and details are sent directly to the Organizers</b>. Please be kind and respectful to others.
                   </p>
                 </div>
               </div>
             )}
           </section>
+
+          {/* Navigation Tabs */}
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={() => switchTab('propose')}
+              className={`btn text-xs sm:text-sm py-2 ${
+                tab === 'propose' ? 'bg-[#FFB703] text-ink shadow-b6' : 'bg-white text-ink'
+              }`}
+            >
+              Propose Deal
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTab('incoming')}
+              className={`relative overflow-visible btn text-xs sm:text-sm py-2 ${
+                tab === 'incoming' ? 'bg-cobalt text-white shadow-b6' : 'bg-white text-ink'
+              }`}
+            >
+              <span>Inbox</span>
+              {pendingIncoming.length > 0 && (
+                <span
+                  aria-label={`${pendingIncoming.length} incoming notifications`}
+                  className="absolute -top-2 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-hot text-white border-2 border-ink font-mono text-[10px] font-black leading-none flex items-center justify-center shadow-[1.5px_1.5px_0_#111] tabular-nums"
+                >
+                  {pendingIncoming.length}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => switchTab('sent')}
+              className={`btn text-xs sm:text-sm py-2 ${
+                tab === 'sent' || tab === 'detail' ? 'bg-ink text-white shadow-b6' : 'bg-white text-ink'
+              }`}
+            >
+              Sent
+            </button>
+          </div>
+
+          {notice && (
+            <div role="status" className="border-[3px] border-ink rounded-xl bg-neon text-ink px-4 py-2.5 font-mono text-xs font-bold flex items-center justify-between gap-2 shadow-b4">
+              <span>{notice}</span>
+              <button type="button" onClick={() => setNotice('')} className="tag bg-white text-ink !text-[10px]">✕</button>
+            </div>
+          )}
 
           {err && (
             <div role="alert" className="border-[3px] border-ink rounded-xl bg-hot text-white px-4 py-2.5 font-mono text-xs font-bold flex items-center justify-between gap-2 shadow-b4">
@@ -348,423 +501,303 @@ export default function SecretDealPage() {
             </div>
           )}
 
-          {/* VIEW: LOBBY */}
-          {view === 'lobby' && (
-            <div className="flex flex-col gap-4">
-              <div className="box p-4 sm:p-5 bg-white flex flex-col gap-4">
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <img src={DEAL_STICKERS.hand} alt="" className="w-16 h-16 object-contain shrink-0" draggable={false} />
-                    <div>
-                      <h2 className="text-lg sm:text-xl font-extrabold uppercase">Ready to make a deal?</h2>
-                      <p className="text-xs sm:text-sm text-mute mt-0.5">
-                        Draw 1 of 6 mystery cards to set your card value, or send a custom deal at your own price straight to the Admin Inbox.
+          {/* TAB 1: SINGLE FLIPPABLE DEAL CARD */}
+          {tab === 'propose' && (
+            <section className="flex flex-col gap-4">
+              {!cardFlipped ? (
+                <div className="relative overflow-visible group">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setErr('');
+                      setNotice('');
+                      setCardFlipped(true);
+                    }}
+                    className="w-full box bg-[#1F172E] text-white p-5 sm:p-8 shadow-b8 cursor-pointer hover:brightness-105 transition text-center flex flex-col items-center justify-center gap-4 overflow-visible"
+                  >
+                    <div className="w-full border-[3px] border-dashed border-[#FFB703]/80 rounded-2xl px-4 py-6 sm:p-8 flex flex-col items-center justify-center text-center gap-5 bg-[#2A1F3D]">
+                      <p className="text-xs sm:text-sm text-white/85 max-w-md mx-auto leading-relaxed">
+                        Tap to flip this card open, choose a participant or Facilitators / Organizers, set 20–100 PTS, and write your secret proposal.
                       </p>
+                      <div className="relative flex items-center justify-center gap-1.5 sm:gap-2.5 pt-1">
+                        <img
+                          src={DEAL_STICKERS.pointerHand}
+                          alt=""
+                          aria-hidden="true"
+                          draggable={false}
+                          className="hand-tap-nudge pointer-events-none select-none w-20 h-16 sm:w-24 sm:h-20 object-contain shrink-0 drop-shadow-[0_4px_0_rgba(0,0,0,0.65)]"
+                        />
+                        <span className="hand-tap-btn btn bg-[#FFB703] text-ink text-sm sm:text-base px-5 py-2.5 shadow-b4 group-hover:scale-[1.03] transition-transform">
+                          Propose a Deal
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-2.5">
-                  <button
-                    type="button"
-                    onClick={startCardDraw}
-                    className="btn bg-[#FFB703] text-ink flex-1 sm:flex-initial"
-                  >
-                    Draw 1 of 6 Mystery Cards →
-                  </button>
-                  <button
-                    type="button"
-                    onClick={startDirectCustomProposal}
-                    className="btn bg-white text-ink flex-1 sm:flex-initial"
-                  >
-                    ✎ Propose Custom Deal at Your Price
                   </button>
                 </div>
-              </div>
-
-              {/* Participant's Deals Inbox / History */}
-              <section className="box bg-white overflow-hidden">
-                <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between">
-                  <span>Your Secret Deals ({mySecretDeals.length})</span>
-                  <span className="text-sun">Tap any deal to open</span>
-                </div>
-                {mySecretDeals.length === 0 ? (
-                  <div className="p-6 text-center flex flex-col items-center gap-2 bg-paper">
-                    <img src={DEAL_STICKERS.think} alt="" className="w-16 h-16 object-contain" draggable={false} />
-                    <p className="font-bold text-sm">No secret deals sent yet.</p>
-                    <p className="text-xs text-mute max-w-sm">
-                      Draw a card or propose a custom deal above to negotiate with the organizers!
-                    </p>
-                  </div>
-                ) : (
-                  <div className="divide-y-2 divide-ink/15">
-                    {mySecretDeals.map((d) => {
-                      const modeMeta = SECRET_DEAL_MODES[d.mode] || SECRET_DEAL_MODES.custom;
-                      const needsAction = d.status === 'raised' || (d.status === 'deal' && d.mode !== 'challenge');
-                      return (
-                        <button
-                          key={d.id}
-                          type="button"
-                          onClick={() => openDeal(d)}
-                          className={`w-full text-left p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 transition cursor-pointer ${
-                            needsAction ? 'bg-[#FFFBE6] hover:bg-sun/35' : 'bg-white hover:bg-paper'
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className={`tag !text-[10px] ${STATUS_BADGE[d.status] || 'bg-paper text-ink'}`}>
-                                {SECRET_DEAL_STATUS[d.status] || d.status}
-                              </span>
-                              <span className={`tag !text-[10px] ${modeMeta.badgeCls}`}>
-                                {modeMeta.shortLabel}
-                              </span>
-                              {d.cardPts > 0 && (
-                                <span className="tag bg-white text-ink !text-[10px]">
-                                  {d.cardName} (+{d.cardPts} PTS)
-                                </span>
-                              )}
-                              {d.price > 0 && (
-                                <span className="font-mono text-xs font-extrabold tabular-nums text-ink">
-                                  {d.mode === 'challenge'
-                                    ? `Offer ${d.price} PTS (3× = ${d.price * 3})`
-                                    : `${d.pointsDirection === 'spend' ? '−' : '+'}${d.price} PTS`}
-                                </span>
-                              )}
-                            </div>
-                            <div className="font-extrabold text-sm truncate">
-                              {d.mode === 'challenge' && d.targetOrganizer
-                                ? `Dare for ${d.targetOrganizer}: ${d.want || d.notes || d.taskTitle}`
-                                : d.taskTitle || d.give || d.notes}
-                            </div>
-                            {(d.adminNote || d.reply || d.result) && (
-                              <div className="text-xs text-cobalt font-bold truncate">
-                                Organizer: {d.result || d.adminNote || d.reply}
-                              </div>
-                            )}
-                          </div>
-                          <span className="btn bg-white text-ink !px-3 !py-1 text-xs shrink-0">
-                            {d.status === 'deal' && d.mode !== 'challenge'
-                              ? 'Add Proof Notes →'
-                              : d.status === 'raised'
-                                ? 'Counteroffer →'
-                                : 'Open →'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            </div>
-          )}
-
-          {/* VIEW: 6 MYSTERY CARDS DRAW */}
-          {view === 'cards' && (
-            <section className="box bg-[#241B33] text-white p-4 sm:p-6 shadow-b8 flex flex-col gap-4">
-              <div className="flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onClick={() => setView('lobby')}
-                  className="btn bg-white text-ink !px-3 !py-1 text-xs"
+              ) : (
+                /* Flipped Card: Eggplant outer container (#1F172E) with clean inner blocks */
+                <form
+                  onSubmit={handleCreateDeal}
+                  className="deal-card-unfold box bg-[#1F172E] text-white p-4 sm:p-6 shadow-b8 flex flex-col gap-4 border-[3px] border-ink"
                 >
-                  ← Back
-                </button>
-                <span className="tag bg-[#FFB703] text-ink">Step 1 · Tap 1 of 6 Cards</span>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center gap-3 bg-[#17121F] border-2 border-white/20 rounded-2xl p-3.5">
-                <img
-                  src={pickedCard ? DEAL_STICKERS.wow : DEAL_STICKERS.hand}
-                  alt=""
-                  draggable={false}
-                  className="w-20 h-20 object-contain shrink-0"
-                />
-                <div className="bg-white text-ink border-[2.5px] border-ink rounded-xl px-3.5 py-2.5 font-bold text-xs sm:text-sm flex-1 shadow-b2">
-                  {pickedCard ? pickedCard.say : 'Pick one face-down card! It reveals your mystery point value — and if an organizer fails your dare, you win that exact bonus!'}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-xl mx-auto w-full">
-                {deckOrder.map((card, idx) => {
-                  const isOpen = pickedCard?.k === card.k;
-                  return (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-white/20">
                     <button
-                      key={card.k}
                       type="button"
-                      disabled={Boolean(pickedCard) && !isOpen}
-                      onClick={() => handleFlipMysteryCard(card)}
-                      aria-label={isOpen ? `${card.title} +${card.cardPts} points` : `Face-down card ${idx + 1}`}
-                      className={`deal-card aspect-[5/7] w-full cursor-pointer disabled:opacity-55 ${isOpen ? 'is-open' : ''}`}
+                      onClick={() => setCardFlipped(false)}
+                      className="btn bg-white text-ink !px-3 !py-1 text-xs"
                     >
-                      <div className="deal-card-inner">
-                        <div className="deal-card-face rounded-xl border-[3px] border-ink bg-[#35264E] flex flex-col items-center justify-center shadow-b4">
-                          <div className="w-[82%] h-[84%] rounded-lg border-2 border-[#FFB703]/75 flex flex-col items-center justify-center gap-1">
-                            <span className="font-mono text-2xl sm:text-3xl font-black text-[#FFB703]">R</span>
-                            <span className="font-mono text-[9px] uppercase tracking-widest text-white/70">DEAL</span>
-                          </div>
-                        </div>
-                        <div className="deal-card-face deal-card-front rounded-xl border-[3px] border-ink bg-[#FBF6EE] text-ink p-2 flex flex-col items-center justify-center gap-1 shadow-b4 text-center">
-                          <span className="text-2xl sm:text-3xl font-black text-[#D94862]">{card.icon}</span>
-                          <span className="font-mono font-black text-sm sm:text-base text-cobalt tabular-nums">
-                            +{card.cardPts} PTS
-                          </span>
-                          <span className="font-extrabold uppercase text-[10px] sm:text-xs leading-tight">{card.title}</span>
-                        </div>
-                      </div>
+                      ↺ Fold Card Back
                     </button>
-                  );
-                })}
-              </div>
+                  </div>
 
-              <div className="flex justify-center pt-1">
-                <button
-                  type="button"
-                  disabled={!pickedCard}
-                  onClick={() => setView('terms')}
-                  className="btn bg-[#FFB703] text-ink disabled:opacity-45"
-                >
-                  Write Your Terms &amp; Price →
-                </button>
-              </div>
-            </section>
-          )}
+                  {/* Confidentiality & Respect Warning */}
+                  <div className="border-2 border-[#FFB703]/80 rounded-xl bg-[#2C2042] text-white px-3.5 py-2.5 text-[11px] leading-relaxed">
+                    🔒 <b>Private &amp; Respectful:</b> Only you and the recipient see this deal. However, if someone reports a problem, the message is forwarded to Organizers — please be kind to everyone.
+                  </div>
 
-          {/* VIEW: DEAL PROPOSAL BUILDER */}
-          {view === 'terms' && (
-            <form onSubmit={handleCreateDeal} className="box bg-white p-4 sm:p-6 shadow-b8 flex flex-col gap-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-[3px] border-ink">
-                <button
-                  type="button"
-                  onClick={() => setView(pickedCard ? 'cards' : 'lobby')}
-                  className="btn bg-white text-ink !px-3 !py-1 text-xs"
-                >
-                  ← {pickedCard ? 'Another Card' : 'Back'}
-                </button>
-                <span className="tag bg-[#1F172E] text-[#FFB703]">
-                  {pickedCard
-                    ? `${pickedCard.icon} ${pickedCard.title} (+${pickedCard.cardPts} PTS)`
-                    : '✎ Custom Proposal · Direct to Admin'}
-                </span>
-              </div>
-
-              {/* 1. Deal Type Switcher */}
-              <div className="flex flex-col gap-2">
-                <span className="font-mono text-xs font-extrabold uppercase">1 · Select Proposal Type</span>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                  {MODE_KEYS.map((key) => {
-                    const m = SECRET_DEAL_MODES[key];
-                    const active = mode === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => switchMode(key)}
-                        className={`border-[2.5px] border-ink rounded-xl p-2.5 text-left transition cursor-pointer ${
-                          active ? `${m.badgeCls} shadow-b4` : 'bg-paper text-ink hover:bg-sun/25'
-                        }`}
-                      >
-                        <div className="font-extrabold uppercase text-xs leading-tight">{m.shortLabel}</div>
-                        <div className={`text-[10px] mt-1 leading-snug ${active ? 'opacity-95' : 'text-mute'}`}>
-                          {key === 'earn' && 'Do a task & earn your price'}
-                          {key === 'challenge' && 'Dare an organizer (3× risk)'}
-                          {key === 'barter' && 'Mutual swap / trade terms'}
-                          {key === 'custom' && 'Other custom deal & notes'}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="border-2 border-ink rounded-xl bg-paper px-3 py-2 text-xs font-medium text-ink flex items-center gap-2.5">
-                  <img src={DEAL_STICKERS.think} alt="" className="w-10 h-10 object-contain shrink-0" draggable={false} />
-                  <span>{SECRET_DEAL_MODES[mode]?.summary}</span>
-                </div>
-              </div>
-
-              {/* Optional template ideas for Earn mode */}
-              {mode === 'earn' && secretDealTasks.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <span className="font-mono text-xs font-extrabold uppercase">
-                    Optional · Quick-Fill Organizer Ideas (or write your own below)
-                  </span>
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                    {secretDealTasks.map((t) => {
-                      const tierMeta = SECRET_DEAL_TIERS[t.tier] || SECRET_DEAL_TIERS.creator;
-                      const active = selectedTaskId === t.id;
-                      return (
-                        <button
-                          key={t.id}
-                          type="button"
-                          onClick={() => applyTemplateTask(t)}
-                          className={`text-left border-2 border-ink rounded-xl p-2.5 transition cursor-pointer flex flex-col justify-between gap-1 ${
-                            active ? 'bg-[#FFF3B0] shadow-b2 ring-2 ring-ink' : 'bg-white hover:bg-paper'
-                          }`}
+                  {/* Block 1: Recipient Selector (Participants + Facilitators / Organizers) */}
+                  <div className="border-[2.5px] border-ink rounded-2xl bg-[#FBF6EE] text-ink p-3.5 sm:p-4 flex flex-col gap-3 shadow-b4">
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
+                        <span>Who Is This Deal For? *</span>
+                        <select
+                          required
+                          value={recipientChoice}
+                          onChange={(e) => handleRecipientChange(e.target.value)}
+                          className="input shadow-none bg-white font-sans font-semibold"
                         >
-                          <div>
-                            <span className={`tag !text-[9px] ${tierMeta.badgeCls}`}>{t.suggestedPts} PTS</span>
-                            <div className="font-extrabold uppercase text-xs mt-1">{t.title}</div>
-                            <p className="text-[11px] text-mute mt-0.5 line-clamp-2">{t.details}</p>
+                          <option value="">-- Choose recipient --</option>
+                          <option value={ADMIN_TARGET_VALUE}>
+                            ★ Facilitators / Organizers (Admin Inbox)
+                          </option>
+                          <optgroup label="Participants">
+                            {otherParticipants.map((u) => (
+                              <option key={u.id} value={u.id}>
+                                {u.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
+                      </label>
+
+                      {!isAdminTarget && (
+                        <div className="flex flex-col gap-1">
+                          <span className="font-mono text-xs font-extrabold uppercase">Your Identity</span>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setAnonymous(false)}
+                              className={`border-2 border-ink rounded-xl px-2.5 py-2 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
+                                !anonymous ? 'bg-neon text-ink shadow-b2' : 'bg-white text-ink'
+                              }`}
+                            >
+                              With My Name
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setAnonymous(true)}
+                              className={`border-2 border-ink rounded-xl px-2.5 py-2 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
+                                anonymous ? 'bg-[#1F172E] text-[#FFB703] shadow-b2' : 'bg-white text-ink'
+                              }`}
+                            >
+                              🎭 Anonymous
+                            </button>
                           </div>
+                        </div>
+                      )}
+                    </div>
+                    {isAdminTarget && (
+                      <div className="text-[11px] font-bold text-cobalt">
+                        With Organizers you do not give away your points on proposals — you can only earn extra +PTS if they accept your deal (except an Organizer Dare, which uses your 1× stake only if fulfilled).
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Block 2: Proposal Type */}
+                  <div className="border-[2.5px] border-ink rounded-2xl bg-white text-ink p-3.5 sm:p-4 flex flex-col gap-2.5 shadow-b4">
+                    <span className="font-mono text-xs font-extrabold uppercase">1 · Proposal Type</span>
+                    <div className={`grid gap-2 ${isAdminTarget ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2'}`}>
+                      {activeModeKeys.map((key) => {
+                        const m = SECRET_DEAL_MODES[key];
+                        const active = mode === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => switchMode(key)}
+                            className={`border-[2.5px] border-ink rounded-xl p-2.5 text-left transition cursor-pointer ${
+                              active ? `${m.badgeCls} shadow-b4` : 'bg-paper text-ink hover:bg-sun/25'
+                            }`}
+                          >
+                            <div className="font-extrabold uppercase text-xs leading-tight">{m.shortLabel}</div>
+                            <div className={`text-[10px] mt-1 leading-snug ${active ? 'opacity-95' : 'text-mute'}`}>
+                              {key === 'custom' && (isAdminTarget ? 'Pitch an idea & +PTS' : 'Write your proposal & points')}
+                              {key === 'barter' && 'What I offer ↔ what I ask'}
+                              {key === 'earn' && 'Offer a service for +PTS'}
+                              {key === 'challenge' && 'Dare for organizer (1× stake)'}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {isAdminTarget && mode === 'earn' && (
+                      <div className="border-2 border-ink/30 rounded-xl bg-[#F4FBF6] px-3 py-2 text-xs text-ink">
+                        <b>Example ideas:</b> help set up or lead a session (~25–30 PTS), or film Stories / a project Reel (~50–85 PTS). Propose what you can do below — extra points are <b>not guaranteed</b> and depend on Organizer agreement.
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Block 3: Proposal Content */}
+                  {isAdminTarget && mode === 'challenge' ? (
+                    <div className="border-[2.5px] border-ink rounded-2xl bg-[#FFF4F6] text-ink p-4 flex flex-col gap-3 shadow-b4">
+                      <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
+                        <span>Which Facilitator / Organizer Is This Dare For? *</span>
+                        <input
+                          type="text"
+                          required
+                          maxLength={60}
+                          value={targetOrganizer}
+                          onChange={(e) => setTargetOrganizer(e.target.value)}
+                          placeholder="Enter facilitator or organizer name..."
+                          className="input shadow-none bg-white font-sans font-semibold"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
+                        <span>Your Dare / Request for {targetOrganizer.trim() || 'Them'} *</span>
+                        <textarea
+                          rows={3}
+                          required
+                          maxLength={500}
+                          value={want}
+                          onChange={(e) => setWant(e.target.value)}
+                          placeholder="Write what you dare this organizer to do..."
+                          className="input shadow-none bg-white font-sans font-medium text-sm"
+                        />
+                      </label>
+                      <div className="grid sm:grid-cols-2 gap-2 text-xs">
+                        <div className="border-2 border-ink rounded-xl bg-white p-2.5">
+                          <div className="font-mono text-[10px] font-extrabold uppercase text-hot">If Organizer Fulfills Dare</div>
+                          <div className="font-mono text-xs sm:text-sm font-extrabold tabular-nums text-ink">−{Math.max(20, Number(price) || 20)} PTS (exact stake)</div>
+                        </div>
+                        <div className="border-2 border-ink rounded-xl bg-paper p-2.5">
+                          <div className="font-mono text-[10px] font-extrabold uppercase text-mute">If Declined or Cancelled</div>
+                          <div className="font-mono text-xs sm:text-sm font-extrabold tabular-nums text-ink">0 PTS (you get nothing)</div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="border-[2.5px] border-ink rounded-2xl bg-white text-ink p-4 flex flex-col gap-3 shadow-b4">
+                      {mode === 'barter' ? (
+                        <div className="grid sm:grid-cols-2 gap-3">
+                          <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
+                            <span>What I Offer / Deliver *</span>
+                            <textarea
+                              rows={3}
+                              required
+                              maxLength={500}
+                              value={give}
+                              onChange={(e) => setGive(e.target.value)}
+                              placeholder="What you offer from your side..."
+                              className="input shadow-none font-sans font-medium text-sm"
+                            />
+                          </label>
+                          <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
+                            <span>What I Ask In Return *</span>
+                            <textarea
+                              rows={3}
+                              required
+                              maxLength={500}
+                              value={want}
+                              onChange={(e) => setWant(e.target.value)}
+                              placeholder="What you ask them to do or swap in return..."
+                              className="input shadow-none font-sans font-medium text-sm"
+                            />
+                          </label>
+                        </div>
+                      ) : (
+                        <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
+                          <span>{isAdminTarget ? 'What You Propose To Do *' : 'Your Proposal *'}</span>
+                          <textarea
+                            rows={3}
+                            required
+                            maxLength={500}
+                            value={give}
+                            onChange={(e) => setGive(e.target.value)}
+                            placeholder={
+                              isAdminTarget
+                                ? 'Describe what you can do or propose for the Organizers...'
+                                : 'Write your proposal message...'
+                            }
+                            className="input shadow-none font-sans font-medium text-sm"
+                          />
+                        </label>
+                      )}
+
+                      {/* Optional Add Details Toggle Button */}
+                      <div className="flex flex-col gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowExtraDetails((v) => !v)}
+                          className="self-start tag bg-paper text-ink hover:bg-sun/50 cursor-pointer"
+                        >
+                          {showExtraDetails ? '− Hide Details Field' : '+ Add Details / Extra Notes (Optional)'}
                         </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* MODE: CHALLENGE AN ORGANIZER */}
-              {mode === 'challenge' && (
-                <div className="flex flex-col gap-4 border-[3px] border-ink rounded-2xl bg-[#FFF4F6] p-4">
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                      <span>2 · Which Organizer Do You Challenge? *</span>
-                      <input
-                        type="text"
-                        required
-                        maxLength={60}
-                        value={targetOrganizer}
-                        onChange={(e) => setTargetOrganizer(e.target.value)}
-                        placeholder="Enter organizer’s exact name..."
-                        className="input shadow-none bg-white font-sans font-semibold"
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                      <span>3 · Points Offered from Your Balance ({myScore} PTS) *</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={Math.max(1, myScore)}
-                        required
-                        value={price}
-                        onChange={(e) => setPrice(Math.max(1, Number(e.target.value) || 0))}
-                        className="input shadow-none bg-white font-mono font-black tabular-nums"
-                      />
-                    </label>
-                  </div>
-
-                  <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                    <span>4 · What Must {targetOrganizer.trim() || 'This Organizer'} Do? *</span>
-                    <textarea
-                      rows={3}
-                      required
-                      maxLength={500}
-                      value={want}
-                      onChange={(e) => setWant(e.target.value)}
-                      placeholder="Write the exact challenge or task for the named organizer..."
-                      className="input shadow-none bg-white font-sans font-medium text-sm"
-                    />
-                  </label>
-
-                  <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                    <span>5 · Extra Conditions &amp; Notes (optional)</span>
-                    <textarea
-                      rows={2}
-                      maxLength={600}
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Deadline, location, or special conditions..."
-                      className="input shadow-none bg-white font-sans font-medium text-sm"
-                    />
-                  </label>
-
-                  {/* 3x Deduction vs Card Win Outcome Box */}
-                  <div className="grid sm:grid-cols-2 gap-2.5 text-xs">
-                    <div className="border-2 border-ink rounded-xl bg-hot text-white p-3">
-                      <div className="font-mono text-[10px] font-extrabold uppercase">If Organizer Accepts &amp; Succeeds</div>
-                      <div className="font-mono text-lg font-black tabular-nums mt-0.5">
-                        −{(Math.max(1, Number(price) || 0) * 3)} PTS deducted
+                        {showExtraDetails && (
+                          <div className="flex flex-col gap-2.5 pt-1">
+                            <input
+                              type="text"
+                              maxLength={100}
+                              value={taskTitle}
+                              onChange={(e) => setTaskTitle(e.target.value)}
+                              placeholder="Optional short deal subject / headline..."
+                              className="input shadow-none font-sans font-semibold text-sm"
+                            />
+                            <textarea
+                              rows={3}
+                              maxLength={800}
+                              value={notes}
+                              onChange={(e) => setNotes(e.target.value)}
+                              placeholder="Extra details, time, place, or notes..."
+                              className="input shadow-none font-sans font-medium text-sm"
+                            />
+                          </div>
+                        )}
                       </div>
-                      <p className="text-[11px] opacity-90 mt-0.5">
-                        3× your offered {price || 0} PTS is subtracted from your Leaderboard score.
-                      </p>
                     </div>
-                    <div className="border-2 border-ink rounded-xl bg-neon text-ink p-3">
-                      <div className="font-mono text-[10px] font-extrabold uppercase">If Organizer Fails or Refuses</div>
-                      <div className="font-mono text-lg font-black tabular-nums mt-0.5">
-                        +{resolvedCardPts} PTS added
-                      </div>
-                      <p className="text-[11px] opacity-90 mt-0.5">
-                        You win the value of your {pickedCard ? pickedCard.title : 'Mystery Card'}!
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
+                  )}
 
-              {/* MODE: EARN POINTS / BARTER / CUSTOM */}
-              {mode !== 'challenge' && (
-                <div className="flex flex-col gap-4">
-                  <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                    <span>Deal Headline / Subject</span>
-                    <input
-                      type="text"
-                      maxLength={100}
-                      value={taskTitle}
-                      onChange={(e) => setTaskTitle(e.target.value)}
-                      placeholder={
-                        mode === 'barter'
-                          ? 'e.g. Morning Energizer + Room Setup Swap'
-                          : mode === 'custom'
-                            ? 'e.g. Special Creative Proposal for Tomorrow'
-                            : 'e.g. Film & Publish a Project Reel'
-                      }
-                      className="input shadow-none font-sans font-semibold"
-                    />
-                  </label>
-
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                      <span>{mode === 'barter' ? 'What I Offer / Will Do *' : 'What I Commit To Deliver *'}</span>
-                      <textarea
-                        rows={3}
-                        required
-                        maxLength={500}
-                        value={give}
-                        onChange={(e) => setGive(e.target.value)}
-                        placeholder={
-                          mode === 'custom'
-                            ? 'Describe your offer or proposal in clear terms...'
-                            : 'Describe what you will do, film, organize, or contribute...'
-                        }
-                        className="input shadow-none font-sans font-medium text-sm"
-                      />
-                    </label>
-
-                    <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                      <span>{mode === 'barter' ? 'What Organizers Give / Do In Return *' : 'Conditions For Organizers'}</span>
-                      <textarea
-                        rows={3}
-                        required={mode === 'barter'}
-                        maxLength={500}
-                        value={want}
-                        onChange={(e) => setWant(e.target.value)}
-                        placeholder={
-                          mode === 'barter'
-                            ? 'e.g. Extra song request at cultural night + 30 PTS...'
-                            : 'e.g. Approval of my Reel & +80 PTS to my ranking...'
-                        }
-                        className="input shadow-none font-sans font-medium text-sm"
-                      />
-                    </label>
-                  </div>
-
-                  {/* Price & Direction */}
-                  <div className="border-2 border-ink rounded-xl p-4 bg-[#1F172E] text-white flex flex-col gap-3">
+                  {/* Block 4: Proposed Points (20–100 PTS) */}
+                  <div className="border-[2.5px] border-ink rounded-2xl bg-[#FBF6EE] text-ink p-4 flex flex-col gap-3 shadow-b4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-extrabold uppercase text-white/85">
-                        Your Proposed Price (PTS)
-                      </span>
-                      <span className="font-mono text-2xl font-black text-[#FFB703] tabular-nums">
+                      <div>
+                        <span className="font-mono text-xs font-extrabold uppercase block">
+                          {isAdminTarget && mode !== 'challenge'
+                            ? `Expected Reward (+${SECRET_DEAL_MIN_PRICE}–${SECRET_DEAL_MAX_PRICE} PTS)`
+                            : `Proposed Points (${SECRET_DEAL_MIN_PRICE}–${SECRET_DEAL_MAX_PRICE} PTS)`}
+                        </span>
+                        <span className="text-[11px] text-mute">
+                          {!isAdminTarget
+                            ? '0 PTS deducted now — points move only when both sides agree on the final deal.'
+                            : mode === 'challenge'
+                              ? 'Your exact stake (1×) is deducted only if the organizer fulfills your dare; 0 PTS if declined.'
+                              : 'Extra points added to your balance if Organizers agree to your deal (not guaranteed; 0 PTS if declined).'}
+                        </span>
+                      </div>
+                      <span className="tag bg-[#1F172E] text-[#FFB703] !text-base tabular-nums">
                         {pointsDirection === 'none'
                           ? 'Pure Barter (0 PTS)'
-                          : `${pointsDirection === 'spend' ? '−' : '+'}${price} PTS`}
+                          : isAdminTarget && mode !== 'challenge'
+                            ? `+${price} PTS`
+                            : `${price} PTS`}
                       </span>
                     </div>
 
-                    {(mode === 'barter' || mode === 'custom') && (
+                    {isAdminTarget && mode === 'barter' && (
                       <div className="flex flex-wrap gap-2">
                         {[
-                          ['earn', '+ Receive Points'],
-                          ['spend', '− Give My Points'],
-                          ['none', '0 PTS (Mutual Barter)'],
+                          ['earn', `+ Ask Bonus PTS (${SECRET_DEAL_MIN_PRICE}–${SECRET_DEAL_MAX_PRICE})`],
+                          ['none', '0 PTS (Pure Barter)'],
                         ].map(([dirKey, dirLabel]) => (
                           <button
                             key={dirKey}
@@ -772,10 +805,10 @@ export default function SecretDealPage() {
                             onClick={() => {
                               setPointsDirection(dirKey);
                               if (dirKey === 'none') setPrice(0);
-                              else if (price === 0) setPrice(pickedCard?.cardPts || 30);
+                              else setPrice(SECRET_DEAL_MIN_PRICE);
                             }}
                             className={`tag cursor-pointer !text-[10px] ${
-                              pointsDirection === dirKey ? 'bg-[#FFB703] text-ink' : 'bg-white/15 text-white'
+                              pointsDirection === dirKey ? 'bg-[#FFB703] text-ink' : 'bg-white text-ink'
                             }`}
                           >
                             {dirLabel}
@@ -788,20 +821,27 @@ export default function SecretDealPage() {
                       <div className="flex items-center gap-3">
                         <input
                           type="range"
-                          min={5}
-                          max={300}
+                          min={SECRET_DEAL_MIN_PRICE}
+                          max={SECRET_DEAL_MAX_PRICE}
                           step={5}
                           value={price}
                           onChange={(e) => setPrice(Number(e.target.value))}
                           aria-label="Proposed price in points"
-                          className="flex-1 accent-[#FFB703] cursor-pointer"
+                          className="flex-1 accent-[#2E5BFF] cursor-pointer"
                         />
                         <input
                           type="number"
-                          min={1}
-                          max={500}
+                          min={SECRET_DEAL_MIN_PRICE}
+                          max={SECRET_DEAL_MAX_PRICE}
                           value={price}
-                          onChange={(e) => setPrice(Math.max(1, Math.min(500, Number(e.target.value) || 0)))}
+                          onChange={(e) =>
+                            setPrice(
+                              Math.max(
+                                SECRET_DEAL_MIN_PRICE,
+                                Math.min(SECRET_DEAL_MAX_PRICE, Number(e.target.value) || SECRET_DEAL_MIN_PRICE),
+                              ),
+                            )
+                          }
                           aria-label="Exact price in points"
                           className="w-24 border-2 border-ink rounded-lg px-2 py-1 bg-white text-ink font-mono font-black text-right tabular-nums"
                         />
@@ -809,118 +849,461 @@ export default function SecretDealPage() {
                     )}
                   </div>
 
-                  {/* Detailed Proposal Notes */}
-                  <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                    <span>Detailed Proposal Notes (Sent Directly to Admin Inbox)</span>
-                    <textarea
-                      rows={4}
-                      maxLength={800}
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Write out all details, timelines, links, people involved, or anything else organizers should know about your deal..."
-                      className="input shadow-none font-sans font-medium text-sm"
-                    />
-                  </label>
-                </div>
+                  <button
+                    type="submit"
+                    disabled={busy || remainingToday <= 0}
+                    className="btn bg-neon text-ink py-2 text-xs sm:text-sm disabled:opacity-50"
+                  >
+                    {busy
+                      ? 'Sending Proposal…'
+                      : remainingToday <= 0
+                        ? `Daily Limit Reached (${SECRET_DEAL_DAILY_LIMIT}/${SECRET_DEAL_DAILY_LIMIT})`
+                        : 'Send Proposal'}
+                  </button>
+                </form>
               )}
-
-              <button
-                type="submit"
-                disabled={busy}
-                className="btn bg-neon text-ink py-2.5 text-sm disabled:opacity-50"
-              >
-                {busy ? 'Sending to Admin Inbox…' : 'Send Deal Proposal to Organizers →'}
-              </button>
-            </form>
+            </section>
           )}
 
-          {/* VIEW: DEAL DETAIL, PROOF NOTES & ORGANIZER NOTES */}
-          {view === 'detail' && activeDeal && (
+          {/* TAB 2: INCOMING OFFERS FOR YOU (P2P + COUNTEROFFER + ADMIN OFFERS) */}
+          {tab === 'incoming' && (
+            <section className="box bg-white overflow-hidden">
+              <div className="bg-cobalt text-white px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between border-b-[3px] border-ink">
+                <span>Incoming Secret Deals For You ({incomingSecretDeals.length})</span>
+                <span className="text-sun">{pendingIncoming.length} active</span>
+              </div>
+
+              {incomingSecretDeals.length === 0 ? (
+                <div className="p-6 text-center flex flex-col items-center gap-2 bg-paper">
+                  <p className="font-bold text-sm">No incoming deals right now.</p>
+                  <p className="text-xs text-mute max-w-sm">
+                    Deals from other participants or Organizers will appear right here.
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y-2 divide-ink/15">
+                  {incomingSecretDeals.map((d) => {
+                    const isPending = d.status === 'wait';
+                    const isAdminAccepted = d.issuedByAdmin && d.status === 'deal';
+                    const senderLabel = d.issuedByAdmin
+                      ? 'Organizers / Facilitators'
+                      : d.anonymous
+                        ? 'Anonymous Participant'
+                        : (d.userName || 'Participant');
+                    const reportingThis = reportOpenId === d.id;
+                    const counteringThis = counterOpenId === d.id;
+
+                    return (
+                      <div key={d.id} className={`p-4 flex flex-col gap-3 ${isPending || isAdminAccepted ? 'bg-[#FFFBE6]' : 'bg-white'}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`tag !text-[10px] ${STATUS_BADGE[d.status] || 'bg-paper text-ink'}`}>
+                              {SECRET_DEAL_STATUS[d.status] || d.status}
+                            </span>
+                            {d.issuedByAdmin && (
+                              <span className="tag bg-cobalt text-white !text-[10px]">From Organizers</span>
+                            )}
+                            <span className="font-extrabold text-sm">
+                              {d.anonymous ? '🎭 ' : ''}{senderLabel}
+                            </span>
+                          </div>
+                          <span className="tag bg-neon text-ink tabular-nums">
+                            +{d.status === 'p2p_counter' ? (d.counterPrice || d.price) : d.price} PTS {d.issuedByAdmin ? 'Reward' : 'Offered'}
+                          </span>
+                        </div>
+
+                        {d.taskTitle && <div className="font-extrabold text-base">{d.taskTitle}</div>}
+
+                        <div className={`grid gap-2.5 text-xs ${d.want ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
+                          {d.give && (
+                            <div className="bg-white border-2 border-ink rounded-xl p-2.5">
+                              <div className="font-mono text-[10px] font-bold uppercase text-mute">
+                                {d.issuedByAdmin ? 'What To Do' : d.mode === 'barter' ? 'They Offer' : 'Proposal'}
+                              </div>
+                              <p className="mt-0.5 whitespace-pre-line break-words">{d.give}</p>
+                            </div>
+                          )}
+                          {d.want && (
+                            <div className="bg-white border-2 border-ink rounded-xl p-2.5">
+                              <div className="font-mono text-[10px] font-bold uppercase text-mute">
+                                {d.issuedByAdmin ? 'Terms' : 'Asked In Return'}
+                              </div>
+                              <p className="mt-0.5 whitespace-pre-line break-words">{d.want}</p>
+                            </div>
+                          )}
+                        </div>
+
+                        {d.notes && (
+                          <div className="bg-paper border border-ink/30 rounded-xl p-2.5 text-xs">
+                            <div className="font-mono text-[10px] font-bold uppercase text-mute">Extra Details</div>
+                            <p className="mt-0.5 whitespace-pre-line break-words">{d.notes}</p>
+                          </div>
+                        )}
+
+                        {d.status === 'p2p_counter' && (
+                          <div className="border-2 border-ink rounded-xl bg-[#FFF3B0] px-3 py-2 text-xs">
+                            <div className="font-mono text-[10px] font-extrabold uppercase text-ink">
+                              Waiting for reply ({d.counterPrice} PTS)
+                            </div>
+                            {d.counterTerms && <p className="mt-0.5 font-medium">{d.counterTerms}</p>}
+                          </div>
+                        )}
+
+                        {d.result && (
+                          <div className={`border-2 border-ink rounded-xl px-3 py-2 text-xs font-extrabold ${
+                            d.lost ? 'bg-[#FFE4EC] text-ink' : 'bg-neon/60 text-ink'
+                          }`}>
+                            {d.result}
+                          </div>
+                        )}
+
+                        {isPending && (
+                          <div className="flex flex-col gap-2 pt-1">
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleP2PAction(d, 'accept')}
+                                className="btn bg-neon text-ink !px-2.5 !py-1.5 text-[11px] flex-1 disabled:opacity-50"
+                              >
+                                {d.issuedByAdmin ? `Accept (+${d.price} PTS)` : `Accept (+${d.price} PTS)`}
+                              </button>
+                              {!d.issuedByAdmin && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setErr('');
+                                    setReportOpenId(null);
+                                    if (counteringThis) {
+                                      setCounterOpenId(null);
+                                    } else {
+                                      setCounterOpenId(d.id);
+                                      setCounterPriceDraft(Math.min(SECRET_DEAL_COUNTER_MAX_PRICE, (Number(d.price) || 20) + 10));
+                                      setCounterTermsDraft('');
+                                    }
+                                  }}
+                                  className="btn bg-[#FFB703] text-ink !px-2.5 !py-1.5 text-[11px] flex-1 disabled:opacity-50"
+                                >
+                                  Change Terms
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => handleP2PAction(d, 'decline')}
+                                className="btn bg-hot text-white !px-2.5 !py-1.5 text-[11px] flex-1 disabled:opacity-50"
+                              >
+                                Decline
+                              </button>
+                              {!d.issuedByAdmin && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    setErr('');
+                                    setCounterOpenId(null);
+                                    setReportOpenId(reportingThis ? null : d.id);
+                                    setReportText('');
+                                  }}
+                                  className="btn bg-white text-hot border-2 border-ink !px-2.5 !py-1.5 text-[11px] disabled:opacity-50"
+                                >
+                                  Report
+                                </button>
+                              )}
+                            </div>
+
+                            {!d.issuedByAdmin && counteringThis && (
+                              <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2.5">
+                                <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt">
+                                  Change Terms (0 PTS deducted from you)
+                                </div>
+                                <p className="text-[11px] text-mute">
+                                  Ask for more points or propose updated terms. Nothing is taken from you — the points move from the sender only if they agree to your final terms.
+                                </p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-mono text-xs font-bold">New Points:</span>
+                                  {[10, 20, 30].map((inc) => (
+                                    <button
+                                      key={inc}
+                                      type="button"
+                                      onClick={() =>
+                                        setCounterPriceDraft(
+                                          Math.min(SECRET_DEAL_COUNTER_MAX_PRICE, (Number(d.price) || 20) + inc),
+                                        )
+                                      }
+                                      className="tag bg-paper text-ink hover:bg-sun cursor-pointer !text-[10px]"
+                                    >
+                                      +{inc} ({Math.min(SECRET_DEAL_COUNTER_MAX_PRICE, (Number(d.price) || 20) + inc)})
+                                    </button>
+                                  ))}
+                                  <input
+                                    type="number"
+                                    min={SECRET_DEAL_MIN_PRICE}
+                                    max={SECRET_DEAL_COUNTER_MAX_PRICE}
+                                    value={counterPriceDraft}
+                                    onChange={(e) => setCounterPriceDraft(e.target.value)}
+                                    className="w-24 border-2 border-ink rounded-lg px-2 py-1 font-mono text-xs font-extrabold text-right tabular-nums ml-auto"
+                                  />
+                                </div>
+                                <textarea
+                                  rows={2}
+                                  maxLength={500}
+                                  value={counterTermsDraft}
+                                  onChange={(e) => setCounterTermsDraft(e.target.value)}
+                                  placeholder="Optional new or higher conditions (e.g. I agree for 70 PTS if you also...)..."
+                                  className="input shadow-none text-xs font-sans"
+                                />
+                                <div className="flex gap-2 justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => setCounterOpenId(null)}
+                                    className="tag bg-white text-ink cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() =>
+                                      handleP2PAction(d, 'counter', {
+                                        counterPrice: counterPriceDraft,
+                                        counterTerms: counterTermsDraft,
+                                      })
+                                    }
+                                    className="btn bg-[#FFB703] text-ink !px-3 !py-1.5 text-[11px] sm:text-xs disabled:opacity-50"
+                                  >
+                                    Send Changes
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            {!d.issuedByAdmin && reportingThis && (
+                              <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
+                                <p className="text-xs font-bold text-ink">
+                                  Politely explain why this proposal felt rude, inappropriate, or made you uncomfortable. Organizers will see both identities, points, and your note.
+                                </p>
+                                <textarea
+                                  rows={2}
+                                  maxLength={500}
+                                  value={reportText}
+                                  onChange={(e) => setReportText(e.target.value)}
+                                  placeholder="Describe calmly what felt disrespectful..."
+                                  className="input shadow-none text-xs font-sans"
+                                />
+                                <div className="flex gap-2 justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => setReportOpenId(null)}
+                                    className="tag bg-white text-ink cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => handleP2PAction(d, 'report', { note: reportText })}
+                                    className="btn bg-hot text-white !px-3 !py-1.5 text-[11px] sm:text-xs disabled:opacity-50"
+                                  >
+                                    Send Report to Organizers
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        {isAdminAccepted && (
+                          <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
+                            <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt">
+                              Completed This Organizer Deal? Send Confirmation Note (+{d.price} PTS)
+                            </div>
+                            <input
+                              type="text"
+                              maxLength={400}
+                              value={adminProofDrafts[d.id] || ''}
+                              onChange={(e) => setAdminProofDrafts((prev) => ({ ...prev, [d.id]: e.target.value }))}
+                              placeholder="Write what you did or leave a short note for Organizers..."
+                              className="input shadow-none text-xs font-sans"
+                            />
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleSubmitAdminOfferCompletion(d)}
+                              className="btn bg-neon text-ink !px-3 !py-1.5 text-[11px] sm:text-xs self-start disabled:opacity-50"
+                            >
+                              ✓ Submit Completed Deal
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* TAB 3: YOUR SENT DEALS */}
+          {tab === 'sent' && (
+            <section className="box bg-white overflow-hidden">
+              <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between">
+                <span>Your Sent Deals ({mySecretDeals.length})</span>
+                <span className="text-sun">Tap any deal to open</span>
+              </div>
+              {mySecretDeals.length === 0 ? (
+                <div className="p-6 text-center flex flex-col items-center gap-2 bg-paper">
+                  <p className="font-bold text-sm">No secret deals sent yet.</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchTab('propose');
+                      setCardFlipped(true);
+                    }}
+                    className="btn bg-[#FFB703] text-ink text-xs mt-1"
+                  >
+                    Propose Your First Deal
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y-2 divide-ink/15">
+                  {mySecretDeals.map((d) => {
+                    const modeMeta = SECRET_DEAL_MODES[d.mode] || SECRET_DEAL_MODES.custom;
+                    const needsAction =
+                      d.status === 'p2p_counter' ||
+                      (d.targetType !== 'participant' && (d.status === 'raised' || (d.status === 'deal' && d.mode !== 'challenge')));
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => openDeal(d)}
+                        className={`w-full text-left p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 transition cursor-pointer ${
+                          needsAction ? 'bg-[#FFFBE6] hover:bg-sun/35' : 'bg-white hover:bg-paper'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className={`tag !text-[10px] ${STATUS_BADGE[d.status] || 'bg-paper text-ink'}`}>
+                              {SECRET_DEAL_STATUS[d.status] || d.status}
+                            </span>
+                            <span className="tag bg-white text-ink !text-[10px]">
+                              To: {d.targetUserName || 'Organizers'}
+                            </span>
+                            <span className={`tag !text-[10px] ${modeMeta.badgeCls}`}>
+                              {modeMeta.shortLabel}
+                            </span>
+                            {d.price > 0 && (
+                              <span className="font-mono text-xs font-extrabold tabular-nums text-ink">
+                                {d.mode === 'challenge'
+                                  ? `Dare Stake: −${d.price} PTS`
+                                  : d.status === 'p2p_counter'
+                                    ? `New Offer: ${d.counterPrice} PTS`
+                                    : d.targetType === 'participant'
+                                      ? `Offer: ${d.price} PTS`
+                                      : `+${d.price} PTS`}
+                              </span>
+                            )}
+                          </div>
+                          <div className="font-extrabold text-sm truncate">
+                            {d.mode === 'challenge' && d.targetOrganizer
+                              ? `Dare for ${d.targetOrganizer}: ${d.want || d.notes || d.taskTitle}`
+                              : d.taskTitle || d.give || d.notes}
+                          </div>
+                          {(d.counterTerms || d.adminNote || d.reply || d.result) && (
+                            <div className="text-xs text-cobalt font-bold truncate">
+                              {d.result || d.counterTerms || d.adminNote || d.reply}
+                            </div>
+                          )}
+                        </div>
+                        <span className="btn bg-white text-ink !px-3 !py-1 text-xs shrink-0">
+                          {needsAction ? 'Action Needed' : 'Open'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* TAB 4: DEAL DETAIL VIEW */}
+          {tab === 'detail' && activeDeal && (
             <div className="flex flex-col gap-4">
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => setView('lobby')}
+                  onClick={() => setTab('sent')}
                   className="btn bg-white text-ink !px-3 !py-1 text-xs"
                 >
-                  ← All Deals
+                  ← Sent Deals
                 </button>
                 <span className={`tag ${STATUS_BADGE[activeDeal.status] || 'bg-paper text-ink'}`}>
                   {SECRET_DEAL_STATUS[activeDeal.status] || activeDeal.status}
                 </span>
               </div>
 
-              {/* Rattie Status Speech Card */}
-              <div className="box bg-[#241B33] text-white p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
-                <img
-                  src={
-                    activeDeal.status === 'wait'
-                      ? DEAL_STICKERS.peek
-                      : activeDeal.status === 'raised'
-                        ? DEAL_STICKERS.coins
-                        : activeDeal.status === 'deal'
-                          ? DEAL_STICKERS.smug
-                          : activeDeal.status === 'proof_pending'
-                            ? DEAL_STICKERS.look
-                            : activeDeal.status === 'done' && !activeDeal.lost
-                              ? DEAL_STICKERS.party
-                              : DEAL_STICKERS.back
-                  }
-                  alt=""
-                  draggable={false}
-                  className="w-24 h-24 object-contain shrink-0"
-                />
-                <div className="bg-white text-ink border-[2.5px] border-ink rounded-xl p-3.5 text-xs sm:text-sm font-bold flex-1 shadow-b2 text-center sm:text-left">
-                  {activeDeal.status === 'wait' && 'Sent directly to the Admin Inbox! Organizers will review your terms and send back their decision or note.'}
+              <div className="box bg-[#241B33] text-white p-4 sm:p-5">
+                <div className="bg-white text-ink border-[2.5px] border-ink rounded-xl p-3.5 text-xs sm:text-sm font-bold shadow-b2 text-center sm:text-left">
+                  {activeDeal.status === 'wait' && (
+                    activeDeal.targetType === 'participant'
+                      ? `Delivered privately to ${activeDeal.targetUserName || 'the participant'}! Nothing is deducted yet — ${activeDeal.price} PTS only transfer when you both agree on the final terms.`
+                      : 'Sent to Facilitators / Organizers in the Admin Inbox! You will receive an alert when they respond.'
+                  )}
+                  {activeDeal.status === 'p2p_counter' && (
+                    `${activeDeal.targetUserName || 'The participant'} suggested new terms (${activeDeal.counterPrice} PTS)! Agree below to finalize & transfer points, or decline cleanly (0 PTS lost).`
+                  )}
                   {activeDeal.status === 'raised' && 'Organizers sent a counteroffer! Accept the updated terms below or withdraw cleanly.'}
                   {activeDeal.status === 'deal' && (
                     activeDeal.mode === 'challenge'
-                      ? `Dare accepted! Waiting to see if ${activeDeal.targetOrganizer || 'the organizer'} completes it (−${activeDeal.price * 3} PTS if they do, +${activeDeal.cardPts} PTS to you if they don’t!).`
-                      : 'Deal approved! Complete your part and write all your proofs & details in the Completion Notes form below.'
+                      ? `Dare sent! Your exact ${activeDeal.price} PTS stake is deducted only if ${activeDeal.targetOrganizer || 'the organizer'} fulfills it; 0 PTS if declined.`
+                      : 'Deal approved! Complete your agreement and write your Completion Notes below.'
                   )}
-                  {activeDeal.status === 'proof_pending' && 'Your Proof Notes are in the Admin Inbox! Organizers will confirm your points and may send you a note.'}
-                  {activeDeal.status === 'no' && 'Organizers declined this deal. You can pitch a new deal anytime!'}
-                  {activeDeal.status === 'fold' && 'You withdrew this deal cleanly. Ready whenever you want to pitch another!'}
+                  {activeDeal.status === 'proof_pending' && 'Your Completion Notes are under review in the Admin Inbox!'}
+                  {activeDeal.status === 'reported' && (activeDeal.result || 'This proposal was reported for conduct review.')}
+                  {activeDeal.status === 'no' && (activeDeal.result || 'This deal was declined — you receive 0 PTS and lose 0 PTS.')}
+                  {activeDeal.status === 'fold' && 'You withdrew this deal cleanly.'}
                   {activeDeal.status === 'done' && (activeDeal.result || 'This deal has been finalized!')}
                 </div>
               </div>
 
-              {/* Contract Summary */}
               <section className="box bg-[#FBF6EE] p-4 sm:p-5 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink/20">
                   <div>
                     <div className="font-mono text-[10px] font-bold uppercase text-mute">
-                      {(SECRET_DEAL_MODES[activeDeal.mode] || SECRET_DEAL_MODES.custom).label}
-                      {activeDeal.cardName ? ` · ${activeDeal.cardName} (+${activeDeal.cardPts || 0} PTS)` : ''}
+                      To: {activeDeal.targetUserName || 'Facilitators / Organizers'} · {(SECRET_DEAL_MODES[activeDeal.mode] || SECRET_DEAL_MODES.custom).label}
+                      {activeDeal.anonymous ? ' · Sent Anonymously' : ''}
                     </div>
                     <h2 className="text-base sm:text-lg font-extrabold uppercase">
                       {activeDeal.mode === 'challenge' && activeDeal.targetOrganizer
                         ? `Dare for ${activeDeal.targetOrganizer}`
-                        : activeDeal.taskTitle || 'Custom Secret Deal'}
+                        : activeDeal.taskTitle || 'Secret Deal'}
                     </h2>
                   </div>
                   <div className="tag bg-[#FFB703] text-ink text-sm tabular-nums">
                     {activeDeal.mode === 'challenge'
-                      ? `Offer: ${activeDeal.price} PTS (3× = ${activeDeal.price * 3})`
-                      : activeDeal.price > 0
-                        ? `${activeDeal.pointsDirection === 'spend' ? '−' : '+'}${activeDeal.price} PTS`
-                        : 'Barter / 0 PTS'}
+                      ? `Dare Stake: −${activeDeal.price} PTS (1×)`
+                      : activeDeal.status === 'p2p_counter'
+                        ? `New Offer: ${activeDeal.counterPrice} PTS`
+                        : activeDeal.targetType === 'participant'
+                          ? `Offer: ${activeDeal.price} PTS`
+                          : activeDeal.price > 0
+                            ? `+${activeDeal.price} PTS`
+                            : 'Barter / 0 PTS'}
                   </div>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <div className={`grid gap-3 text-xs sm:text-sm ${activeDeal.want ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
                   {activeDeal.give && (
                     <div className="bg-white border-2 border-ink rounded-xl p-3">
-                      <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">
-                        {activeDeal.mode === 'challenge' ? 'Your Offer' : 'Your Commitment'}
-                      </div>
+                      <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">Proposal / Offer</div>
                       <p className="font-medium whitespace-pre-line break-words">{activeDeal.give}</p>
                     </div>
                   )}
                   {activeDeal.want && (
                     <div className="bg-white border-2 border-ink rounded-xl p-3">
                       <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">
-                        {activeDeal.mode === 'challenge' ? `Challenge for ${activeDeal.targetOrganizer || 'Organizer'}` : 'In Return / Terms'}
+                        {activeDeal.mode === 'challenge' ? `Dare for ${activeDeal.targetOrganizer || 'Organizer'}` : 'Asked In Return'}
                       </div>
                       <p className="font-medium whitespace-pre-line break-words">{activeDeal.want}</p>
                     </div>
@@ -929,14 +1312,25 @@ export default function SecretDealPage() {
 
                 {activeDeal.notes && (
                   <div className="bg-white border-2 border-ink rounded-xl p-3 text-xs sm:text-sm">
-                    <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">Proposal Notes</div>
+                    <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">Extra Details</div>
                     <p className="font-medium whitespace-pre-line break-words">{activeDeal.notes}</p>
                   </div>
                 )}
 
-                {(activeDeal.adminNote || activeDeal.reply) && (
+                {activeDeal.status === 'p2p_counter' && (
+                  <div className="bg-[#FFF3B0] border-2 border-ink rounded-xl p-3.5 text-xs sm:text-sm">
+                    <div className="font-mono text-[10px] font-extrabold uppercase text-ink mb-1">
+                      Changed Terms ({activeDeal.counterPrice} PTS)
+                    </div>
+                    <p className="font-bold whitespace-pre-line break-words">
+                      {activeDeal.counterTerms || `${activeDeal.targetUserName || 'Recipient'} requested ${activeDeal.counterPrice} PTS instead of ${activeDeal.price} PTS.`}
+                    </p>
+                  </div>
+                )}
+
+                {(activeDeal.adminNote || (activeDeal.reply && activeDeal.status !== 'p2p_counter')) && (
                   <div className="bg-sun/65 border-2 border-ink rounded-xl p-3 text-xs sm:text-sm">
-                    <span className="font-mono text-[10px] font-extrabold uppercase block mb-0.5">Note from Organizers</span>
+                    <span className="font-mono text-[10px] font-extrabold uppercase block mb-0.5">Reply Note</span>
                     <p className="font-bold whitespace-pre-line break-words">{activeDeal.adminNote || activeDeal.reply}</p>
                   </div>
                 )}
@@ -950,8 +1344,28 @@ export default function SecretDealPage() {
                 )}
               </section>
 
-              {/* Counteroffer Response */}
-              {activeDeal.status === 'raised' && (
+              {activeDeal.status === 'p2p_counter' && (
+                <div className="box bg-white p-3.5 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleFinalizeP2PCounter(activeDeal, true)}
+                    className="btn bg-neon text-ink !px-2.5 !py-1.5 text-[11px] sm:text-xs flex-1 disabled:opacity-50"
+                  >
+                    Agree (−{activeDeal.counterPrice || activeDeal.price} PTS)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => handleFinalizeP2PCounter(activeDeal, false)}
+                    className="btn bg-hot text-white !px-2.5 !py-1.5 text-[11px] sm:text-xs flex-1 disabled:opacity-50"
+                  >
+                    Decline
+                  </button>
+                </div>
+              )}
+
+              {activeDeal.status === 'raised' && activeDeal.targetType !== 'participant' && (
                 <div className="box bg-white p-4 flex flex-wrap gap-3">
                   <button
                     type="button"
@@ -959,7 +1373,7 @@ export default function SecretDealPage() {
                     onClick={() => handleCounterResponse(true)}
                     className="btn bg-neon text-ink flex-1"
                   >
-                    ✓ Accept New Terms ({activeDeal.price} PTS)
+                    ✓ Accept New Terms (+{activeDeal.price} PTS)
                   </button>
                   <button
                     type="button"
@@ -972,14 +1386,13 @@ export default function SecretDealPage() {
                 </div>
               )}
 
-              {/* Completion & Proof Notes Form (for non-challenge deals once accepted) */}
-              {activeDeal.status === 'deal' && activeDeal.mode !== 'challenge' && (
+              {activeDeal.targetType !== 'participant' && activeDeal.status === 'deal' && activeDeal.mode !== 'challenge' && (
                 <form onSubmit={handleSubmitProof} className="box bg-white p-4 sm:p-5 flex flex-col gap-3">
                   <h3 className="font-extrabold uppercase text-base">
                     Submit Completion &amp; Proof Notes
                   </h3>
                   <p className="text-xs text-mute">
-                    Write all details and proofs inside the note below (what you completed, links, handles, names, and context) so organizers can verify and credit your points.
+                    Write what you completed so Organizers can confirm and credit your points.
                   </p>
                   {activeDeal.proofRejectReason && (
                     <div className="border-2 border-ink rounded-xl bg-[#FFE4EC] text-hot px-3 py-2 text-xs font-bold">
@@ -987,19 +1400,19 @@ export default function SecretDealPage() {
                     </div>
                   )}
                   <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                    <span>1 · Proof Notes &amp; Full Description *</span>
+                    <span>1 · Proof Notes &amp; Description *</span>
                     <textarea
-                      rows={4}
+                      rows={3}
                       required
                       maxLength={1200}
                       value={proofNote}
                       onChange={(e) => setProofNote(e.target.value)}
-                      placeholder="Describe everything you did, include all proofs, social handles, session details, or witnesses..."
+                      placeholder="Describe what you did, handles, links, or session details..."
                       className="input shadow-none font-sans font-medium text-sm"
                     />
                   </label>
                   <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
-                    <span>2 · Optional Link (Reel / Post / Drive)</span>
+                    <span>2 · Optional Link</span>
                     <input
                       type="url"
                       value={proofLink}
@@ -1024,13 +1437,12 @@ export default function SecretDealPage() {
                       className="w-full max-h-56 object-contain border-2 border-ink rounded-xl bg-paper"
                     />
                   )}
-                  <button type="submit" disabled={busy} className="btn bg-neon text-ink disabled:opacity-50">
-                    {busy ? 'Sending Proof Notes…' : 'Send Confirmation Notes to Organizers →'}
+                  <button type="submit" disabled={busy} className="btn bg-neon text-ink text-xs sm:text-sm disabled:opacity-50">
+                    {busy ? 'Sending Proof Notes…' : 'Send Confirmation Notes to Organizers'}
                   </button>
                 </form>
               )}
 
-              {/* Submitted Proof Preview */}
               {(activeDeal.status === 'proof_pending' || (activeDeal.status === 'done' && activeDeal.proofNote)) && (
                 <section className="box bg-white p-4 flex flex-col gap-2">
                   <div className="font-mono text-xs font-extrabold uppercase text-cobalt">
@@ -1058,13 +1470,17 @@ export default function SecretDealPage() {
                 </section>
               )}
 
-              {(activeDeal.status === 'done' || activeDeal.status === 'no' || activeDeal.status === 'fold') && (
-                <div className="flex flex-wrap gap-2.5">
-                  <button type="button" onClick={startCardDraw} className="btn bg-[#FFB703] text-ink">
-                    Draw Another Card →
-                  </button>
-                  <button type="button" onClick={startDirectCustomProposal} className="btn bg-white text-ink">
-                    ✎ Propose Custom Deal
+              {(activeDeal.status === 'done' || activeDeal.status === 'no' || activeDeal.status === 'fold' || activeDeal.status === 'reported') && (
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      switchTab('propose');
+                      setCardFlipped(true);
+                    }}
+                    className="btn bg-[#FFB703] text-ink text-xs sm:text-sm"
+                  >
+                    Propose Another Deal
                   </button>
                 </div>
               )}

@@ -155,6 +155,44 @@
 .deal-card.is-open .deal-card-inner { transform: rotateY(180deg); }
 .deal-card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .deal-card-front { transform: rotateY(180deg); }
-@media (prefers-reduced-motion: reduce) { .deal-card-inner { transition: none; } }
+@keyframes deal-card-unfold {
+  0% { opacity: 0; transform: perspective(900px) rotateY(-88deg) scale(0.96); }
+  100% { opacity: 1; transform: perspective(900px) rotateY(0deg) scale(1); }
+}
+.deal-card-unfold { animation: deal-card-unfold 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes slow-red-blink {
+  0%, 100% {
+    background-color: #FF2E63;
+    color: #FFFFFF;
+    border-color: #111111;
+    box-shadow: 0 0 0 0 rgba(255, 46, 99, 0.72), 3px 3px 0 #111111;
+  }
+  50% {
+    background-color: #FFD6E0;
+    color: #111111;
+    border-color: #FF2E63;
+    box-shadow: 0 0 0 7px rgba(255, 46, 99, 0), 3px 3px 0 #111111;
+  }
+}
+.notif-slow-blink { animation: slow-red-blink 2.3s ease-in-out infinite; }
+@keyframes hand-tap-nudge {
+  0%, 54%, 100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+  63% { transform: translate(-5px, -2px) rotate(-6deg) scale(1.03); }
+  71% { transform: translate(11px, 2px) rotate(6deg) scale(0.95); }
+  78% { transform: translate(2px, 0) rotate(0deg) scale(1); }
+  85% { transform: translate(10px, 2px) rotate(5deg) scale(0.96); }
+  93% { transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+@keyframes hand-tap-btn {
+  0%, 69%, 76%, 83%, 91%, 100% { transform: translate(0, 0) scale(1); }
+  72%, 86% { transform: translate(2px, 2px) scale(0.97); }
+}
+.hand-tap-nudge { animation: hand-tap-nudge 3.2s ease-in-out infinite; transform-origin: 20% 60%; }
+.hand-tap-btn { animation: hand-tap-btn 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .deal-card-inner, .deal-card-unfold { transition: none; animation: none; }
+  .hand-tap-nudge, .hand-tap-btn { animation: none; }
+  .notif-slow-blink { animation: none; background-color: #FF2E63; color: #FFFFFF; }
+}
 
 
