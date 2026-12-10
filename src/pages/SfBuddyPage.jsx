@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { Avatar, Win, FieldCard } from '../components/games/SfParts.jsx';
 import { ChatToWard, ChatRules } from '../components/games/SecretChat.jsx';
@@ -40,7 +39,6 @@ export default function SfBuddyPage() {
 
   return (
     <>
-      <Marquee className="bg-sun text-ink" items={['SECRET FRIEND PROFILE', 'CHECK PREFERENCES', 'NEVER REVEAL WHO YOU ARE']} />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-4">
         <Header back />
         {!profile && (

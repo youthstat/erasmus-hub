@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { Banner } from '../components/games/RulesBits.jsx';
 import Game2048 from '../components/games/Game2048.jsx';
@@ -49,7 +48,6 @@ export default function MouseRunPage() {
 
   return (
     <>
-      <Marquee className="bg-neon text-ink" items={['RATTIE 2048', 'MERGE TILES · BEAT THE RECORD', 'TOP 3 WIN +200 / +100 / +50 PTS']} />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col gap-5">
         <Header back />
 

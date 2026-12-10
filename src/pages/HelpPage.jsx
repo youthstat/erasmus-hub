@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { AnimatedMouse, Banner, Card, List } from '../components/games/RulesBits.jsx';
 import { useApp } from '../context/AppContext.jsx';
@@ -90,7 +89,6 @@ export default function HelpPage() {
 
   return (
     <>
-      <Marquee className="bg-hot text-white" items={['ASK THE TEAM', 'ORGANIZERS & FACILITATORS ARE ON CALL', `EMERGENCY: ${contacts.emergencyNumber || '112'}`]} />
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-5 sm:gap-8">
         <Header back />
         <Banner

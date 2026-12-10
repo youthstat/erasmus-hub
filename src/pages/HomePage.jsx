@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import MissionsSection from '../components/missions/MissionsSection.jsx';
 import ModalShell from '../components/modals/ModalShell.jsx';
@@ -13,8 +12,6 @@ import { SPRITES } from '../components/mascot/sprites.js';
 import {
   GOSSIP_MIN_WORDS,
   GOSSIP_POINTS,
-  HOME_MARQUEE_BOTTOM,
-  HOME_MARQUEE_TOP,
   REFLECTION_POINTS_PER_DAY,
   SF_PROFILE_BONUS,
 } from '../config/settings.js';
@@ -168,7 +165,6 @@ export default function HomePage() {
 
   return (
     <>
-      <Marquee items={HOME_MARQUEE_TOP} />
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 flex flex-col gap-6 sm:gap-10">
         <div>
           <Header />
@@ -339,7 +335,6 @@ export default function HomePage() {
           </div>
         </section>
       </div>
-      <Marquee className="bg-neon text-ink" items={HOME_MARQUEE_BOTTOM} />
 
       {gamesOpen && (
         <ModalShell

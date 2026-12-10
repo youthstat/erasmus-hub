@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { Avatar, Win } from '../components/games/SfParts.jsx';
 import { ChatFromFriend, ChatRules } from '../components/games/SecretChat.jsx';
@@ -55,7 +54,6 @@ export default function SfProfilePage() {
 
   return (
     <>
-      <Marquee className="bg-sun text-ink" items={['MY SECRET FRIEND PROFILE', 'FILL IT IN · PRESS SAVE', `GET +${SF_PROFILE_BONUS} POINTS ONCE`]} />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-4">
         <Header back />
         {!profile && <div className="box p-6 flex flex-col gap-3 items-start"><p className="font-medium">Sign in to fill in your profile.</p><button className="btn bg-neon" onClick={() => openAccount(null)}>Sign in / Register</button></div>}

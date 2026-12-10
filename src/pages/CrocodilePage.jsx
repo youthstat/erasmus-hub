@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import MouseAvatar from '../components/ui/MouseAvatar.jsx';
 import { useApp } from '../context/AppContext.jsx';
@@ -258,11 +257,6 @@ export default function CrocodilePage() {
 
   return (
     <>
-      <Marquee
-        className="bg-[#00E676] text-ink"
-        items={['CROCODILE CHARADES', `TEAM PLAY · +${CROCODILE_TEAM_BONUS_PTS} PTS FOR EVERY TEAM MEMBER`, 'TURN PASSES WHEN GUESSED · NO TIMER']}
-      />
-
       <div className="max-w-3xl mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
         <Header back />
 
@@ -942,11 +936,6 @@ export default function CrocodilePage() {
           </div>
         )}
       </div>
-
-      <Marquee
-        className="bg-ink text-white"
-        items={['CROCODILE CHARADES', `WHOLE TEAM +${CROCODILE_TEAM_BONUS_PTS} PTS`, 'WHEN GUESSED, TURN PASSES TO NEXT PLAYER']}
-      />
 
       {showRules && (
         <div

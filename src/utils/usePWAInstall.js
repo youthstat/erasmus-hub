@@ -4,16 +4,23 @@ export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
 
   useEffect(() => {
-    const isStandalone =
+    const checkStandalone = () =>
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true;
-    setIsInstalled(isStandalone);
+
+    setIsInstalled(checkStandalone());
 
     const ua = window.navigator.userAgent.toLowerCase();
-    const isIOSDevice = /iphone|ipad|ipod/.test(ua) && !window.MSStream;
+    const isIOSDevice =
+      (/iphone|ipad|ipod/.test(ua) || (ua.includes('macintosh') && navigator.maxTouchPoints > 1)) &&
+      !window.MSStream;
     setIsIOS(isIOSDevice);
+    setIsAndroid(/android/.test(ua));
+    setIsInAppBrowser(/telegram|instagram|fbav|fban|whatsapp|wv|micromessenger|tiktok|snapchat/.test(ua));
 
     const handleBeforeInstallPrompt = (e) => {
       e.preventDefault();
@@ -50,6 +57,8 @@ export function usePWAInstall() {
     isInstallable: Boolean(deferredPrompt),
     isInstalled,
     isIOS,
+    isAndroid,
+    isInAppBrowser,
     install,
   };
 }

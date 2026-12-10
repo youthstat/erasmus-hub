@@ -162,10 +162,6 @@ export const OSCAR_QUESTIONS = [
 ];
 export const OSCAR_THANKS = 'Thank you for filling in the form! Your vote has been recorded.';
 
-/* ---------- Головна сторінка ---------- */
-export const HOME_MARQUEE_TOP = ['PROTOCOL V2.4 ONLINE', 'ALL-HANDS LIVE TRANSMISSION', 'DISPATCH SIGNALS ONLY'];
-export const HOME_MARQUEE_BOTTOM = ['TERMINAL ACTIVE', 'NEXT SECRET GATHERING: ANNOUNCED SOON', 'BRING PHYSICAL BADGES'];
-
 /* ---------- Punishment box ---------- */
 export const PUNISHMENT_COST = 4;          // скільки балів віднімається за кожен витягнутий панішмент
 export const PUNISHMENT_REWARD = 3;        // скільки балів додається за кожен написаний панішмент

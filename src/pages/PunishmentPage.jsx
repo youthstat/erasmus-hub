@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { Banner } from '../components/games/RulesBits.jsx';
 import PunishmentBoxArt from '../components/punishment/PunishmentBoxArt.jsx';
@@ -103,7 +102,6 @@ export default function PunishmentPage() {
 
   return (
     <>
-      <Marquee className="bg-hot text-white" items={['PUNISHMENT BOX', 'WRITE · THROW · DRAW', `EVERY DRAW COSTS ${PUNISHMENT_COST} POINTS`]} />
       <div className="max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-5 flex flex-col gap-6">
         <Header back />
         <Banner title="Punishment box" cls="bg-[#FF94B8] text-ink" frames={['guilty1', 'guilty2', 'guilty3', 'guilty4']}>
@@ -181,7 +179,6 @@ export default function PunishmentPage() {
           </section>
         )}
       </div>
-      <Marquee className="bg-sun text-ink" items={['WRITE SOMETHING FUNNY', 'ONE PAPER AT A TIME', 'FACE YOUR PUNISHMENT']} />
 
       {/* big red warning */}
       {warn && (

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import Header from '../components/layout/Header.jsx';
-import Marquee from '../components/layout/Marquee.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { ERASMUS_SPRITES, ERASMUS_STICKERS } from '../assets/erasmus/index.js';
 import { JOURNEY_STOPS } from '../data/erasmusGames.js';
@@ -157,10 +156,6 @@ export default function ErasmusPlusPage() {
 
   return (
     <>
-      <Marquee
-        className="bg-[#FFE200] text-ink"
-        items={['ERASMUS+ COMPETENCE GAMES', '9 INTERACTIVE STOPS', 'AUTO HUB POINTS', 'MAX 3 TRIES PER STOP']}
-      />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
         <Header back />
 

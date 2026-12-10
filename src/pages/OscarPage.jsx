@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { Banner } from '../components/games/RulesBits.jsx';
 import TeamModal from '../components/oscar/TeamModal.jsx';
@@ -29,7 +28,6 @@ export default function OscarPage() {
 
   return (
     <>
-      <Marquee className="bg-ink text-white" items={['OSCAR NIGHT', 'CREATE YOUR CREW · SHOOT · PREMIERE', 'ONE VOTE PER PARTICIPANT']} />
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 flex flex-col gap-6">
         <Header back />
         <Banner title="Oscar Night: short film battle" cls="bg-sun" frames={['oscar1', 'oscar2', 'oscar3', 'oscar4']}>
@@ -163,7 +161,6 @@ export default function OscarPage() {
           </div>
         </section>
       </div>
-      <Marquee className="bg-sun text-ink" items={['LIGHTS · CAMERA · ACTION', 'GOOD LUCK AND TIME TO EDIT', 'ERASMUS+ OSCAR NIGHT']} />
       {modal?.type === 'team' && <TeamModal team={modal.team} onClose={() => setModal(null)} />}
       {modal?.type === 'nominate' && <NominateModal team={modal.team} questions={questions} onClose={() => setModal(null)} />}
     </>

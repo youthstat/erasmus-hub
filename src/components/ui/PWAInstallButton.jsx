@@ -1,81 +1,362 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ModalShell from '../modals/ModalShell.jsx';
 import { usePWAInstall } from '../../utils/usePWAInstall.js';
+import { SITE_BRAND } from '../../config/settings.js';
+import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
+
+const APP_URL = SITE_BRAND.publicUrl || 'https://youthstat.github.io/erasmus-hub/';
+
+export const ENGLISH_PWA_INSTALL_GUIDE = `📱 HOW TO INSTALL "HUB FOR YOUTH" AS AN APP ON YOUR PHONE
+
+Official link: ${APP_URL}
+
+──────────────────────────
+🤖 ANDROID (Google Chrome)
+──────────────────────────
+1. Open ${APP_URL} in Google Chrome (if you opened it inside Telegram, WhatsApp, or Instagram, tap ⋮ → "Open in Chrome" first).
+2. Tap the yellow ↓ Install button at the top bar of the site (or tap Chrome's ⋮ menu in the top-right corner).
+3. Tap "Install app" or "Add to Home screen".
+4. Tap "Install" to confirm — the Hub Youth icon will appear on your Home Screen and work even on weak Wi-Fi!
+
+──────────────────────────
+🍎 IPHONE / IPAD (Safari)
+──────────────────────────
+1. Open ${APP_URL} in Safari (Apple requires Safari — not Chrome or Telegram/Instagram in-app browsers).
+2. Tap the Share icon (square with an upward arrow ↑) at the bottom of Safari.
+3. Scroll down and tap "Add to Home Screen".
+4. Tap "Add" in the top-right corner — the Hub Youth icon will appear on your Home Screen!`;
+
+function DownloadArrowIcon({ className = 'w-4 h-4' }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.6" viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1.5A2.5 2.5 0 006.5 20h11a2.5 2.5 0 002.5-2.5V16m-4-4.5L12 15.5m0 0l-4-4m4 4V4" />
+    </svg>
+  );
+}
+
+function SafariShareIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v12m0-12l-4 4m4-4l4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
+    </svg>
+  );
+}
+
+function PlusSquareIcon({ className = 'w-5 h-5' }) {
+  return (
+    <svg className={className} fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <path strokeLinecap="round" d="M12 8v8m-4-4h8" />
+    </svg>
+  );
+}
 
 export default function PWAInstallButton() {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const { isInstallable, isInstalled, isIOS, isInAppBrowser, install } = usePWAInstall();
+  const [open, setOpen] = useState(false);
+  const [platform, setPlatform] = useState(() => (isIOS ? 'ios' : 'android'));
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedGuide, setCopiedGuide] = useState(false);
+  const [installMsg, setInstallMsg] = useState('');
+  const [installing, setInstalling] = useState(false);
+
+  useEffect(() => {
+    if (isIOS) setPlatform('ios');
+  }, [isIOS]);
 
   if (isInstalled) return null;
 
-  const btnCls =
-    'btn !px-2 sm:!px-2.5 !py-1.5 h-9 sm:h-10 text-xs bg-[#FFE200] text-ink shrink-0 flex items-center gap-1';
+  const appIconSrc = `${import.meta.env.BASE_URL}pwa-192x192.png`;
 
-  const DownloadIcon = (
-    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24" aria-hidden="true">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-    </svg>
-  );
+  const handleCopy = async (text, setter) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setter(true);
+      setTimeout(() => setter(false), 2200);
+    } catch {
+      /* clipboard fallback ignored */
+    }
+  };
 
-  if (isInstallable) {
-    return (
+  const handleNativeInstall = async () => {
+    setInstalling(true);
+    setInstallMsg('');
+    try {
+      const ok = await install();
+      if (ok) {
+        setOpen(false);
+      } else {
+        setInstallMsg('If the popup was dismissed, you can follow the 3 Chrome steps below anytime.');
+      }
+    } catch {
+      setInstallMsg('Use Chrome ⋮ menu → "Install app" below.');
+    } finally {
+      setInstalling(false);
+    }
+  };
+
+  const androidSteps = [
+    {
+      n: '01',
+      title: 'Open in Google Chrome',
+      text: 'Open the Hub link in Google Chrome (not inside Telegram, Instagram, or WhatsApp).',
+      visual: (
+        <span className="w-9 h-9 rounded-lg border-2 border-ink bg-[#E8F4FF] text-cobalt flex items-center justify-center font-mono text-xs font-extrabold shrink-0">
+          🌐
+        </span>
+      ),
+    },
+    {
+      n: '02',
+      title: 'Tap ↓ Install or ⋮ Menu',
+      text: 'Tap the yellow ↓ arrow button at the top bar, or tap Chrome’s ⋮ menu → "Install app" / "Add to Home screen".',
+      visual: (
+        <span className="w-9 h-9 rounded-lg border-2 border-ink bg-[#FFE200] text-ink flex items-center justify-center shadow-b2 shrink-0">
+          <DownloadArrowIcon className="w-5 h-5" />
+        </span>
+      ),
+    },
+    {
+      n: '03',
+      title: 'Confirm "Install"',
+      text: 'Tap Install. Hub Youth appears on your Home Screen and stays fast even on weak Wi-Fi!',
+      visual: (
+        <img src={appIconSrc} alt="Hub Youth icon" className="w-9 h-9 rounded-lg border-2 border-ink object-cover shrink-0" draggable={false} />
+      ),
+    },
+  ];
+
+  const iosSteps = [
+    {
+      n: '01',
+      title: 'Open in Safari',
+      text: 'Open the Hub link in Safari (iPhone requires Safari — Chrome or Telegram in-app browsers do not show this option).',
+      visual: (
+        <span className="w-9 h-9 rounded-lg border-2 border-ink bg-[#E8F4FF] text-cobalt flex items-center justify-center font-mono text-sm font-extrabold shrink-0">
+          🧭
+        </span>
+      ),
+    },
+    {
+      n: '02',
+      title: 'Tap Share (Square + ↑)',
+      text: 'Tap the Share icon at the bottom toolbar of Safari (top-right on iPad).',
+      visual: (
+        <span className="w-9 h-9 rounded-lg border-2 border-ink bg-white text-cobalt flex items-center justify-center shadow-b2 shrink-0">
+          <SafariShareIcon className="w-5 h-5" />
+        </span>
+      ),
+    },
+    {
+      n: '03',
+      title: 'Tap "Add to Home Screen"',
+      text: 'Scroll down the share sheet, tap "Add to Home Screen", then tap "Add" in the top-right corner.',
+      visual: (
+        <span className="w-9 h-9 rounded-lg border-2 border-ink bg-neon text-ink flex items-center justify-center shadow-b2 shrink-0">
+          <PlusSquareIcon className="w-5 h-5" />
+        </span>
+      ),
+    },
+  ];
+
+  const steps = platform === 'ios' ? iosSteps : androidSteps;
+
+  return (
+    <>
       <button
         type="button"
-        onClick={install}
-        aria-label="Install App"
-        title="Install Hub as App"
-        className={btnCls}
+        onClick={() => {
+          setInstallMsg('');
+          setOpen(true);
+        }}
+        aria-label="Download Hub as App (Install Guide)"
+        title="Download App (Android & iPhone)"
+        className="btn !px-2 sm:!px-2.5 !py-1.5 h-9 sm:h-10 text-xs bg-[#FFE200] text-ink shrink-0 flex items-center gap-1"
       >
-        {DownloadIcon}
-        <span className="hidden md:inline font-extrabold">Install</span>
+        <DownloadArrowIcon className="w-4 h-4 shrink-0" />
+        <span className="hidden md:inline font-extrabold">App</span>
       </button>
-    );
-  }
 
-  if (isIOS) {
-    return (
-      <>
-        <button
-          type="button"
-          onClick={() => setShowIOSGuide(true)}
-          aria-label="Install on iPhone or iPad"
-          title="Add to Home Screen"
-          className={btnCls}
-        >
-          {DownloadIcon}
-          <span className="hidden md:inline font-extrabold">Install</span>
-        </button>
+      {open && (
+        <ModalShell title="Download Hub as App" maxW="max-w-lg" onClose={() => setOpen(false)}>
+          <div className="flex flex-col gap-3.5 sm:gap-4">
+            {/* Visual Hero: Bright Yellow & White Sticker + App Icon + Arrow Button Badge */}
+            <div className="border-[2.5px] border-ink rounded-2xl bg-[#FFE600] text-ink p-3.5 sm:p-4 flex items-center gap-3.5 shadow-b4">
+              <div className="relative shrink-0">
+                <img
+                  src={appIconSrc}
+                  alt="Hub Youth App Icon"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-[2.5px] border-ink bg-white object-cover shadow-b2"
+                  draggable={false}
+                />
+                <span className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-lg border-2 border-ink bg-neon text-ink flex items-center justify-center shadow-[1.5px_1.5px_0_#111]">
+                  <DownloadArrowIcon className="w-4 h-4" />
+                </span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="inline-block bg-white border-[1.5px] border-ink rounded px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-ink">
+                  Home Screen App · Offline Cache
+                </span>
+                <h3 className="text-base sm:text-lg font-extrabold uppercase leading-tight mt-1">
+                  Install Hub for Youth
+                </h3>
+                <p className="text-[11px] sm:text-xs font-semibold text-ink/85 leading-snug mt-0.5">
+                  Add it to your phone like a real app — faster loading and works on weak Wi-Fi!
+                </p>
+              </div>
+              <img
+                src={V2_STICKERS.mouseThumbsup}
+                alt=""
+                className="hidden sm:block w-14 h-14 object-contain shrink-0 drop-shadow-[0_2px_0_rgba(17,17,17,0.2)]"
+                draggable={false}
+              />
+            </div>
 
-        {showIOSGuide && (
-          <ModalShell title="Install App on iOS" maxW="max-w-sm" onClose={() => setShowIOSGuide(false)}>
-            <div className="flex flex-col gap-3 text-sm">
-              <p className="font-semibold">
-                Add <b>Hub for Youth</b> to your iPhone / iPad home screen for quick launch and offline access:
-              </p>
-              <ol className="list-decimal pl-5 space-y-1.5 text-ink/90">
-                <li>
-                  Tap the <b>Share</b> icon in the Safari toolbar.
-                </li>
-                <li>
-                  Scroll down and tap <b>Add to Home Screen</b>.
-                </li>
-                <li>
-                  Tap <b>Add</b> in the top-right corner.
-                </li>
-              </ol>
+            {/* Official URL Bar with Copy */}
+            <div className="border-2 border-ink rounded-xl bg-paper p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-mono text-[10px] font-extrabold uppercase text-mute">Official Hub Link</div>
+                <a
+                  href={APP_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-[11px] sm:text-xs font-bold text-cobalt underline break-all"
+                >
+                  {APP_URL}
+                </a>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowIOSGuide(false)}
-                className="btn bg-sun text-ink text-xs self-end"
+                onClick={() => handleCopy(APP_URL, setCopiedLink)}
+                className={`btn !px-3 !py-1.5 min-h-[40px] text-[11px] shrink-0 ${
+                  copiedLink ? 'bg-neon text-ink' : 'bg-white text-ink'
+                }`}
+              >
+                {copiedLink ? '✓ Copied Link' : 'Copy Link'}
+              </button>
+            </div>
+
+            {isInAppBrowser && (
+              <div className="border-2 border-ink rounded-xl bg-[#FFF3B0] px-3 py-2 text-xs font-semibold text-ink">
+                <b>Tip:</b> You are inside an in-app browser (e.g. Telegram or Instagram). Tap the menu button and choose <b>Open in Chrome</b> (Android) or <b>Open in Safari</b> (iPhone) before installing.
+              </div>
+            )}
+
+            {/* Two Platform Windows Selector: Android | iOS */}
+            <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Choose your phone system">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={platform === 'android'}
+                onClick={() => setPlatform('android')}
+                className={`border-[2.5px] border-ink rounded-xl px-3 py-2.5 min-h-[44px] font-mono text-xs font-extrabold uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
+                  platform === 'android'
+                    ? 'bg-neon text-ink shadow-b4 -translate-y-0.5'
+                    : 'bg-white text-ink/80 hover:bg-paper'
+                }`}
+              >
+                <span aria-hidden="true">🤖</span>
+                <span>Android</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={platform === 'ios'}
+                onClick={() => setPlatform('ios')}
+                className={`border-[2.5px] border-ink rounded-xl px-3 py-2.5 min-h-[44px] font-mono text-xs font-extrabold uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
+                  platform === 'ios'
+                    ? 'bg-[#FFE200] text-ink shadow-b4 -translate-y-0.5'
+                    : 'bg-white text-ink/80 hover:bg-paper'
+                }`}
+              >
+                <span aria-hidden="true">🍎</span>
+                <span>iPhone / iPad</span>
+              </button>
+            </div>
+
+            {/* Active Platform Instructions Panel */}
+            <div
+              role="tabpanel"
+              className={`border-[2.5px] border-ink rounded-2xl p-3 sm:p-4 flex flex-col gap-3 ${
+                platform === 'ios' ? 'bg-[#FFFDF2]' : 'bg-[#F3FFF7]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] font-extrabold uppercase text-ink">
+                  {platform === 'ios' ? 'Safari on iOS Instructions' : 'Google Chrome on Android'}
+                </span>
+                <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-ink bg-white text-ink">
+                  {platform === 'ios' ? 'Safari Required' : 'Chrome Browser'}
+                </span>
+              </div>
+
+              {/* 1-Tap Native Install CTA when ready on Android / Desktop */}
+              {platform === 'android' && isInstallable && (
+                <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-b2">
+                  <div className="text-xs font-bold text-ink">
+                    Your browser is ready for 1-tap installation!
+                  </div>
+                  <button
+                    type="button"
+                    disabled={installing}
+                    onClick={handleNativeInstall}
+                    className="btn bg-neon text-ink !px-3.5 !py-2 min-h-[44px] text-xs shrink-0"
+                  >
+                    <DownloadArrowIcon className="w-4 h-4 shrink-0" />
+                    <span>{installing ? 'Opening…' : 'Install App Now'}</span>
+                  </button>
+                </div>
+              )}
+
+              {installMsg && (
+                <p className="font-mono text-[11px] font-bold text-cobalt">{installMsg}</p>
+              )}
+
+              <div className="flex flex-col gap-2.5">
+                {steps.map((s) => (
+                  <div
+                    key={s.n}
+                    className="border-2 border-ink rounded-xl bg-white p-2.5 sm:p-3 flex items-center gap-3 shadow-[2px_2px_0_#111]"
+                  >
+                    {s.visual}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
+                        Step {s.n}
+                      </div>
+                      <div className="text-xs sm:text-sm font-extrabold text-ink leading-tight">
+                        {s.title}
+                      </div>
+                      <p className="text-[11px] sm:text-xs font-medium text-ink/85 leading-snug mt-0.5">
+                        {s.text}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Footer Actions: Copy Full English Guide + Close */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t-2 border-ink/15">
+              <button
+                type="button"
+                onClick={() => handleCopy(ENGLISH_PWA_INSTALL_GUIDE, setCopiedGuide)}
+                className={`btn !px-3 !py-2 min-h-[44px] text-[11px] ${
+                  copiedGuide ? 'bg-neon text-ink' : 'bg-white text-ink'
+                }`}
+              >
+                {copiedGuide ? '✓ English Guide Copied' : 'Copy English Guide'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="btn bg-ink text-[#FFE600] !px-4 !py-2 min-h-[44px] text-xs"
               >
                 Got it
               </button>
             </div>
-          </ModalShell>
-        )}
-      </>
-    );
-  }
-
-  return null;
+          </div>
+        </ModalShell>
+      )}
+    </>
+  );
 }

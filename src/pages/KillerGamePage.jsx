@@ -1,4 +1,3 @@
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import GamePanel from '../components/games/GamePanel.jsx';
 import KillerBoard from '../components/games/KillerBoard.jsx';
@@ -9,7 +8,6 @@ import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 export default function KillerGamePage() {
   return (
     <>
-      <Marquee className="bg-hot text-white" items={['KILLER GAME PROTOCOL', 'TRACK · STAY COVERT · PASS CONTRACT', 'LAST SURVIVOR WINS THE CUP']} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-6">
         <Header back />
         <Banner title="Killer game" cls="bg-hot text-white" frames={['mafia1', 'mafia2', 'mafia3', 'mafia4']}>
@@ -71,7 +69,6 @@ export default function KillerGamePage() {
           <img src={ERASMUS_STICKERS.folderLock} alt="" className="hidden sm:block w-14 h-14 object-contain shrink-0" draggable={false} />
         </section>
       </div>
-      <Marquee className="bg-ink text-white" items={['TOP SECRET', 'CLASSIFIED SEC-OPS', 'FUNDED BY ERASMUS+']} />
     </>
   );
 }

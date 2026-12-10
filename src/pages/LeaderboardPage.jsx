@@ -1,4 +1,3 @@
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import LeaderboardTable from '../components/leaderboard/LeaderboardTable.jsx';
 import { useApp } from '../context/AppContext.jsx';
@@ -30,7 +29,6 @@ export default function LeaderboardPage() {
 
   return (
     <>
-      <Marquee items={['LEADERBOARD', 'EARN HUB PTS & OUTFIT COINS', 'TOP 3 WINNERS RECEIVE PRIZES']} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-4 sm:gap-5">
         <Header back />
 

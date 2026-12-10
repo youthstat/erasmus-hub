@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { Banner } from '../components/games/RulesBits.jsx';
 import { useApp } from '../context/AppContext.jsx';
@@ -14,7 +13,6 @@ import { OSCAR_THANKS } from '../config/settings.js';
 function Wrap({ children }) {
   return (
     <>
-      <Marquee className="bg-ink text-white" items={['OSCAR NIGHT BALLOT', 'ONE VOTE PER PARTICIPANT', 'VOTE CAREFULLY']} />
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
         <Header back />
         <Banner title="The Oscar ballot" cls="bg-sun">Choose your favourites in every category. You can send the ballot only once.</Banner>

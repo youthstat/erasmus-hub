@@ -345,7 +345,9 @@ export default function BottomBar() {
         a.href = mediaUrl;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
         a.click();
+        a.remove();
       } else {
         setMediaNotice(true);
       }
@@ -365,12 +367,12 @@ export default function BottomBar() {
     return false;
   };
 
-  // Horizontal separation wider than center avatar half-width (30px / 34px) at ±0.5,
+  // Horizontal separation wider than center avatar half-width (32px / 36px) at ±0.5,
   // while passing smoothly through x = 0 behind the avatar and staying clear of rim controls.
-  const innerR = isWide ? 68 : Math.min(60, Math.max(54, wheelW * 0.175));
+  const innerR = isWide ? 70 : Math.min(62, Math.max(55, wheelW * 0.175));
   const outerSpan = isWide
-    ? Math.min(185, Math.max(130, wheelW / 2 - 58 - innerR))
-    : Math.max(46, (wheelW / 2 - 56 - innerR) * 1.18);
+    ? Math.min(185, Math.max(130, wheelW / 2 - 60 - innerR))
+    : Math.max(44, (wheelW / 2 - 62 - innerR) * 1.15);
 
   return (
     <>
@@ -382,12 +384,12 @@ export default function BottomBar() {
           ref={containerRef}
           onWheel={handleWheelScroll}
           style={{ touchAction: 'pan-y' }}
-          className="pointer-events-auto relative max-w-2xl mx-auto w-full h-[80px] sm:h-[86px] border-2 border-ink/20 bg-white rounded-t-[28px] sm:rounded-t-[36px] rounded-b-2xl shadow-[0_4px_18px_rgba(17,17,17,0.10)] overflow-hidden select-none cursor-grab active:cursor-grabbing"
+          className="pointer-events-auto relative max-w-2xl mx-auto w-full h-[80px] sm:h-[86px] border-[3px] border-ink bg-[#FFE600] rounded-t-[26px] sm:rounded-t-[34px] rounded-b-2xl shadow-[0_5px_0_#111,0_10px_22px_rgba(17,17,17,0.16)] overflow-hidden select-none cursor-grab active:cursor-grabbing"
         >
-          {/* Subtle circular wheel rim passing behind the avatar */}
+          {/* Warm white inner wheel arch track */}
           <div
             aria-hidden="true"
-            className="absolute inset-x-4 top-2 -bottom-12 rounded-t-[999px] border-t border-dashed border-ink/15 bg-white pointer-events-none"
+            className="absolute inset-x-2.5 top-2 -bottom-12 rounded-t-[999px] border-t-[2.5px] border-x-[2px] border-ink/85 bg-[#FFFDF6] pointer-events-none"
           />
 
           {/* Left spin button */}
@@ -396,7 +398,7 @@ export default function BottomBar() {
             data-wheel-control="true"
             onClick={() => spinBy(-1)}
             aria-label="Rotate wheel left"
-            className="absolute left-1.5 bottom-2 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-ink/20 bg-white hover:bg-neutral-50 text-ink font-bold text-sm flex items-center justify-center shadow-sm cursor-pointer transition"
+            className="absolute left-1.5 bottom-1.5 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-ink bg-white hover:bg-[#FFE600] text-ink font-extrabold text-base flex items-center justify-center shadow-[2px_2px_0_#111] cursor-pointer transition"
           >
             ‹
           </button>
@@ -408,7 +410,7 @@ export default function BottomBar() {
             onClick={openWheelSettings}
             aria-label="Customize panel and notifications"
             title="Customize panel & notifications"
-            className="absolute right-1.5 top-2 z-30 w-6 h-6 sm:w-7 sm:h-7 rounded-full border border-ink/20 bg-white hover:bg-neutral-50 text-ink flex items-center justify-center shadow-sm cursor-pointer transition"
+            className="absolute right-1.5 top-1.5 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-ink bg-white hover:bg-neon text-ink flex items-center justify-center shadow-[1.5px_1.5px_0_#111] cursor-pointer transition"
           >
             <WheelGearIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
@@ -419,7 +421,7 @@ export default function BottomBar() {
             data-wheel-control="true"
             onClick={() => spinBy(1)}
             aria-label="Rotate wheel right"
-            className="absolute right-1.5 bottom-2 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-ink/20 bg-white hover:bg-neutral-50 text-ink font-bold text-sm flex items-center justify-center shadow-sm cursor-pointer transition"
+            className="absolute right-1.5 bottom-1.5 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-ink bg-white hover:bg-[#FFE600] text-ink font-extrabold text-base flex items-center justify-center shadow-[2px_2px_0_#111] cursor-pointer transition"
           >
             ›
           </button>
@@ -447,7 +449,7 @@ export default function BottomBar() {
                         outerSpan);
 
               const normArch = absRaw / halfVisible;
-              const y = Math.pow(normArch, 1.85) * (isWide ? 22 : 18);
+              const y = Math.pow(normArch, 1.85) * (isWide ? 20 : 16);
               const rot = sign * Math.min(20, absRaw * (isWide ? 5.5 : 8.5));
               const scale = 1 - Math.min(0.18, normArch * 0.16);
               const edgeFade = absRaw > halfVisible - 0.65 ? Math.max(0, (maxShowRaw - absRaw) / 0.55) : 1;
@@ -471,30 +473,25 @@ export default function BottomBar() {
                     zIndex: absRaw < 0.42 ? 5 : 12,
                     pointerEvents: opacity < 0.25 ? 'none' : 'auto',
                   }}
-                  className={`absolute w-[46px] sm:w-[54px] flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl border ${
+                  className={`absolute w-[48px] sm:w-[56px] flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl border-2 ${
                     isDragging ? '' : 'transition-[transform,opacity] duration-200 ease-out'
                   } cursor-pointer ${
                     item.id === 'alerts' && item.badge > 1
                       ? 'notif-slow-blink border-ink'
                       : active
-                        ? 'bg-white border-ink text-ink shadow-sm'
-                        : 'bg-white border-transparent hover:border-ink/20 text-ink'
+                        ? 'bg-[#FFE600] border-ink text-ink shadow-[2px_2px_0_#111]'
+                        : 'bg-white border-ink/20 hover:border-ink hover:bg-[#FFF8CC] text-ink'
                   }`}
                 >
                   <div className="relative">
-                    <WheelItemVisual item={item} className="w-6 h-6 sm:w-7 sm:h-7" />
-                    {item.badge > 0 ? (
-                      <span className="absolute -top-1 -right-1.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#D94E5C] text-white border border-white font-mono text-[8px] font-extrabold flex items-center justify-center leading-none">
+                    <WheelItemVisual item={item} className="w-5 h-5 sm:w-6 sm:h-6" />
+                    {item.badge > 0 && (
+                      <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-hot text-white border-[1.5px] border-ink font-mono text-[8px] font-extrabold flex items-center justify-center leading-none shadow-[1px_1px_0_#111]">
                         {item.badge > 99 ? '99+' : item.badge}
                       </span>
-                    ) : item.hasTask ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#3A8E62] border border-white"
-                      />
-                    ) : null}
+                    )}
                   </div>
-                  <span className="font-mono text-[8.5px] sm:text-[9.5px] font-bold uppercase leading-none tracking-tight truncate max-w-full">
+                  <span className="font-mono text-[8.5px] sm:text-[9.5px] font-extrabold uppercase leading-none tracking-tight truncate max-w-full">
                     {item.label}
                   </span>
                 </button>
@@ -502,30 +499,30 @@ export default function BottomBar() {
             })}
           </div>
 
-          {/* CENTER PARTICIPANT AVATAR HUB (uniform white inside the wheel bar) */}
+          {/* CENTER PARTICIPANT AVATAR HUB (White card + Yellow PTS strip) */}
           <button
             type="button"
             data-wheel-control="true"
             onClick={() => openAccount(null)}
             aria-label={profile ? `My account: ${profile.name}` : 'Sign in or register'}
             title={profile ? `${profile.name} · ${formatScore(profile.score)} PTS` : 'Sign in / Register'}
-            className={`absolute left-1/2 -translate-x-1/2 bottom-2 z-20 w-[60px] sm:w-[68px] h-[56px] sm:h-[60px] border-2 rounded-2xl px-1.5 py-1 bg-white flex flex-col items-center justify-center gap-0.5 shadow-[0_2px_8px_rgba(17,17,17,0.10)] cursor-pointer transition hover:bg-neutral-50 ${
+            className={`absolute left-1/2 -translate-x-1/2 bottom-1.5 z-20 w-[64px] sm:w-[72px] h-[58px] sm:h-[62px] border-[2.5px] border-ink rounded-2xl px-1.5 py-1 flex flex-col items-center justify-center gap-0.5 shadow-[0_3px_0_#111] cursor-pointer transition ${
               modal?.type === 'account'
-                ? 'border-cobalt text-ink'
-                : 'border-ink/25 text-ink'
+                ? 'bg-neon text-ink'
+                : 'bg-white hover:bg-[#FFF9D6] text-ink'
             }`}
           >
             {profile ? (
               <>
-                <MouseAvatar user={profile} size="w-7 h-7 sm:w-8 sm:h-8" rounded="rounded-lg" border="border border-ink/30" />
-                <span className="font-mono text-[8.5px] sm:text-[9px] font-extrabold text-cobalt tabular-nums leading-none truncate max-w-full">
+                <MouseAvatar user={profile} size="w-7 h-7 sm:w-8 sm:h-8" rounded="rounded-lg" border="border-[1.5px] border-ink" />
+                <span className="font-mono text-[8px] sm:text-[9px] font-extrabold bg-[#FFE600] text-ink border border-ink rounded px-1 tabular-nums leading-tight truncate max-w-full">
                   {formatScore(profile.score)} PTS
                 </span>
               </>
             ) : (
               <>
                 <img src={SPRITES.hello.src} alt="" className="w-7 h-7 object-contain shrink-0" draggable={false} />
-                <span className="font-mono text-[8.5px] font-extrabold uppercase leading-none text-ink">
+                <span className="font-mono text-[8.5px] font-extrabold uppercase bg-[#FFE600] text-ink border border-ink rounded px-1 leading-tight">
                   Sign in
                 </span>
               </>

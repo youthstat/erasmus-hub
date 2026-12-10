@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { MAX_GOSSIP_LENGTH, GOSSIP_POINTS, GOSSIP_MIN_WORDS } from '../config/settings.js';
 import { Banner } from '../components/games/RulesBits.jsx';
@@ -90,7 +89,6 @@ export default function GossipBoardPage() {
 
   return (
     <>
-      <Marquee className="bg-[#FF6E2D] text-ink" items={['RATTIE PATTY WHISPERS', 'READ-ONLY GOSSIP BOARD', 'AUTHORS STAY SECRET']} />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-6">
         <Header back />
         <Banner title="Gossip board" cls="bg-[#FF6E2D] text-ink" frames={['gossip1', 'gossip2', 'gossip3', 'gossip4']}>

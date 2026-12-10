@@ -1,4 +1,3 @@
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import GamePanel from '../components/games/GamePanel.jsx';
 import { Step, Card, List, Banner } from '../components/games/RulesBits.jsx';
@@ -17,7 +16,6 @@ const IDEAS = [
 export default function SecretFriendPage() {
   return (
     <>
-      <Marquee items={['SECRET FRIEND PROTOCOL', '100% STEALTH', '0–2 € MAXIMUM BUDGET']} />
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col gap-4 sm:gap-6">
         <Header back />
         <Banner title="Secret friend" cls="bg-neon" frames={['gift1', 'gift3', 'gift2', 'gift4']}>
@@ -78,7 +76,6 @@ export default function SecretFriendPage() {
           </Card>
         </section>
       </div>
-      <Marquee className="bg-neon text-ink" items={['KEEP YOUR TARGET UNNOTICED', 'REVEAL AT FAREWELL GALA', 'FUNDED BY ERASMUS+']} />
     </>
   );
 }

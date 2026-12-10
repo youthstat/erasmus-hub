@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { SPRITES } from '../components/mascot/sprites.js';
@@ -44,7 +43,6 @@ export default function GamesPage() {
 
   return (
     <>
-      <Marquee items={['GAMES ARENA', 'RATTIE 2048', 'CROCODILE CHARADES', 'EARN COINS & HUB POINTS']} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5">
         <Header back />
 

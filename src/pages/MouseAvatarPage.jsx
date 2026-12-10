@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import MouseAvatar from '../components/ui/MouseAvatar.jsx';
 import { useApp } from '../context/AppContext.jsx';
@@ -225,10 +224,6 @@ export default function MouseAvatarPage() {
 
   return (
     <>
-      <Marquee
-        className="bg-[#FF94B8] text-ink"
-        items={['CUSTOMIZE YOUR MOUSE', 'PICK OUTFITS, GRADIENTS & CUSTOM COLORS', 'BUY WITH HUB PTS OR OUTFIT COINS']}
-      />
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col gap-4 sm:gap-5">
         <Header back />
 

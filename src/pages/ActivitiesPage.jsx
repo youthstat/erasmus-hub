@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import Marquee from '../components/layout/Marquee.jsx';
 import Header from '../components/layout/Header.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
@@ -55,7 +54,6 @@ export default function ActivitiesPage() {
 
   return (
     <>
-      <Marquee items={['PROGRAM ACTIVITIES', 'OSCAR NIGHT', 'KILLER GAME', 'ERASMUS+']} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5">
         <Header back />
 
