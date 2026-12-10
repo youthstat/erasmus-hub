@@ -71,7 +71,7 @@ export default function MissionEditorModal({ mission }) {
           <L t="Deadline (date)">
             <div className="flex gap-2">
               <input className="input" type="date" value={f.deadlineAt} onChange={set('deadlineAt')} />
-              {f.deadlineAt && <button type="button" className="btn bg-white px-3" title="Remove deadline" onClick={() => setF((p) => ({ ...p, deadlineAt: '' }))}>✕</button>}
+              {f.deadlineAt && <button type="button" className="btn bg-white dark:bg-[#232732] dark:text-fg px-3" title="Remove deadline" onClick={() => setF((p) => ({ ...p, deadlineAt: '' }))}>✕</button>}
             </div>
             <span className="normal-case font-normal text-mute">The mission stays open until the end of this day. Empty = no deadline.</span>
           </L>
@@ -91,9 +91,9 @@ export default function MissionEditorModal({ mission }) {
         <label className="flex items-center gap-2 font-mono text-sm font-bold">
           <input type="checkbox" checked={f.active} onChange={set('active')} /> Visible to participants
         </label>
-        <div className="flex justify-between gap-3 pt-3 border-t-2 border-ink">
-          <button type="button" className="btn bg-white" onClick={closeModal}>Cancel</button>
-          <button type="submit" className="btn bg-sun">Save mission</button>
+        <div className="flex justify-between gap-3 pt-3 border-t-2 border-ink dark:border-line">
+          <button type="button" className="btn bg-white dark:bg-[#232732] dark:text-fg" onClick={closeModal}>Cancel</button>
+          <button type="submit" className="btn bg-sun text-ink">Save mission</button>
         </div>
       </form>
     </ModalShell>

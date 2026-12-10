@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { countryOf } from '../../hooks/useGame.js';
 import { formatScore } from '../../utils/format.js';
 import ModalShell from './ModalShell.jsx';
+import ConfirmModal from './ConfirmModal.jsx';
 
 // Admin: add a new participant or edit / rename / set project status / delete an existing one
 export default function UserEditorModal({ user }) {
@@ -17,6 +18,7 @@ export default function UserEditorModal({ user }) {
     fromProject: user ? user.fromProject !== false : true,
     score: String(initialScore),
   });
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const submit = async (e) => {
@@ -31,10 +33,10 @@ export default function UserEditorModal({ user }) {
     closeModal();
   };
 
-  const handleDelete = async () => {
+  const performDelete = async () => {
     if (!user) return;
-    if (!confirm(`Delete participant "${user.name}" completely?`)) return;
     await removeUser(user.id);
+    setConfirmDelete(false);
     closeModal();
   };
 
@@ -54,7 +56,7 @@ export default function UserEditorModal({ user }) {
               type="button"
               onClick={() => setF({ ...f, fromProject: true })}
               className={`border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-xs font-extrabold uppercase cursor-pointer ${
-                f.fromProject ? 'bg-neon shadow-b4' : 'bg-white hover:bg-paper'
+                f.fromProject ? 'bg-neon text-ink shadow-b4' : 'bg-white dark:bg-[#232732] dark:text-fg hover:bg-paper'
               }`}
             >
               ✓ From project
@@ -63,7 +65,7 @@ export default function UserEditorModal({ user }) {
               type="button"
               onClick={() => setF({ ...f, fromProject: false })}
               className={`border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-xs font-extrabold uppercase cursor-pointer ${
-                !f.fromProject ? 'bg-sun shadow-b4' : 'bg-white hover:bg-paper'
+                !f.fromProject ? 'bg-sun text-ink shadow-b4' : 'bg-white dark:bg-[#232732] dark:text-fg hover:bg-paper'
               }`}
             >
               Outside project
@@ -78,16 +80,26 @@ export default function UserEditorModal({ user }) {
           <input className="input" type="text" value={f.score} onChange={set('score')} placeholder="0 or -∞" />
           <span className="font-mono text-[10px] font-normal normal-case text-mute">Current display: {formatScore(user?.score ?? 0)}</span>
         </label>
-        <div className="flex flex-wrap justify-between gap-2 pt-3 border-t-2 border-ink">
+        <div className="flex flex-wrap justify-between gap-2 pt-3 border-t-2 border-ink dark:border-line">
           <div className="flex gap-2">
-            <button type="button" className="btn bg-white" onClick={closeModal}>Cancel</button>
+            <button type="button" className="btn bg-white dark:bg-[#232732] dark:text-fg" onClick={closeModal}>Cancel</button>
             {user && (
-              <button type="button" className="btn bg-hot text-white" onClick={handleDelete}>Delete</button>
+              <button type="button" className="btn bg-hot text-white" onClick={() => setConfirmDelete(true)}>Delete</button>
             )}
           </div>
-          <button type="submit" className="btn bg-sun">{user ? 'Save' : 'Add'}</button>
+          <button type="submit" className="btn bg-sun text-ink">{user ? 'Save' : 'Add'}</button>
         </div>
       </form>
+      {confirmDelete && user && (
+        <ConfirmModal
+          title="Delete participant"
+          message={`Delete participant "${user.name}" completely?`}
+          confirmLabel="Delete"
+          zClass="z-[70]"
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={performDelete}
+        />
+      )}
     </ModalShell>
   );
 }

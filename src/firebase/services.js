@@ -1266,7 +1266,7 @@ export async function sendGossip(user, rawText, _showName = false, via = null, o
   if (trimmedRaw.startsWith('-')) {
     const digest = await sendAdminTelegramDigest({ includeGossips: true }, options?.webhookUrl);
     if (!digest.sent) {
-      throw Object.assign(new Error('Telegram webhook URL is not configured in Admin → Help Desk.'), { code: 'no_webhook' });
+      throw Object.assign(new Error('Organizer alert webhook URL is not configured in Admin → Help Desk.'), { code: 'no_webhook' });
     }
     return { triggeredDigest: true, points: 0, ...digest };
   }

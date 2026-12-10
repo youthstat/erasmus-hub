@@ -25,22 +25,20 @@ export default function MissionsSection() {
 
   return (
     <section className="box shadow-b8 overflow-hidden">
-      <div className="bg-[#FFE200] border-b-[3px] border-ink px-4 py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2.5">
-            <img src={ERASMUS_STICKERS.coin} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" draggable={false} />
-            <span>Missions</span>
-          </h2>
-        </div>
+      <div className="bg-[#FFE200] text-ink border-b-[3px] border-ink dark:border-line px-3 sm:px-4 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm sm:text-base font-extrabold uppercase flex items-center gap-2">
+          <img src={ERASMUS_STICKERS.coin} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
+          <span>Missions</span>
+        </h2>
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {sorted.length > 1 && (
             <div className="hidden sm:flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => scrollStrip(-1)}
                 aria-label="Scroll missions left"
-                className="btn bg-white text-ink !px-2.5 !py-1 text-xs"
+                className="btn bg-white text-ink !px-2 !py-0.5 text-xs"
               >
                 ‹
               </button>
@@ -48,32 +46,21 @@ export default function MissionsSection() {
                 type="button"
                 onClick={() => scrollStrip(1)}
                 aria-label="Scroll missions right"
-                className="btn bg-white text-ink !px-2.5 !py-1 text-xs"
+                className="btn bg-white text-ink !px-2 !py-0.5 text-xs"
               >
                 ›
               </button>
             </div>
           )}
-          {sorted.length > 0 && (
-            <button
-              type="button"
-              onClick={openMissions}
-              aria-label={`${isParticipant ? openCount : sorted.length} missions available — open full list`}
-              className="btn bg-white text-ink !px-2.5 sm:!px-3 !py-1.5 text-[11px] sm:text-xs font-mono font-extrabold flex items-center gap-1"
-            >
-              <span>{isParticipant ? openCount : sorted.length}</span>
-              <span aria-hidden="true">→</span>
-            </button>
-          )}
           {isAdmin && (
-            <button type="button" className="btn bg-ink text-sun !px-3 !py-1.5 text-[11px] sm:text-xs" onClick={() => openEditor(null)}>
+            <button type="button" className="btn bg-ink text-sun !px-2.5 !py-1 text-[10px] sm:text-[11px]" onClick={() => openEditor(null)}>
               + New mission
             </button>
           )}
         </div>
       </div>
 
-      <div className="p-4 sm:p-5 bg-paper">
+      <div className="p-3 sm:p-4 bg-paper">
         {sorted.length > 0 ? (
           <>
             <div
@@ -94,7 +81,7 @@ export default function MissionsSection() {
                 <button
                   type="button"
                   onClick={openMissions}
-                  className="underline text-ink hover:text-cobalt cursor-pointer"
+                  className="underline text-ink dark:text-fg hover:text-cobalt dark:hover:text-sun cursor-pointer"
                 >
                   See full list
                 </button>

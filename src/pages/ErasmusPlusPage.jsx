@@ -210,7 +210,7 @@ export default function ErasmusPlusPage() {
             </div>
 
             {!profile && (
-              <div className="box px-4 py-3 bg-sun/35 flex flex-wrap items-center justify-between gap-3">
+              <div className="box px-4 py-3 bg-sun/35 dark:bg-sun/20 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs sm:text-sm font-bold">
                   Sign in with your participant name so points credit automatically to your Hub Rating!
                 </span>

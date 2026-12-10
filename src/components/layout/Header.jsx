@@ -72,7 +72,7 @@ export default function Header({ back }) {
           ? 'notif-slow-blink'
           : totalNotificationCount === 1
             ? 'bg-sun text-ink ring-2 ring-sun/70'
-            : 'bg-white text-ink hover:bg-sun/50'
+            : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-sun/50 dark:hover:bg-[#2A2F3D]'
       }`}
     >
       <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
@@ -88,9 +88,9 @@ export default function Header({ back }) {
     <button
       onClick={() => openAccount(null)}
       title={`${profile.name} · ${formatScore(profile.score)} PTS`}
-      className="btn !px-2 sm:!px-3 !py-1.5 h-9 sm:h-10 bg-white text-ink font-mono flex items-center gap-1.5 max-w-[135px] sm:max-w-[240px] min-w-0 !normal-case"
+      className="btn !px-2 sm:!px-3 !py-1.5 h-9 sm:h-10 bg-white dark:bg-[#1B1E26] text-ink dark:text-fg font-mono flex items-center gap-1.5 max-w-[135px] sm:max-w-[240px] min-w-0 !normal-case"
     >
-      <MouseAvatar user={profile} size="w-5 h-5 sm:w-6 sm:h-6" rounded="rounded-md" border="border-[1.5px] border-ink" />
+      <MouseAvatar user={profile} size="w-5 h-5 sm:w-6 sm:h-6" rounded="rounded-md" border="border-[1.5px] border-ink dark:border-line" />
       <span className="truncate text-xs sm:text-sm font-extrabold tracking-tight">{profile.name}</span>
       <span className="hidden sm:inline shrink-0 text-xs font-bold text-mute">· {formatScore(profile.score)}</span>
     </button>
@@ -106,12 +106,12 @@ export default function Header({ back }) {
         {/* Left side: Back to Home on subpages; Home badge ONLY on Home page */}
         <div className="flex items-center gap-2 shrink-0">
           {back ? (
-            <Link to="/" aria-label="Back to Home" className="btn !px-2.5 sm:!px-3 !py-1.5 h-9 sm:h-10 text-xs bg-white text-ink shrink-0">
+            <Link to="/" aria-label="Back to Home" className="btn !px-2.5 sm:!px-3 !py-1.5 h-9 sm:h-10 text-xs bg-white dark:bg-[#1B1E26] text-ink dark:text-fg shrink-0">
               <span>←</span>
               <span className="hidden sm:inline">Home</span>
             </Link>
           ) : (
-            <span className="inline-flex items-center border-[3px] border-ink bg-cobalt text-white rounded-xl px-3 py-1.5 shadow-b4 font-mono font-extrabold uppercase text-xs shrink-0">
+            <span className="inline-flex items-center border-[3px] border-ink dark:border-line bg-cobalt text-white rounded-xl px-3 py-1.5 shadow-b4 font-mono font-extrabold uppercase text-xs shrink-0">
               <span>Home</span>
             </span>
           )}
@@ -152,7 +152,7 @@ export default function Header({ back }) {
             <p className="text-sm font-medium">
               The organizers will add the shared folder link here soon so everyone can upload their photos and videos from the exchange.
             </p>
-            <button type="button" className="btn bg-sun text-xs" onClick={() => setMediaNotice(false)}>Got it</button>
+            <button type="button" className="btn bg-sun text-ink text-xs" onClick={() => setMediaNotice(false)}>Got it</button>
           </div>
         </ModalShell>
       )}

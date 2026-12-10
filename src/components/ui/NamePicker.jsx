@@ -22,9 +22,9 @@ export default function NamePicker({ options, value, onChange, placeholder = 'St
     <div className="relative">
       <input className="input" autoComplete="off" placeholder={placeholder} value={text}
         onChange={type} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onKeyDown={onKey} />
-      {value && <span className="absolute right-3 top-1/2 -translate-y-1/2 tag bg-neon">✓</span>}
+      {value && <span className="absolute right-3 top-1/2 -translate-y-1/2 tag bg-neon text-ink">✓</span>}
       {open && !value && (
-        <ul className="absolute z-20 left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white border-[3px] border-ink rounded-xl shadow-b4 divide-y-2 divide-ink/10">
+        <ul className="absolute z-20 left-0 right-0 mt-1 max-h-56 overflow-y-auto bg-white dark:bg-[#1B1E26] text-ink dark:text-fg border-[3px] border-ink dark:border-line rounded-xl shadow-b4 divide-y-2 divide-ink/10 dark:divide-line/25">
           {matches.map((o) => (
             <li key={o.id}>
               <button type="button" onMouseDown={(e) => { e.preventDefault(); choose(o); }}

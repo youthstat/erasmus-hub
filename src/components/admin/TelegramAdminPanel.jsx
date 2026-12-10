@@ -130,7 +130,7 @@ export default function TelegramAdminPanel() {
   return (
     <div className="flex flex-col gap-5">
       {/* 1. Connection & Link Configuration */}
-      <section className="box overflow-hidden bg-white">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
         <div className="bg-[#38BDF8] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-extrabold uppercase flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2">
             <img src={V2_STICKERS.uiPlane} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
@@ -142,7 +142,7 @@ export default function TelegramAdminPanel() {
         </div>
 
         <form onSubmit={saveConnection} className="p-4 bg-paper flex flex-col gap-3.5">
-          <p className="text-xs text-ink/85 leading-relaxed">
+          <p className="text-xs text-ink/85 dark:text-fg/85 leading-relaxed">
             Paste your <b>Telegram Webhook / Relay URL</b> (e.g. Google Apps Script, Cloudflare Worker, or Telegram Bot API URL) <b>and/or</b> your <b>Bot Token + Chat ID</b> below. Everything saves securely to the Firebase database so it works statically on GitHub Pages.
           </p>
 
@@ -150,19 +150,19 @@ export default function TelegramAdminPanel() {
             <span>Telegram Connection Link / Webhook URL</span>
             <input
               type="url"
-              className="input !shadow-none !py-2 bg-white text-xs font-mono"
+              className="input !shadow-none !py-2 text-xs font-mono"
               placeholder="https://script.google.com/macros/s/.../exec  or  https://api.telegram.org/bot.../sendMessage?chat_id=..."
               value={webhookUrl}
               onChange={(e) => { setWebhookUrl(e.target.value); setConnOk(''); setConnErr(''); }}
             />
           </label>
 
-          <div className="grid sm:grid-cols-2 gap-3 pt-1 border-t border-ink/15">
+          <div className="grid sm:grid-cols-2 gap-3 pt-1 border-t border-ink/15 dark:border-line/20">
             <label className="flex flex-col gap-1 font-mono text-[11px] font-extrabold uppercase">
               <span>Or Direct Bot Token (@BotFather)</span>
               <input
                 type="text"
-                className="input !shadow-none !py-2 bg-white font-mono text-xs"
+                className="input !shadow-none !py-2 font-mono text-xs"
                 placeholder="123456789:AAH..."
                 value={tgToken}
                 onChange={(e) => { setTgToken(e.target.value); setConnOk(''); setConnErr(''); }}
@@ -172,7 +172,7 @@ export default function TelegramAdminPanel() {
               <span>Telegram Chat / Group ID</span>
               <input
                 type="text"
-                className="input !shadow-none !py-2 bg-white font-mono text-xs"
+                className="input !shadow-none !py-2 font-mono text-xs"
                 placeholder="-1001234567890 or 123456789"
                 value={tgChatId}
                 onChange={(e) => { setTgChatId(e.target.value); setConnOk(''); setConnErr(''); }}
@@ -199,7 +199,7 @@ export default function TelegramAdminPanel() {
           </div>
 
           {connOk && (
-            <div className="border-2 border-ink rounded-lg bg-neon px-3 py-1.5 font-mono text-xs font-bold self-start">
+            <div className="border-2 border-ink rounded-lg bg-neon text-ink px-3 py-1.5 font-mono text-xs font-bold self-start">
               ✓ {connOk}
             </div>
           )}
@@ -212,7 +212,7 @@ export default function TelegramAdminPanel() {
       </section>
 
       {/* 2. Per-Screen Notification Checkboxes */}
-      <section className="box overflow-hidden bg-white">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
         <div className="bg-ink text-white border-b-[3px] border-ink px-4 py-3 font-mono font-extrabold uppercase flex flex-wrap items-center justify-between gap-2">
           <span>
             Choose Screens Sending to Telegram ({enabledCount}/{TELEGRAM_ALERT_SCREENS.length} active)
@@ -249,7 +249,7 @@ export default function TelegramAdminPanel() {
                 <label
                   key={item.id}
                   className={`border-[2.5px] border-ink rounded-xl p-3 flex items-start gap-3 cursor-pointer transition-colors ${
-                    checked ? 'bg-white shadow-b2' : 'bg-white/55 opacity-75'
+                    checked ? 'bg-white dark:bg-[#232732] shadow-b2' : 'bg-white/55 dark:bg-[#1B1E26]/65 opacity-75'
                   }`}
                 >
                   <img
@@ -259,10 +259,10 @@ export default function TelegramAdminPanel() {
                     className="w-9 h-9 object-contain shrink-0 mt-0.5"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="font-extrabold text-xs sm:text-sm leading-tight text-ink">
+                    <div className="font-extrabold text-xs sm:text-sm leading-tight text-ink dark:text-fg">
                       {item.label}
                     </div>
-                    <div className="font-mono text-[10px] font-bold text-cobalt uppercase mt-0.5">
+                    <div className="font-mono text-[10px] font-bold text-cobalt dark:text-[#7AA2FF] uppercase mt-0.5">
                       {item.screen}
                     </div>
                     <p className="text-[11px] text-mute leading-snug mt-1">

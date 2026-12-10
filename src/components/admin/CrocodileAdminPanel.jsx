@@ -33,7 +33,7 @@ export default function CrocodileAdminPanel() {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="box overflow-hidden bg-white">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
         <div className="bg-[#00E676] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <img src={CROCODILE_STICKERS.actItOut} alt="" className="w-8 h-8 object-contain" draggable={false} />
@@ -79,15 +79,15 @@ export default function CrocodileAdminPanel() {
         </form>
       </section>
 
-      <section className="box overflow-hidden bg-white">
-        <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-bold uppercase">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-4 py-2.5 font-mono text-xs font-bold uppercase">
           Built-in &amp; Custom Deck Overview
         </div>
         <div className="p-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-paper">
           {CROCODILE_CATEGORIES.map((c) => {
             const extra = customPhrases.filter((p) => p.categoryId === c.id).length;
             return (
-              <div key={c.id} className="border-[3px] border-ink rounded-xl bg-white p-3 flex items-center justify-between gap-2 shadow-b2">
+              <div key={c.id} className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex items-center justify-between gap-2 shadow-b2">
                 <div className="min-w-0">
                   <div className="font-extrabold text-sm uppercase truncate">{c.title}</div>
                   <div className="font-mono text-[11px] text-mute">
@@ -101,18 +101,18 @@ export default function CrocodileAdminPanel() {
         </div>
       </section>
 
-      <section className="box overflow-hidden bg-white">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
         <div className="bg-[#FFE600] text-ink border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs font-extrabold uppercase">
           Custom Phrases ({customPhrases.length})
         </div>
-        <div className="divide-y-2 divide-ink/15">
+        <div className="divide-y-2 divide-ink/15 dark:divide-line/20">
           {customPhrases.map((p) => {
             const cat = CROCODILE_CATEGORIES.find((c) => c.id === p.categoryId);
             return (
               <div key={p.id} className="px-4 py-2.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <span className="font-bold text-sm uppercase break-words">{p.text}</span>
-                  <span className="ml-2 tag bg-paper text-ink !text-[10px]">{cat?.title || p.categoryId}</span>
+                  <span className="ml-2 tag bg-paper text-ink dark:text-fg !text-[10px]">{cat?.title || p.categoryId}</span>
                 </div>
                 <button
                   type="button"

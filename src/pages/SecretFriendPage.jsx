@@ -18,7 +18,7 @@ export default function SecretFriendPage() {
     <>
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-5 flex flex-col gap-4 sm:gap-6">
         <Header back />
-        <Banner title="Secret friend" cls="bg-neon" frames={['gift1', 'gift3', 'gift2', 'gift4']}>
+        <Banner title="Secret friend" cls="bg-neon text-ink" frames={['gift1', 'gift3', 'gift2', 'gift4']}>
           The warmest Erasmus+ tradition. Sign in to your account and press one button to see whose secret friend you are. Secretly make that person’s days better — until the reveal at the final gala.
         </Banner>
 
@@ -27,10 +27,10 @@ export default function SecretFriendPage() {
         <section className="flex flex-col gap-2.5 sm:gap-3">
           <h2 className="text-base sm:text-xl font-extrabold uppercase">How it works — 4 steps</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <Step n="01" tag="Join" title="Sign in" cls="bg-sun" nextArrow>
+            <Step n="01" tag="Join" title="Sign in" cls="bg-sun text-ink" nextArrow>
               <p>Sign in to your account (Sign in / Register at the top). Your name is used automatically. Press “Join the Secret friend game”. Then you can fill in your own profile (everything is optional) — a detailed profile gives +{SF_PROFILE_BONUS} points.</p>
             </Step>
-            <Step n="02" tag="Draw" title="See who it is" cls="bg-neon" nextArrow>
+            <Step n="02" tag="Draw" title="See who it is" cls="bg-neon text-ink" nextArrow>
               <p>Press “Show me who I am secret friend of”. You see the name of the person you secretly take care of — open their profile to see what they like, and chat with them anonymously. Nobody gets themselves, and every name is given to only one participant.</p>
             </Step>
             <Step n="03" tag="Days 2–6" title="Stealth care" cls="bg-cobalt text-white" nextArrow>
@@ -46,7 +46,7 @@ export default function SecretFriendPage() {
           <h2 className="text-base sm:text-xl font-extrabold uppercase flex flex-wrap items-center gap-2">
             <img src={ERASMUS_STICKERS.gift} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
             <span>Care idea vault</span>
-            <span className="tag bg-sun align-middle !text-[10px] sm:!text-[11px]">Budget 0–2 €</span>
+            <span className="tag bg-sun text-ink align-middle !text-[10px] sm:!text-[11px]">Budget 0–2 €</span>
             <img src={ERASMUS_STICKERS.envelope} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
@@ -60,7 +60,7 @@ export default function SecretFriendPage() {
         </section>
 
         <section className="grid grid-cols-2 gap-2.5 sm:gap-4">
-          <Card title="✓ Do" cls="bg-neon/40">
+          <Card title="✓ Do" cls="bg-neon/40 dark:bg-neon/20">
             <List mark="✓" items={[
               'Check allergies and diet before giving snacks.',
               'Give genuine emotions, not money: notes, encouragement, helping tidy up.',

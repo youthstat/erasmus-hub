@@ -37,9 +37,7 @@ function CompetenceRadarChart({ values }) {
         <polygon
           key={r}
           points={AXES.map((_, i) => ptAt(i, r).join(',')).join(' ')}
-          fill={r === 1 ? '#F4F3EE' : 'none'}
-          stroke="#111111"
-          strokeOpacity="0.22"
+          className={r === 1 ? 'fill-[#F4F3EE] dark:fill-[#232732] stroke-[#111111]/25 dark:stroke-white/25' : 'fill-none stroke-[#111111]/25 dark:stroke-white/25'}
           strokeWidth="1.5"
         />
       ))}
@@ -49,13 +47,13 @@ function CompetenceRadarChart({ values }) {
         const [lx, ly] = ptAt(i, 1.25);
         return (
           <g key={a.key}>
-            <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="#111111" strokeOpacity="0.25" strokeWidth="1.5" />
+            <line x1={cx} y1={cy} x2={x2} y2={y2} className="stroke-[#111111]/25 dark:stroke-white/25" strokeWidth="1.5" />
             <text
               x={lx}
               y={ly}
               textAnchor="middle"
               dominantBaseline="middle"
-              className="fill-[#111111] font-mono text-[10px] font-extrabold uppercase"
+              className="fill-[#111111] dark:fill-[#F3F4F6] font-mono text-[10px] font-extrabold uppercase"
             >
               {a.short}
             </text>
@@ -113,12 +111,12 @@ export default function ErasmusResults({
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
       {/* Top Score & Rating Card */}
-      <div className="box shadow-b8 p-4 sm:p-5 bg-white grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+      <div className="box shadow-b8 p-4 sm:p-5 bg-white dark:bg-[#1B1E26] grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <div className="lg:col-span-6 flex flex-col gap-2.5">
           <div className="flex items-center gap-2.5">
             <img src={ERASMUS_PROPS.scroll} alt="Youthpass scroll" className="w-10 h-9 object-contain" draggable={false} />
             <div>
-              <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt">
+              <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
                 Your Erasmus+ Competence Profile
               </div>
               <h2 className="text-xl sm:text-2xl font-extrabold uppercase leading-none mt-0.5">
@@ -133,11 +131,11 @@ export default function ErasmusResults({
             </span>
           </div>
 
-          <p className="text-xs sm:text-sm font-medium text-ink/90 leading-relaxed">
+          <p className="text-xs sm:text-sm font-medium text-ink/90 dark:text-fg/90 leading-relaxed">
             Your 8-axis Youthpass Radar updates automatically as you complete stops across Pretty Patty’s Competence Trail.
           </p>
 
-          <div className="p-2.5 sm:p-3 rounded-xl border-2 border-ink bg-paper text-[11px] sm:text-xs font-medium">
+          <div className="p-2.5 sm:p-3 rounded-xl border-2 border-ink dark:border-line bg-paper text-[11px] sm:text-xs font-medium">
             <b>Youthpass Tip:</b> Use the scores on your 8-axis chart below to pick which competences felt strongest and which ones you practised most during your project reflection!
           </div>
 
@@ -148,8 +146,8 @@ export default function ErasmusResults({
           </div>
         </div>
 
-        <div className="lg:col-span-6 border-[2.5px] border-ink rounded-xl bg-paper p-3 flex flex-col items-center">
-          <div className="font-mono text-[11px] font-extrabold uppercase text-ink mb-1">
+        <div className="lg:col-span-6 border-[2.5px] border-ink dark:border-line rounded-xl bg-paper p-3 flex flex-col items-center">
+          <div className="font-mono text-[11px] font-extrabold uppercase text-ink dark:text-fg mb-1">
             8 Key Competences Radar
           </div>
           <CompetenceRadarChart values={competenceRatios} />
@@ -158,7 +156,7 @@ export default function ErasmusResults({
 
       {/* Per-Competence Breakdown */}
       <section className="box shadow-b6 overflow-hidden">
-        <div className="bg-sun border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase flex items-center justify-between">
+        <div className="bg-sun text-ink border-b-[3px] border-ink dark:border-line px-4 py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase flex items-center justify-between">
           <span>Breakdown by Stop &amp; Competence</span>
           <img src={ERASMUS_SPRITES.trioCheer} alt="" className="w-6 h-6 object-contain" draggable={false} />
         </div>
@@ -169,14 +167,14 @@ export default function ErasmusResults({
             const exhausted = attempts >= MAX_STOP_ATTEMPTS;
             const pct = Math.round((earned / stop.maxPoints) * 100);
             return (
-              <div key={stop.id} className="border-[2.5px] border-ink rounded-xl bg-white p-3 shadow-b2 flex flex-col justify-between gap-2">
+              <div key={stop.id} className="border-[2.5px] border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-3 shadow-b2 flex flex-col justify-between gap-2">
                 <div>
-                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase text-cobalt">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
                     <span>{stop.competenceLabel}</span>
-                    <span className="tabular-nums text-ink">{earned}/{stop.maxPoints} PTS</span>
+                    <span className="tabular-nums text-ink dark:text-fg">{earned}/{stop.maxPoints} PTS</span>
                   </div>
                   <h4 className="font-extrabold text-xs sm:text-sm uppercase mt-0.5">{stop.title}</h4>
-                  <div className="h-2 w-full border-2 border-ink rounded-full bg-paper overflow-hidden mt-1.5">
+                  <div className="h-2 w-full border-2 border-ink dark:border-line rounded-full bg-paper overflow-hidden mt-1.5">
                     <div className="h-full bg-neon" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
@@ -185,7 +183,7 @@ export default function ErasmusResults({
                     type="button"
                     disabled={exhausted}
                     onClick={() => onOpenStop(stop.id)}
-                    className="btn bg-paper text-ink text-[11px] !px-2.5 !py-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="btn bg-paper text-ink dark:text-fg text-[11px] !px-2.5 !py-1 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {exhausted ? 'Locked (3/3)' : earned > 0 ? 'Replay stop' : 'Play stop →'}
                   </button>
@@ -201,17 +199,17 @@ export default function ErasmusResults({
 
       {/* Useful Links */}
       <section className="box shadow-b6 overflow-hidden">
-        <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase">
+        <div className="bg-cobalt text-white border-b-[3px] border-ink dark:border-line px-4 py-2.5 font-mono text-xs sm:text-sm font-extrabold uppercase">
           Keep Exploring · Official Youthpass &amp; Erasmus+ Links
         </div>
-        <div className="p-3 sm:p-4 bg-white grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="p-3 sm:p-4 bg-white dark:bg-[#1B1E26] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {OFFICIAL_LINKS.slice(0, 6).map((l) => (
             <a
               key={l.url}
               href={l.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="border-2 border-ink rounded-xl p-2.5 bg-paper hover:bg-sun/40 transition-colors flex items-center justify-between gap-2"
+              className="border-2 border-ink dark:border-line rounded-xl p-2.5 bg-paper hover:bg-sun/40 hover:text-ink transition-colors flex items-center justify-between gap-2"
             >
               <span className="font-extrabold text-xs sm:text-sm truncate">{l.label}</span>
               <span className="font-mono font-extrabold text-xs shrink-0">↗</span>

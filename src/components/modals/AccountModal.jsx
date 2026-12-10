@@ -99,7 +99,7 @@ function ForgotPasswordForm({ onBack, next }) {
       </div>
 
       {/* Professional HUB FOR YOUTH + Rattie Patty header card */}
-      <div className="border-[3px] border-ink rounded-2xl bg-gradient-to-br from-[#FFF4B8] via-[#FFFDF2] to-[#FFE2EC] p-3.5 shadow-b4 flex items-center gap-3.5">
+      <div className="border-[3px] border-ink rounded-2xl bg-gradient-to-br from-[#FFF4B8] via-[#FFFDF2] to-[#FFE2EC] text-ink p-3.5 shadow-b4 flex items-center gap-3.5">
         <div className="w-16 h-16 shrink-0 rounded-xl border-2 border-ink bg-white p-1 flex items-center justify-center overflow-hidden">
           <img
             src={SPRITES.passwordReset.src}
@@ -112,7 +112,7 @@ function ForgotPasswordForm({ onBack, next }) {
           <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
             From the {SITE_BRAND.teamSignature}
           </div>
-          <h3 className="font-extrabold uppercase text-base leading-tight">Password Recovery</h3>
+          <h3 className="font-extrabold uppercase text-base leading-tight text-ink">Password Recovery</h3>
           <p className="text-[11px] text-[#4b4731] mt-0.5 leading-snug">
             Quick reset via email — no waiting required.
           </p>
@@ -121,7 +121,7 @@ function ForgotPasswordForm({ onBack, next }) {
 
       {stage === 'lookup' && (
         <form onSubmit={handleLookup} className="flex flex-col gap-3">
-          <p className="text-sm text-[#4b4731]">
+          <p className="text-sm text-[#4b4731] dark:text-[#C7CBD6]">
             Enter the email (or name) you registered with. We will send a password-reset link from <b>{SITE_BRAND.teamSignature}</b>.
           </p>
           <L t="Email or name">
@@ -146,7 +146,7 @@ function ForgotPasswordForm({ onBack, next }) {
           <div className="border-[3px] border-ink rounded-xl bg-neon p-4 text-sm font-bold text-ink">
             ✓ Reset email sent to {sentEmail}!
           </div>
-          <p className="text-sm text-[#4b4731]">
+          <p className="text-sm text-[#4b4731] dark:text-[#C7CBD6]">
             Open the link in your inbox (check spam too), choose a new password, and sign back in to <b>{SITE_BRAND.name}</b>.
           </p>
           <button type="button" onClick={onBack} className="btn bg-sun text-ink w-full">
@@ -236,11 +236,11 @@ function ForgotPasswordForm({ onBack, next }) {
         </form>
       )}
 
-      <div className="border-2 border-ink rounded-xl bg-paper px-3 py-2 font-mono text-[11px] text-[#4b4731] flex flex-wrap items-center justify-between gap-1">
+      <div className="border-2 border-ink dark:border-line rounded-xl bg-paper px-3 py-2 font-mono text-[11px] text-[#4b4731] dark:text-[#C7CBD6] flex flex-wrap items-center justify-between gap-1">
         <span>For additional details:</span>
         <a
           href={`mailto:${SITE_BRAND.developerEmail}?subject=${encodeURIComponent(`${SITE_BRAND.name} — Password Help`)}`}
-          className="font-bold text-cobalt underline break-all"
+          className="font-bold text-cobalt dark:text-[#7AA2FF] underline break-all"
         >
           {SITE_BRAND.developerEmail}
         </a>
@@ -250,7 +250,7 @@ function ForgotPasswordForm({ onBack, next }) {
 }
 
 function AuthForm({ next }) {
-  const { users, registerSelfAccount, loginByIdentifier, closeModal, openMission } = useApp();
+  const { users, registerSelfAccount, loginByIdentifier, closeModal, openMission, theme, toggleTheme } = useApp();
   const [tab, setTab] = useState('register'); // 'register' | 'login' | 'forgot'
   const [selectedUserId, setSelectedUserId] = useState(null);
   const [name, setName] = useState('');
@@ -334,14 +334,16 @@ function AuthForm({ next }) {
             type="button"
             key={k}
             onClick={() => switchTab(k)}
-            className={`flex-1 border-[3px] border-ink rounded-xl px-3 py-2 font-mono text-sm font-bold uppercase ${tab === k ? 'bg-sun shadow-b4' : 'bg-white'}`}
+            className={`flex-1 border-[3px] border-ink dark:border-line rounded-xl px-3 py-2 font-mono text-sm font-bold uppercase ${
+              tab === k ? 'bg-sun text-ink shadow-b4' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
+            }`}
           >
             {label}
           </button>
         ))}
       </div>
 
-      <p className="text-sm text-[#4b4731]">
+      <p className="text-sm text-[#4b4731] dark:text-[#C7CBD6]">
         {tab === 'register'
           ? 'Find your name in the participant list below — or if it is not listed, simply type your name to register yourself.'
           : 'Enter your email (or name) and password.'}
@@ -384,20 +386,20 @@ function AuthForm({ next }) {
                 <button
                   type="button"
                   onMouseDown={(e) => { e.preventDefault(); setListOpen((v) => !v); }}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold underline text-cobalt cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] font-bold underline text-cobalt dark:text-[#7AA2FF] cursor-pointer"
                 >
                   {listOpen ? 'Hide' : `List (${unregisteredList.length})`}
                 </button>
               )}
 
               {listOpen && !selectedUser && (
-                <ul className="absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white border-[3px] border-ink rounded-xl shadow-b4 divide-y-2 divide-ink/10">
+                <ul className="absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white dark:bg-[#1B1E26] border-[3px] border-ink dark:border-line rounded-xl shadow-b4 divide-y-2 divide-ink/10 dark:divide-white/10">
                   {filteredMatches.map((u) => (
                     <li key={u.id}>
                       <button
                         type="button"
                         onMouseDown={(e) => { e.preventDefault(); pickListedUser(u); }}
-                        className="w-full text-left px-3.5 py-2 hover:bg-sun/40 font-mono text-sm flex items-center justify-between gap-2 cursor-pointer"
+                        className="w-full text-left px-3.5 py-2 hover:bg-sun/40 dark:hover:bg-[#2A2F3D] font-mono text-sm flex items-center justify-between gap-2 cursor-pointer"
                       >
                         <span className="truncate">
                           <b>{u.name}</b>
@@ -525,7 +527,7 @@ function AuthForm({ next }) {
       )}
 
       {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
-      <button type="submit" disabled={busy} className="btn bg-neon w-full disabled:opacity-50">
+      <button type="submit" disabled={busy} className="btn bg-neon text-ink w-full disabled:opacity-50">
         {busy ? '…' : tab === 'register' ? 'Create account & join' : 'Sign in'}
       </button>
       {tab === 'login' && (
@@ -533,18 +535,32 @@ function AuthForm({ next }) {
           <button
             type="button"
             onClick={() => { setTab('forgot'); setMsg(''); }}
-            className="font-mono text-xs text-cobalt hover:underline font-bold cursor-pointer"
+            className="font-mono text-xs text-cobalt dark:text-[#7AA2FF] hover:underline font-bold cursor-pointer"
           >
             Forgot password? Reset via email →
           </button>
         </div>
       )}
+      <div className="border-t-2 border-ink/15 dark:border-line pt-3 flex items-center justify-between gap-2">
+        <span className="font-mono text-[11px] font-bold uppercase text-mute">Appearance</span>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-pressed={theme === 'dark'}
+          className={`btn !px-3 !py-1 text-[11px] ${
+            theme === 'dark' ? 'bg-sun text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
+          }`}
+        >
+          <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+          <span>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+        </button>
+      </div>
     </form>
   );
 }
 
 function Account() {
-  const { profile, isAdmin, rank, wallet2048, users, myHistory, reflectionConfig, reflectionLogs, logoutAccount, closeModal } = useApp();
+  const { profile, isAdmin, rank, wallet2048, users, myHistory, reflectionConfig, reflectionLogs, logoutAccount, closeModal, theme, toggleTheme } = useApp();
   const { myTeam, nameOf } = useOscar();
   const myReflectionTeam = (reflectionConfig?.teams || []).find((t) => Array.isArray(t.memberIds) && t.memberIds.includes(profile.id));
   const today = todayKey();
@@ -553,7 +569,7 @@ function Account() {
 
   return (
     <div className="flex flex-col gap-3 sm:gap-5">
-      <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-paper p-2.5 sm:p-3.5 flex flex-col gap-2.5">
+      <div className="border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl bg-paper p-2.5 sm:p-3.5 flex flex-col gap-2.5">
         <div className="flex items-stretch gap-2.5 sm:gap-3.5">
           <Link
             to="/mouse-avatar"
@@ -565,7 +581,7 @@ function Account() {
               user={profile}
               size="w-full h-full"
               rounded="rounded-xl"
-              border="border-[2.5px] sm:border-[3px] border-ink"
+              border="border-[2.5px] sm:border-[3px] border-ink dark:border-line"
             />
           </Link>
 
@@ -583,7 +599,7 @@ function Account() {
               )}
             </div>
 
-            <div className="border-2 border-ink rounded-lg bg-white px-2 py-1.5 sm:px-2.5 sm:py-2">
+            <div className="border-2 border-ink dark:border-line rounded-lg bg-white dark:bg-[#1B1E26] px-2 py-1.5 sm:px-2.5 sm:py-2">
               <div className="text-base sm:text-2xl font-extrabold leading-none">
                 {formatScore(profile.score)} <span className="text-[10px] sm:text-xs">PTS</span>
               </div>
@@ -612,10 +628,35 @@ function Account() {
             <span>Diary</span>
           </Link>
         </div>
+
+        {/* Light / Dark theme switcher inside Account */}
+        <div className="border-2 border-ink dark:border-line rounded-lg bg-white dark:bg-[#1B1E26] px-2.5 py-2 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase leading-tight">
+              Theme
+            </div>
+            <div className="font-mono text-[10px] text-mute leading-tight mt-0.5">
+              {theme === 'dark' ? 'Dark version active' : 'Light version (default)'}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-pressed={theme === 'dark'}
+            className={`btn !px-3 !py-1.5 min-h-[38px] text-[11px] sm:text-xs shrink-0 ${
+              theme === 'dark'
+                ? 'bg-sun text-ink'
+                : 'bg-ink text-white'
+            }`}
+          >
+            <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+            <span>{theme === 'dark' ? 'Light version' : 'Dark version'}</span>
+          </button>
+        </div>
       </div>
       {myReflectionTeam && (
-        <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl overflow-hidden">
-          <div className="bg-cobalt text-white border-b-[2.5px] sm:border-b-[3px] border-ink px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase flex items-center justify-between gap-2">
+        <div className="border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl overflow-hidden">
+          <div className="bg-cobalt text-white border-b-[2.5px] sm:border-b-[3px] border-ink dark:border-line px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase flex items-center justify-between gap-2">
             <span>🪞 My reflection team</span>
             {todayStatus === 'approved' ? (
               <span className="tag bg-neon text-ink !text-[9px] sm:!text-[11px]">DONE TODAY ✓</span>
@@ -625,14 +666,14 @@ function Account() {
               <span className="tag bg-white text-ink !text-[9px] sm:!text-[11px]">NOT SENT TODAY</span>
             )}
           </div>
-          <div className="p-2.5 sm:p-4 flex flex-col gap-1.5 sm:gap-2 bg-white">
+          <div className="p-2.5 sm:p-4 flex flex-col gap-1.5 sm:gap-2 bg-white dark:bg-[#1B1E26]">
             <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
               <div className="text-sm sm:text-lg font-extrabold uppercase break-words">{myReflectionTeam.name}</div>
               <Link to="/reflection" onClick={closeModal} className="tag bg-sun text-ink !text-[9px] sm:!text-[11px]">Open reflection →</Link>
             </div>
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
               {(myReflectionTeam.memberIds || []).map((u) => (
-                <span key={u} className={`tag !text-[9px] sm:!text-[11px] ${u === profile.id ? 'bg-sun' : 'bg-white'}`}>
+                <span key={u} className={`tag !text-[9px] sm:!text-[11px] ${u === profile.id ? 'bg-sun text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'}`}>
                   {nameOf(u)}{u === profile.id ? ' (you)' : ''}
                 </span>
               ))}
@@ -641,20 +682,20 @@ function Account() {
         </div>
       )}
       {myTeam && (
-        <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl overflow-hidden">
-          <div className="bg-sun border-b-[2.5px] sm:border-b-[3px] border-ink px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase">🎬 My film crew</div>
-          <div className="p-2.5 sm:p-4 flex flex-col gap-1.5 sm:gap-2">
+        <div className="border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl overflow-hidden">
+          <div className="bg-sun text-ink border-b-[2.5px] sm:border-b-[3px] border-ink dark:border-line px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase">🎬 My film crew</div>
+          <div className="p-2.5 sm:p-4 flex flex-col gap-1.5 sm:gap-2 bg-white dark:bg-[#1B1E26]">
             <div className="text-sm sm:text-lg font-extrabold uppercase break-words">{myTeam.title}</div>
             <div className="font-mono text-[11px] sm:text-xs"><b>Director:</b> {nameOf(myTeam.directorId)}</div>
             <div className="flex flex-wrap gap-1.5 sm:gap-2">
-              {(myTeam.memberIds || []).map((u) => <span key={u} className={`tag !text-[9px] sm:!text-[11px] ${u === myTeam.directorId ? 'bg-sun' : 'bg-white'}`}>{nameOf(u)}{u === profile.id ? ' (you)' : ''}</span>)}
+              {(myTeam.memberIds || []).map((u) => <span key={u} className={`tag !text-[9px] sm:!text-[11px] ${u === myTeam.directorId ? 'bg-sun text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'}`}>{nameOf(u)}{u === profile.id ? ' (you)' : ''}</span>)}
             </div>
           </div>
         </div>
       )}
-      <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl overflow-hidden">
-        <div className="bg-paper border-b-[2.5px] sm:border-b-[3px] border-ink px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase">Latest point changes</div>
-        <ul className="divide-y-2 divide-ink/10 max-h-40 sm:max-h-56 overflow-y-auto">
+      <div className="border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-paper border-b-[2.5px] sm:border-b-[3px] border-ink dark:border-line px-2.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-xs font-bold uppercase">Latest point changes</div>
+        <ul className="divide-y-2 divide-ink/10 dark:divide-white/10 max-h-40 sm:max-h-56 overflow-y-auto">
           {myHistory.map((l) => (
             <li key={l.id} className="px-2.5 py-1.5 sm:px-4 sm:py-2 flex items-center justify-between gap-2 text-[11px] sm:text-sm leading-snug">
               <span className="min-w-0 break-words">{String(l.reason || '').replace(/^(?:🕵️|🎁)\s*/u, '')}</span><PointsDelta change={l} />
@@ -663,8 +704,8 @@ function Account() {
           {myHistory.length === 0 && <li className="px-2.5 py-2 sm:px-4 sm:py-3 font-mono text-[11px] sm:text-sm text-mute">No points yet. Complete a mission!</li>}
         </ul>
       </div>
-      <div className="flex justify-between gap-2 pt-2.5 sm:pt-3 border-t-2 border-ink">
-        <button className="btn bg-white !px-2.5 !py-1 sm:!px-3 sm:!py-1.5 text-[11px] sm:text-xs" onClick={closeModal}>Close</button>
+      <div className="flex justify-between gap-2 pt-2.5 sm:pt-3 border-t-2 border-ink dark:border-line">
+        <button className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-2.5 !py-1 sm:!px-3 sm:!py-1.5 text-[11px] sm:text-xs" onClick={closeModal}>Close</button>
         <button className="btn bg-hot text-white !px-2.5 !py-1 sm:!px-3 sm:!py-1.5 text-[11px] sm:text-xs" onClick={logoutAccount}>Log out</button>
       </div>
     </div>

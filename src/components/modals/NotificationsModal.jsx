@@ -71,7 +71,9 @@ export default function NotificationsModal() {
 
   const personalNotices = (myNotices || []).filter((n) => n.kind !== 'admin');
   const adminNotices = (myNotices || []).filter((n) => n.kind === 'admin');
-  const pendingIncomingDeals = (incomingSecretDeals || []).filter((d) => d.status === 'wait');
+  const pendingIncomingDeals = (incomingSecretDeals || []).filter(
+    (d) => d.status === 'wait' || (d.issuedByAdmin && d.status === 'deal'),
+  );
   const noticeDealIds = new Set(personalNotices.filter((n) => n.dealId).map((n) => n.dealId));
   const extraIncomingDeals = pendingIncomingDeals.filter((d) => !noticeDealIds.has(d.id));
   const secretCount = unreadSfMessages.length + personalNotices.length + extraIncomingDeals.length;
@@ -84,10 +86,10 @@ export default function NotificationsModal() {
   return (
     <ModalShell title="Notifications" onClose={closeModal} maxW="max-w-sm sm:max-w-md">
       {/* Compact top actions */}
-      <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b-2 border-ink">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 pb-2 border-b-2 border-ink dark:border-line">
         <div className="flex items-center gap-1.5">
           <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-          <span className="font-mono text-[11px] font-extrabold uppercase text-ink">
+          <span className="font-mono text-[11px] font-extrabold uppercase text-ink dark:text-fg">
             Alerts ({totalCount})
           </span>
         </div>
@@ -96,7 +98,7 @@ export default function NotificationsModal() {
             <button
               type="button"
               onClick={requestPushPerm}
-              className="tag bg-white text-ink hover:bg-sun !text-[10px] cursor-pointer"
+              className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-sun hover:text-ink !text-[10px] cursor-pointer"
             >
               Push on
             </button>
@@ -155,7 +157,7 @@ export default function NotificationsModal() {
                   type="button"
                   disabled={clearing}
                   onClick={() => setConfirmClear(false)}
-                  className="tag bg-white text-ink !text-[10px] cursor-pointer"
+                  className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg !text-[10px] cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -164,7 +166,7 @@ export default function NotificationsModal() {
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className="tag bg-white text-ink hover:bg-hot hover:text-white !text-[10px] cursor-pointer inline-flex items-center gap-1"
+                className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-hot hover:text-white !text-[10px] cursor-pointer inline-flex items-center gap-1"
                 title="Clear notification history"
               >
                 <img src={V2_STICKERS.uiTrashOpen} alt="" className="w-3 h-3 object-contain shrink-0" draggable={false} />
@@ -175,7 +177,7 @@ export default function NotificationsModal() {
           <button
             type="button"
             onClick={openWheelSettings}
-            className="tag bg-white text-ink hover:bg-sun !text-[10px] cursor-pointer inline-flex items-center gap-1"
+            className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-sun hover:text-ink !text-[10px] cursor-pointer inline-flex items-center gap-1"
             title="Wheel & alert settings"
           >
             <WheelGearIcon className="w-3 h-3" />
@@ -200,7 +202,7 @@ export default function NotificationsModal() {
           type="button"
           onClick={() => setTab('all')}
           className={`border-2 border-ink rounded-lg px-2 py-1.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition text-center ${
-            tab === 'all' ? 'bg-ink text-sun shadow-b2' : 'bg-white text-ink hover:bg-paper'
+            tab === 'all' ? 'bg-ink text-sun shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-paper'
           }`}
         >
           All ({totalCount})
@@ -209,7 +211,7 @@ export default function NotificationsModal() {
           type="button"
           onClick={() => setTab('secret')}
           className={`border-2 border-ink rounded-lg px-2 py-1.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition flex items-center justify-center gap-1 ${
-            tab === 'secret' ? 'bg-neon text-ink shadow-b2' : 'bg-white text-ink hover:bg-paper'
+            tab === 'secret' ? 'bg-neon text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-paper'
           }`}
         >
           <img src={V2_STICKERS.mouseLovechat} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
@@ -219,7 +221,7 @@ export default function NotificationsModal() {
           type="button"
           onClick={() => setTab('organizers')}
           className={`border-2 border-ink rounded-lg px-2 py-1.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition flex items-center justify-center gap-1 ${
-            tab === 'organizers' ? 'bg-sun text-ink shadow-b2' : 'bg-white text-ink hover:bg-paper'
+            tab === 'organizers' ? 'bg-sun text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-paper'
           }`}
         >
           <img src={V2_STICKERS.mouseMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
@@ -251,7 +253,7 @@ export default function NotificationsModal() {
       {showSecret && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-mono text-[11px] font-extrabold uppercase text-cobalt flex items-center gap-1.5">
+            <h3 className="font-mono text-[11px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF] flex items-center gap-1.5">
               <img src={MOUSE_STICKERS.mouseLoveNote} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
               <span>Secret Friend &amp; Personal</span>
             </h3>
@@ -259,7 +261,7 @@ export default function NotificationsModal() {
               <button
                 type="button"
                 onClick={() => { closeModal(); navigate('/secret-friend'); }}
-                className="font-mono text-[10px] font-bold text-cobalt underline cursor-pointer"
+                className="font-mono text-[10px] font-bold text-cobalt dark:text-[#7AA2FF] underline cursor-pointer"
               >
                 Open Secret Friend →
               </button>
@@ -274,7 +276,7 @@ export default function NotificationsModal() {
                 closeModal();
                 navigate(m.to);
               }}
-              className="w-full text-left border-2 border-ink rounded-xl p-2.5 bg-sun/25 hover:bg-sun/50 shadow-b2 flex items-start justify-between gap-2 cursor-pointer transition"
+              className="w-full text-left border-2 border-ink dark:border-line rounded-xl p-2.5 bg-sun/25 dark:bg-sun/15 text-ink dark:text-fg hover:bg-sun/50 shadow-b2 flex items-start justify-between gap-2 cursor-pointer transition"
             >
               <div className="flex items-start gap-2 min-w-0 flex-1">
                 <img src={MOUSE_STICKERS.mouseGift} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
@@ -283,32 +285,41 @@ export default function NotificationsModal() {
                   <p className="text-xs font-medium mt-0.5 break-words">“{m.text}”</p>
                 </div>
               </div>
-              <span className="tag bg-white text-cobalt !text-[9px] shrink-0">Chat →</span>
+              <span className="tag bg-white dark:bg-[#232732] text-cobalt dark:text-[#7AA2FF] !text-[9px] shrink-0">Chat →</span>
             </button>
           ))}
 
-          {extraIncomingDeals.map((d) => (
-            <button
-              key={`sd-${d.id}`}
-              type="button"
-              onClick={() => {
-                closeModal();
-                navigate('/secret-deal?tab=incoming');
-              }}
-              className="w-full text-left border-2 border-ink rounded-xl p-2.5 bg-[#FFF3B0] hover:bg-sun/65 shadow-b2 flex items-start justify-between gap-2 cursor-pointer transition"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="font-mono text-[10px] font-extrabold uppercase text-ink">
-                  🃏 Secret Deal Offer (+{d.price} PTS)
+          {extraIncomingDeals.map((d) => {
+            const needsProof = d.status === 'deal';
+            return (
+              <button
+                key={`sd-${d.id}`}
+                type="button"
+                onClick={() => {
+                  closeModal();
+                  navigate('/secret-deal?tab=incoming');
+                }}
+                className="w-full text-left border-2 border-ink rounded-xl p-2.5 bg-[#FFF3B0] text-ink hover:bg-sun/65 shadow-b2 flex items-start justify-between gap-2 cursor-pointer transition"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="font-mono text-[10px] font-extrabold uppercase text-ink">
+                    {needsProof ? `🃏 Accepted Deal · Proof Needed (+${d.price} PTS)` : `🃏 Secret Deal Offer (+${d.price} PTS)`}
+                  </div>
+                  <div className="font-bold text-xs truncate mt-0.5">
+                    {d.issuedByAdmin
+                      ? 'From Organizers'
+                      : d.anonymous
+                        ? 'From Anonymous Participant'
+                        : `From ${d.userName || 'Participant'}`}
+                  </div>
+                  <p className="text-[11px] text-ink/80 truncate">{d.taskTitle || d.give || d.notes}</p>
                 </div>
-                <div className="font-bold text-xs truncate mt-0.5">
-                  {d.anonymous ? 'From Anonymous Participant' : `From ${d.userName || 'Participant'}`}
-                </div>
-                <p className="text-[11px] text-ink/80 truncate">{d.taskTitle || d.give || d.notes}</p>
-              </div>
-              <span className="tag bg-ink text-[#FFB703] !text-[9px] shrink-0">Reply →</span>
-            </button>
-          ))}
+                <span className="tag bg-ink text-[#FFB703] !text-[9px] shrink-0">
+                  {needsProof ? 'Submit →' : 'Reply →'}
+                </span>
+              </button>
+            );
+          })}
 
           {personalNotices.map((n) => {
             if (n.kind === 'secret_deal') {
@@ -406,7 +417,7 @@ export default function NotificationsModal() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5">
               <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
-              <h3 className="font-mono text-[11px] font-extrabold uppercase text-ink">
+              <h3 className="font-mono text-[11px] font-extrabold uppercase text-ink dark:text-fg">
                 From organizers
               </h3>
             </div>
@@ -473,7 +484,7 @@ export default function NotificationsModal() {
                       ? 'bg-neon text-ink'
                       : 'bg-sun text-ink';
                 return (
-                  <div key={a.id} className="border-2 border-ink rounded-xl overflow-hidden bg-white shadow-b2">
+                  <div key={a.id} className="border-2 border-ink dark:border-line rounded-xl overflow-hidden bg-white dark:bg-[#232732] shadow-b2">
                     <div className={`${hdrCls} border-b-2 border-ink px-2.5 py-1.5 flex items-center justify-between gap-1.5`}>
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="font-mono text-[11px] font-extrabold uppercase truncate">{a.authorName || 'Organizers'}</span>
@@ -496,7 +507,7 @@ export default function NotificationsModal() {
                         )}
                       </div>
                     </div>
-                    <div className="p-2.5 text-ink text-xs sm:text-sm">
+                    <div className="p-2.5 text-ink dark:text-fg text-xs sm:text-sm">
                       <NotificationTemplateCard
                         item={a}
                         compact
@@ -511,7 +522,7 @@ export default function NotificationsModal() {
               })}
             </div>
           ) : adminNotices.length === 0 ? (
-            <div className="border-2 border-ink/40 rounded-xl bg-paper p-3 text-center flex flex-col items-center gap-1">
+            <div className="border-2 border-ink/40 dark:border-line/60 rounded-xl bg-paper p-3 text-center flex flex-col items-center gap-1">
               <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-8 h-8 object-contain opacity-85" draggable={false} />
               <p className="font-bold text-xs">No organizer messages yet</p>
             </div>
@@ -519,8 +530,8 @@ export default function NotificationsModal() {
         </div>
       )}
 
-      <div className="flex justify-end pt-2 border-t-2 border-ink">
-        <button type="button" className="btn bg-white text-ink !py-1.5 !px-3 text-xs" onClick={closeModal}>
+      <div className="flex justify-end pt-2 border-t-2 border-ink dark:border-line">
+        <button type="button" className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !py-1.5 !px-3 text-xs" onClick={closeModal}>
           Close
         </button>
       </div>

@@ -334,9 +334,9 @@ export function ExchangeJourneyGame({
       />
 
       {/* Unified Board Card with Compact Dice Roller DIRECTLY ABOVE the Map */}
-      <div className="box shadow-b8 overflow-hidden bg-white max-w-5xl w-full mx-auto">
+      <div className="box shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26] max-w-5xl w-full mx-auto">
         {/* Top Metadata Bar */}
-        <div className="bg-ink text-white px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink">
+        <div className="bg-ink dark:bg-[#0D0F14] text-white px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink dark:border-line">
           <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-extrabold uppercase">
             <span className="text-sun">
               Attempt {Math.min(maxAttempts, runStarted ? runAttemptNum : attemptsUsed + 1)}/{maxAttempts}
@@ -359,7 +359,7 @@ export function ExchangeJourneyGame({
         </div>
 
         {/* Compact Dice Roller Bar RIGHT ABOVE the 60-Square Map (visible together on phone!) */}
-        <div className="bg-[#FFF7D6] border-b-[3px] border-ink px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col gap-2">
+        <div className="bg-[#FFF7D6] dark:bg-[#232732] border-b-[3px] border-ink dark:border-line px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0">
               {/* Compact Spinning Dice */}
@@ -385,7 +385,7 @@ export function ExchangeJourneyGame({
                   <span className="tag bg-[#A855F7] text-white !text-[10px]">Extra +{runExtraHubPts} Hub PTS</span>
                   <span className="tag bg-neon text-ink !text-[10px]">+{runCoins} Coins</span>
                 </div>
-                <p className="text-[11px] sm:text-xs font-bold leading-snug text-ink/90 mt-1 truncate sm:whitespace-normal">
+                <p className="text-[11px] sm:text-xs font-bold leading-snug text-ink/90 dark:text-fg/90 mt-1 truncate sm:whitespace-normal">
                   {bannerMsg}
                 </p>
               </div>
@@ -402,15 +402,15 @@ export function ExchangeJourneyGame({
           </div>
 
           {blockedMsg && (
-            <div className="rounded-lg border-2 border-ink bg-[#FFB4A2] px-3 py-1.5 text-xs font-extrabold">
+            <div className="rounded-lg border-2 border-ink bg-[#FFB4A2] text-ink px-3 py-1.5 text-xs font-extrabold">
               {blockedMsg}
             </div>
           )}
         </div>
 
         {/* 60-Square Bright Color Board (ZERO Stickers inside squares) */}
-        <div className="p-2 sm:p-4 bg-[#FFFDF4]">
-          <div className="grid grid-cols-10 gap-1 sm:gap-1.5 p-1.5 sm:p-2 rounded-2xl border-[3px] border-ink bg-ink/5 shadow-inner">
+        <div className="p-2 sm:p-4 bg-[#FFFDF4] dark:bg-[#161922]">
+          <div className="grid grid-cols-10 gap-1 sm:gap-1.5 p-1.5 sm:p-2 rounded-2xl border-[3px] border-ink dark:border-line bg-ink/5 dark:bg-white/5 shadow-inner">
             {rows.flat().map((sq) => {
               const isPatty = sq === pos;
               const green = BOARD_GREEN_SQUARES[sq];
@@ -500,8 +500,8 @@ export function ExchangeJourneyGame({
       {/* Rules Pop-Up Modal Explaining Extra Hub Points vs Missions vs Erasmus+ Score */}
       {showGuide && (
         <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="box shadow-b8 bg-white max-w-lg w-full overflow-hidden">
-            <div className="bg-[#FFE200] border-b-[3px] border-ink px-5 py-3 flex items-center justify-between gap-2">
+          <div className="box shadow-b8 bg-white dark:bg-[#1B1E26] max-w-lg w-full overflow-hidden">
+            <div className="bg-[#FFE200] border-b-[3px] border-ink dark:border-line px-5 py-3 flex items-center justify-between gap-2">
               <span className="font-mono text-xs sm:text-sm font-extrabold uppercase text-ink">
                 How This Map Works · Extra Points vs Missions
               </span>
@@ -517,7 +517,7 @@ export function ExchangeJourneyGame({
             <div className="p-5 flex flex-col gap-3">
               <div className="flex items-center gap-3">
                 <img src={ERASMUS_SPRITES.trioCurious} alt="Pretty Patty" className="w-14 h-14 object-contain shrink-0" draggable={false} />
-                <p className="text-xs sm:text-sm font-bold leading-snug text-ink">
+                <p className="text-xs sm:text-sm font-bold leading-snug text-ink dark:text-fg">
                   Every tile you land on gives you either a <b>Question</b> or a <b>Mission</b> (depending on your dice roll!):
                 </p>
               </div>
@@ -540,11 +540,11 @@ export function ExchangeJourneyGame({
                 </p>
               </div>
 
-              <div className="border-[3px] border-ink rounded-xl bg-neon/35 p-3">
-                <div className="font-mono text-xs font-extrabold uppercase text-ink">
+              <div className="border-[3px] border-ink dark:border-line rounded-xl bg-neon/35 dark:bg-neon/20 p-3">
+                <div className="font-mono text-xs font-extrabold uppercase text-ink dark:text-fg">
                   🏁 Square 60 → 8/8 Erasmus+ Challenge PTS
                 </div>
-                <p className="text-xs font-medium text-ink mt-1">
+                <p className="text-xs font-medium text-ink dark:text-fg/90 mt-1">
                   Reach the green Finish tile (#60) to complete Stop 5 and earn your <b>8/8 PTS</b> on the Erasmus+ Competence Trail!
                 </p>
               </div>
@@ -552,7 +552,7 @@ export function ExchangeJourneyGame({
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                className="btn bg-ink text-[#FFE200] text-xs sm:text-sm w-full mt-1"
+                className="btn bg-ink dark:bg-[#232732] text-[#FFE200] text-xs sm:text-sm w-full mt-1"
               >
                 Got It — Let’s Roll! →
               </button>
@@ -564,9 +564,9 @@ export function ExchangeJourneyGame({
       {/* Floating Tile Pop-Up Modal (Question OR Mission) */}
       {modalEvent && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4">
-          <div className="box shadow-b8 bg-white max-w-lg w-full overflow-hidden">
+          <div className="box shadow-b8 bg-white dark:bg-[#1B1E26] max-w-lg w-full overflow-hidden">
             <div
-              className={`border-b-[3px] border-ink px-4 sm:px-5 py-3 flex items-center justify-between gap-2 ${
+              className={`border-b-[3px] border-ink dark:border-line px-4 sm:px-5 py-3 flex items-center justify-between gap-2 ${
                 modalEvent.type === 'question' ? 'bg-[#9333EA] text-white' : 'bg-[#FFE200] text-ink'
               }`}
             >
@@ -606,12 +606,12 @@ export function ExchangeJourneyGame({
                   draggable={false}
                 />
                 <div className="flex-1 min-w-0">
-                  <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt mb-1">
+                  <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF] mb-1">
                     {modalEvent.type === 'question'
                       ? 'Extra Hub PTS (Main Rating only) + 500 Wardrobe Coins'
                       : 'Board Mission (Rewards +500 Wardrobe Outfit Coins)'}
                   </div>
-                  <h3 className="text-sm sm:text-lg font-extrabold leading-snug text-ink">
+                  <h3 className="text-sm sm:text-lg font-extrabold leading-snug text-ink dark:text-fg">
                     {modalEvent.type === 'question' ? modalEvent.data.q : modalEvent.data.prompt}
                   </h3>
                   {modalEvent.type === 'mission' && !modalFeedback && (
@@ -632,7 +632,7 @@ export function ExchangeJourneyGame({
                   <button
                     type="button"
                     onClick={closeModal}
-                    className="btn bg-paper text-ink text-xs"
+                    className="btn bg-paper text-ink dark:text-fg text-xs"
                   >
                     Skip
                   </button>
@@ -647,7 +647,7 @@ export function ExchangeJourneyGame({
                         key={opt}
                         type="button"
                         onClick={() => answerQuestion(idx)}
-                        className="border-[3px] border-ink rounded-xl bg-paper hover:bg-sun/45 p-3 text-left text-xs sm:text-sm font-bold cursor-pointer"
+                        className="border-[3px] border-ink dark:border-line rounded-xl bg-paper hover:bg-sun/45 hover:text-ink p-3 text-left text-xs sm:text-sm font-bold cursor-pointer"
                       >
                         <span className="font-mono mr-2">{String.fromCharCode(65 + idx)}.</span>
                         {opt}
@@ -657,7 +657,7 @@ export function ExchangeJourneyGame({
                   <button
                     type="button"
                     onClick={closeModal}
-                    className="btn bg-paper text-ink text-xs w-full"
+                    className="btn bg-paper text-ink dark:text-fg text-xs w-full"
                   >
                     Skip Question (0 Extra PTS)
                   </button>
@@ -666,16 +666,16 @@ export function ExchangeJourneyGame({
 
               {modalFeedback && (
                 <div
-                  className={`rounded-2xl border-[3px] border-ink p-4 flex flex-col gap-2 ${
-                    modalFeedback.ok ? 'bg-neon/40' : 'bg-[#FFB4A2]/45'
+                  className={`rounded-2xl border-[3px] border-ink dark:border-line p-4 flex flex-col gap-2 ${
+                    modalFeedback.ok ? 'bg-neon/40 dark:bg-neon/20' : 'bg-[#FFB4A2]/45 dark:bg-hot/20'
                   }`}
                 >
                   <div className="font-extrabold text-sm sm:text-base">{modalFeedback.title}</div>
-                  <p className="text-xs sm:text-sm font-medium text-ink/90">{modalFeedback.text}</p>
+                  <p className="text-xs sm:text-sm font-medium text-ink/90 dark:text-fg/90">{modalFeedback.text}</p>
                   <button
                     type="button"
                     onClick={closeModal}
-                    className="btn bg-ink text-white text-xs self-end mt-1"
+                    className="btn bg-ink dark:bg-[#232732] text-white text-xs self-end mt-1"
                   >
                     Back to Map →
                   </button>
@@ -790,9 +790,9 @@ export function PriorityTetrisGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
         onBack={onBack}
       />
 
-      <div className="box shadow-b8 overflow-hidden bg-white">
+      <div className="box shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26]">
         {/* Top Illustrated Construction Blueprint Header */}
-        <div className="relative p-4 sm:p-6 border-b-[3px] border-ink bg-[#FFF7D6]">
+        <div className="relative p-4 sm:p-6 border-b-[3px] border-ink dark:border-line bg-[#FFF7D6] dark:bg-[#232732]">
           <div className="flex flex-col md:flex-row items-center gap-4">
             <div className="flex items-center gap-2 shrink-0">
               <img src={ERASMUS_STICKERS.crane} alt="" className="w-16 h-16 object-contain" draggable={false} />
@@ -800,9 +800,9 @@ export function PriorityTetrisGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
             </div>
 
             <div className="flex-1 text-center md:text-left">
-              <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt flex flex-wrap items-center justify-center md:justify-start gap-2">
+              <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF] flex flex-wrap items-center justify-center md:justify-start gap-2">
                 <span>Active Youth Blueprint #{project.id} of {CIVIC_CITY_PROJECTS.length}</span>
-                <span className="tag bg-white text-ink !text-[10px]">Press 1–4 or tap a district below</span>
+                <span className="tag bg-white dark:bg-[#1B1E26] text-ink dark:text-fg !text-[10px]">Press 1–4 or tap a district below</span>
               </div>
               <div className="mt-1.5 flex items-center justify-center md:justify-start gap-3">
                 <img
@@ -811,7 +811,7 @@ export function PriorityTetrisGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                   className="w-10 h-10 object-contain shrink-0"
                   draggable={false}
                 />
-                <h3 className="text-lg sm:text-2xl font-extrabold leading-tight text-ink">
+                <h3 className="text-lg sm:text-2xl font-extrabold leading-tight text-ink dark:text-fg">
                   {project.title}
                 </h3>
               </div>
@@ -830,9 +830,9 @@ export function PriorityTetrisGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                   type="button"
                   disabled={!!feedback}
                   onClick={() => placeIntoDistrict(dist)}
-                  className={`border-[3px] border-ink rounded-2xl p-4 text-left flex flex-col justify-between gap-3 shadow-b6 transition-all cursor-pointer disabled:cursor-default ${
+                  className={`border-[3px] border-ink dark:border-line rounded-2xl p-4 text-left flex flex-col justify-between gap-3 shadow-b6 transition-all cursor-pointer disabled:cursor-default ${
                     !feedback ? 'hover:-translate-y-1 hover:shadow-b8' : ''
-                  } bg-white`}
+                  } bg-white dark:bg-[#1B1E26]`}
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-2">
@@ -847,23 +847,23 @@ export function PriorityTetrisGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                       />
                     </div>
                     <h4 className="font-extrabold text-base uppercase leading-tight">{dist.districtName}</h4>
-                    <p className="text-[11px] font-bold text-ink/75 mt-0.5">{dist.label}</p>
+                    <p className="text-[11px] font-bold text-ink/75 dark:text-fg/80 mt-0.5">{dist.label}</p>
                     <p className="text-[11px] font-medium text-mute mt-1">{dist.motto}</p>
                   </div>
 
                   {/* 2 Visual Landmark Slots per District */}
-                  <div className="grid grid-cols-2 gap-2 pt-2 border-t-2 border-ink/15">
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t-2 border-ink/15 dark:border-line/20">
                     {[0, 1].map((slotIdx) => {
                       const item = built[slotIdx];
                       return (
                         <div
                           key={slotIdx}
-                          className={`h-11 rounded-xl border-2 border-ink flex items-center justify-center gap-1 px-1.5 ${
+                          className={`h-11 rounded-xl border-2 border-ink dark:border-line flex items-center justify-center gap-1 px-1.5 ${
                             item
                               ? item.matched
-                                ? 'bg-neon/45'
-                                : 'bg-[#FFB4A2]/50'
-                              : 'bg-paper border-dashed border-ink/35'
+                                ? 'bg-neon/45 text-ink dark:text-fg'
+                                : 'bg-[#FFB4A2]/50 text-ink dark:text-fg'
+                              : 'bg-paper border-dashed border-ink/35 dark:border-line/40'
                           }`}
                         >
                           {item ? (
@@ -882,7 +882,7 @@ export function PriorityTetrisGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                   </div>
 
                   {!feedback && (
-                    <div className={`w-full py-1.5 rounded-lg border-2 border-ink font-mono text-[11px] font-extrabold uppercase text-center ${dist.bg}`}>
+                    <div className={`w-full py-1.5 rounded-lg border-2 border-ink font-mono text-[11px] font-extrabold uppercase text-center text-ink ${dist.bg}`}>
                       Build Here →
                     </div>
                   )}
@@ -1032,15 +1032,15 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
       />
 
       {/* Choose Your Mouse Startup Brief (Mouse Only!) */}
-      <div className="box shadow-b6 p-4 sm:p-5 bg-white flex flex-col gap-3">
+      <div className="box shadow-b6 p-4 sm:p-5 bg-white dark:bg-[#1B1E26] flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <img src={ERASMUS_SPRITES.trioWalk} alt="Pretty Patty" className="w-10 h-10 object-contain" draggable={false} />
             <div>
-              <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
+              <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
                 Pretty Patty’s Youth Project Theme
               </div>
-              <div className="font-extrabold text-sm sm:text-base">{concept.name} — <span className="font-medium text-ink/80">{concept.goal}</span></div>
+              <div className="font-extrabold text-sm sm:text-base">{concept.name} — <span className="font-medium text-ink/80 dark:text-mute">{concept.goal}</span></div>
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -1049,8 +1049,8 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
                 key={c.id}
                 type="button"
                 onClick={() => setConcept(c)}
-                className={`px-2.5 py-1 rounded-lg border-2 border-ink font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
-                  concept.id === c.id ? 'bg-sun text-ink shadow-b2' : 'bg-paper text-ink/75'
+                className={`px-2.5 py-1 rounded-lg border-2 border-ink dark:border-line font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
+                  concept.id === c.id ? 'bg-sun text-ink shadow-b2' : 'bg-paper text-ink/75 dark:text-mute'
                 }`}
               >
                 {c.name.split(' ').slice(0, 2).join(' ')}
@@ -1061,9 +1061,9 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
       </div>
 
       {/* Active Mission Card */}
-      <div className="box shadow-b8 p-5 sm:p-6 bg-white flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-3 border-b-2 border-ink/15 pb-3">
-          <div className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase text-cobalt">
+      <div className="box shadow-b8 p-5 sm:p-6 bg-white dark:bg-[#1B1E26] flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3 border-b-2 border-ink/15 dark:border-line/20 pb-3">
+          <div className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
             <img src={ERASMUS_STICKERS.megaphone} alt="" className="w-6 h-6 object-contain" draggable={false} />
             <span>Mission {mission} of 4 · Startup Mouse Launchpad</span>
           </div>
@@ -1096,7 +1096,7 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
                         o.feedback,
                       )
                     }
-                    className="border-[3px] border-ink rounded-2xl p-4 bg-paper hover:bg-sun/35 text-left font-bold text-sm shadow-b4 cursor-pointer"
+                    className="border-[3px] border-ink dark:border-line rounded-2xl p-4 bg-paper hover:bg-sun/35 hover:text-ink text-left font-bold text-sm shadow-b4 cursor-pointer"
                   >
                     {o.text}
                   </button>
@@ -1128,13 +1128,13 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
                 return (
                   <div
                     key={item.id}
-                    className={`border-[3px] border-ink rounded-2xl p-3.5 flex items-center justify-between gap-3 ${
-                      item.isTrap && count > 0 ? 'bg-[#FFB4A2]/45' : 'bg-paper'
+                    className={`border-[3px] border-ink dark:border-line rounded-2xl p-3.5 flex items-center justify-between gap-3 ${
+                      item.isTrap && count > 0 ? 'bg-[#FFB4A2]/45 dark:bg-hot/20' : 'bg-paper'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="font-extrabold text-sm">{item.label}</div>
-                      <div className="font-mono text-[10px] font-bold uppercase text-ink/70 mt-0.5">
+                      <div className="font-mono text-[10px] font-bold uppercase text-ink/70 dark:text-mute mt-0.5">
                         {item.hint}
                       </div>
                       <div className="flex items-center gap-1 mt-2 min-h-[20px]">
@@ -1150,7 +1150,7 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
                         type="button"
                         disabled={!!feedback || count <= 0}
                         onClick={() => adjustCoin(item.id, -1)}
-                        className="w-9 h-9 rounded-xl border-2 border-ink bg-white font-mono font-extrabold text-base disabled:opacity-40 cursor-pointer"
+                        className="w-9 h-9 rounded-xl border-2 border-ink dark:border-line bg-white dark:bg-[#1B1E26] text-ink dark:text-fg font-mono font-extrabold text-base disabled:opacity-40 cursor-pointer"
                       >
                         −
                       </button>
@@ -1159,7 +1159,7 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
                         type="button"
                         disabled={!!feedback || remainingCoins <= 0}
                         onClick={() => adjustCoin(item.id, 1)}
-                        className="w-9 h-9 rounded-xl border-2 border-ink bg-sun font-mono font-extrabold text-base disabled:opacity-40 cursor-pointer"
+                        className="w-9 h-9 rounded-xl border-2 border-ink bg-sun text-ink font-mono font-extrabold text-base disabled:opacity-40 cursor-pointer"
                       >
                         +
                       </button>
@@ -1206,7 +1206,7 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
                         o.feedback,
                       )
                     }
-                    className="border-[3px] border-ink rounded-2xl p-4 bg-paper hover:bg-sun/35 text-left font-bold text-sm shadow-b4 cursor-pointer"
+                    className="border-[3px] border-ink dark:border-line rounded-2xl p-4 bg-paper hover:bg-sun/35 hover:text-ink text-left font-bold text-sm shadow-b4 cursor-pointer"
                   >
                     {o.text}
                   </button>
@@ -1236,8 +1236,8 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
                     type="button"
                     disabled={!!feedback}
                     onClick={() => toggleSequenceStep(stepItem)}
-                    className={`border-[3px] border-ink rounded-2xl p-3.5 text-left flex items-center justify-between gap-3 cursor-pointer ${
-                      posIdx >= 0 ? 'bg-sun shadow-b4' : 'bg-paper hover:bg-white'
+                    className={`border-[3px] border-ink dark:border-line rounded-2xl p-3.5 text-left flex items-center justify-between gap-3 cursor-pointer ${
+                      posIdx >= 0 ? 'bg-sun text-ink shadow-b4' : 'bg-paper hover:bg-white dark:hover:bg-[#232732]'
                     }`}
                   >
                     <span className="font-bold text-sm sm:text-base">{cleanTitle}</span>
@@ -1260,7 +1260,7 @@ export function PitchLabGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinish
                   🚀 Launch Startup Project →
                 </button>
                 {pickedOrder.length > 0 && (
-                  <button type="button" onClick={() => setPickedOrder([])} className="btn bg-paper text-ink text-xs">
+                  <button type="button" onClick={() => setPickedOrder([])} className="btn bg-paper text-ink dark:text-fg text-xs">
                     Reset Order
                   </button>
                 )}
@@ -1355,8 +1355,8 @@ export function CultureIcebergGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
         onBack={onBack}
       />
 
-      <div className="box shadow-b8 overflow-hidden bg-white max-w-3xl w-full mx-auto">
-        <div className="relative h-28 sm:h-36 w-full border-b-[3px] border-ink overflow-hidden bg-ink">
+      <div className="box shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26] max-w-3xl w-full mx-auto">
+        <div className="relative h-28 sm:h-36 w-full border-b-[3px] border-ink dark:border-line overflow-hidden bg-ink">
           <img src={ERASMUS_BGS.iceberg} alt="Intercultural Horizon" className="w-full h-full object-cover" draggable={false} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent p-3 sm:p-4 flex items-end justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -1370,7 +1370,7 @@ export function CultureIcebergGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
         </div>
 
         <div className="p-5 sm:p-7 flex flex-col gap-4">
-          <div className="border-[3px] border-ink rounded-2xl bg-[#E0F4FF] p-4 flex items-start gap-3">
+          <div className="border-[3px] border-ink dark:border-line rounded-2xl bg-[#E0F4FF] p-4 flex items-start gap-3">
             <img src={ERASMUS_STICKERS.treasureMap} alt="" className="w-9 h-9 object-contain shrink-0 mt-0.5" draggable={false} />
             <div>
               <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">What Patty Notices on Exchange:</div>
@@ -1387,7 +1387,7 @@ export function CultureIcebergGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                   key={opt.text}
                   type="button"
                   onClick={() => handleOption(opt)}
-                  className="border-[3px] border-ink rounded-2xl p-3.5 bg-paper hover:bg-sun/35 text-left font-bold text-sm shadow-b4 cursor-pointer"
+                  className="border-[3px] border-ink dark:border-line rounded-2xl p-3.5 bg-paper hover:bg-sun/35 hover:text-ink text-left font-bold text-sm shadow-b4 cursor-pointer"
                 >
                   {opt.text}
                 </button>
@@ -1484,7 +1484,7 @@ export function FinalTestGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinis
         <div className="box shadow-b8 p-6 bg-paper flex flex-col sm:flex-row items-center gap-4">
           <img src={ERASMUS_PROPS.scroll} alt="Youthpass Certificate" className="w-24 h-20 object-contain shrink-0" draggable={false} />
           <div className="flex-1">
-            <div className="font-mono text-xs font-extrabold uppercase text-cobalt">Youthpass Ceremony</div>
+            <div className="font-mono text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">Youthpass Ceremony</div>
             <h3 className="text-xl font-extrabold uppercase">Certificate Scroll Unlocked!</h3>
             <p className="text-sm font-medium mt-1">
               Open your full 8-axis Youthpass Radar Chart now to see every competence in action.
@@ -1518,9 +1518,9 @@ export function FinalTestGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinis
         onBack={onBack}
       />
 
-      <div className="box shadow-b8 p-5 sm:p-7 bg-white flex flex-col gap-5 max-w-2xl w-full mx-auto">
+      <div className="box shadow-b8 p-5 sm:p-7 bg-white dark:bg-[#1B1E26] flex flex-col gap-5 max-w-2xl w-full mx-auto">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-xs font-extrabold uppercase text-cobalt">
+          <span className="font-mono text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
             Worth 3 PTS · Final Exam
           </span>
           <span className={`tag font-mono tabular-nums ${timeLeft <= 6 ? 'bg-hot text-white' : 'bg-sun text-ink'}`}>
@@ -1534,7 +1534,7 @@ export function FinalTestGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinis
           {q.options.map((opt, idx) => {
             const isCorrect = idx === q.correct;
             const isPicked = feedback && feedback.picked === idx;
-            let cls = 'bg-paper hover:bg-sun/35';
+            let cls = 'bg-paper hover:bg-sun/35 hover:text-ink';
             if (feedback) {
               if (isCorrect) cls = 'bg-neon text-ink';
               else if (isPicked) cls = 'bg-[#FFB4A2] text-ink';
@@ -1546,7 +1546,7 @@ export function FinalTestGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFinis
                 type="button"
                 disabled={!!feedback}
                 onClick={() => handlePick(idx)}
-                className={`border-[3px] border-ink rounded-2xl p-4 text-left font-bold text-sm sm:text-base shadow-b4 cursor-pointer ${cls}`}
+                className={`border-[3px] border-ink dark:border-line rounded-2xl p-4 text-left font-bold text-sm sm:text-base shadow-b4 cursor-pointer ${cls}`}
               >
                 <span className="font-mono mr-2">{String.fromCharCode(65 + idx)}.</span>
                 {opt}

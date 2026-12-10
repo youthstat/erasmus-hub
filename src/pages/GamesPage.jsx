@@ -46,15 +46,15 @@ export default function GamesPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5">
         <Header back />
 
-        <div className="box shadow-b8 p-4 sm:p-6 bg-[#f6f3f2] flex items-center justify-between gap-4">
+        <div className="box shadow-b8 p-4 sm:p-6 bg-[#f6f3f2] dark:bg-[#1B1E26] flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-cobalt">
+            <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
               Games Category · Pick Your Challenge
             </div>
             <h1 className="text-xl sm:text-3xl font-extrabold uppercase tracking-tight mt-0.5">
               Games
             </h1>
-            <p className="text-xs sm:text-sm font-bold text-ink/85 mt-1 max-w-2xl">
+            <p className="text-xs sm:text-sm font-bold text-ink/85 dark:text-fg/85 mt-1 max-w-2xl">
               Choose between Rattie 2048 (earn Hub PTS &amp; Outfit Coins for mouse costumes) or live squad charades in Crocodile.
             </p>
           </div>
@@ -65,7 +65,7 @@ export default function GamesPage() {
         </div>
 
         {visibleGames.length === 0 ? (
-          <div className="box p-6 bg-white text-center font-mono text-sm">
+          <div className="box p-6 bg-white dark:bg-[#1B1E26] text-center font-mono text-sm">
             No games are open right now. Check back soon!
           </div>
         ) : (
@@ -76,7 +76,7 @@ export default function GamesPage() {
                 <Link
                   key={g.id}
                   to={g.to}
-                  className={`box shadow-b6 hover:shadow-b8 hover:-translate-y-0.5 transition-all overflow-hidden bg-white flex flex-col justify-between ${
+                  className={`box shadow-b6 hover:shadow-b8 hover:-translate-y-0.5 transition-all overflow-hidden bg-white dark:bg-[#1B1E26] flex flex-col justify-between ${
                     hidden ? 'opacity-55' : ''
                   }`}
                 >
@@ -100,10 +100,10 @@ export default function GamesPage() {
                     </div>
 
                     <div className="p-4 sm:p-5 flex flex-col gap-3">
-                      <p className="text-xs sm:text-sm font-medium text-ink/90 leading-relaxed">
+                      <p className="text-xs sm:text-sm font-medium text-ink/90 dark:text-fg/90 leading-relaxed">
                         {g.description}
                       </p>
-                      <div className="font-mono text-[11px] font-bold text-ink/75 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <div className="font-mono text-[11px] font-bold text-ink/75 dark:text-mute flex flex-wrap items-center gap-x-2 gap-y-1">
                         {g.highlights.map((h, idx) => (
                           <span key={h} className="inline-flex items-center gap-2">
                             {idx > 0 && <span aria-hidden="true">·</span>}

@@ -722,7 +722,7 @@ export default function Mascot() {
           aria-labelledby="rattie-modal-title"
           aria-modal="true"
           role="dialog"
-          className={`mascot-pop relative w-full ${wide ? 'max-w-[332px] sm:max-w-[360px]' : 'max-w-[300px] sm:max-w-[320px]'} bg-white border-[3px] border-ink rounded-2xl shadow-b6 flex flex-col overflow-visible`}
+          className={`mascot-pop relative w-full ${wide ? 'max-w-[332px] sm:max-w-[360px]' : 'max-w-[300px] sm:max-w-[320px]'} bg-white dark:bg-[#1B1E26] text-ink dark:text-fg border-[3px] border-ink dark:border-line rounded-2xl shadow-b6 flex flex-col overflow-visible`}
           onClick={(e) => e.stopPropagation()}
         >
           {/* Neo-Brutalist Top Window Frame */}
@@ -752,14 +752,14 @@ export default function Mascot() {
           {/* Modal Body */}
           <div className="p-3 sm:p-3.5 pb-5 flex flex-col gap-2.5 text-xs font-bold overflow-y-auto max-h-[72vh]">
             {phase === 'login' && (<>
-              <div className="border-2 border-ink rounded-xl p-2.5 bg-white space-y-1.5">
-                <h2 className="text-base leading-tight font-extrabold text-ink flex items-center gap-1.5">
+              <div className="border-2 border-ink dark:border-line rounded-xl p-2.5 bg-white dark:bg-[#232732] space-y-1.5">
+                <h2 className="text-base leading-tight font-extrabold text-ink dark:text-fg flex items-center gap-1.5">
                   Hi, I’m Rattie Patty!
                   <img src={RATTIE_STICKERS.heart} alt="" draggable={false} className="w-5 h-5 object-contain shrink-0" />
                 </h2>
                 {joke && (
-                  <div className="bg-[#ECEBE4] border-2 border-ink rounded-xl p-3 shadow-inner">
-                    <p className="font-sans font-bold italic text-[13px] leading-snug text-ink">“{joke}”</p>
+                  <div className="bg-[#ECEBE4] dark:bg-[#2A2F3D] border-2 border-ink dark:border-line rounded-xl p-3 shadow-inner">
+                    <p className="font-sans font-bold italic text-[13px] leading-snug text-ink dark:text-fg">“{joke}”</p>
                   </div>
                 )}
                 <p className="font-medium text-xs leading-snug">
@@ -772,21 +772,21 @@ export default function Mascot() {
             </>)}
 
             {phase === 'hello' && (<>
-              <div className="border-2 border-ink rounded-xl p-2.5 bg-white space-y-1">
-                <h2 className="text-base leading-tight font-extrabold text-ink tracking-tight flex items-center gap-1.5">
+              <div className="border-2 border-ink dark:border-line rounded-xl p-2.5 bg-white dark:bg-[#232732] space-y-1">
+                <h2 className="text-base leading-tight font-extrabold text-ink dark:text-fg tracking-tight flex items-center gap-1.5">
                   Hi, I’m Rattie Patty!
                   <img src={RATTIE_STICKERS.heart} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
                 </h2>
-                <div className="flex flex-wrap items-center gap-1 text-[11px] sm:text-xs font-bold text-ink">
+                <div className="flex flex-wrap items-center gap-1 text-[11px] sm:text-xs font-bold text-ink dark:text-fg">
                   <span>Nice to see you, <b className="break-words">{profile?.name}</b>! You have</span>
-                  <span className="inline-block bg-[#FFE200] border-2 border-ink font-mono font-black text-[11px] px-1.5 py-0.5 rounded shadow-[1.5px_1.5px_0_#111]">
+                  <span className="inline-block bg-[#FFE200] border-2 border-ink font-mono font-black text-[11px] text-ink px-1.5 py-0.5 rounded shadow-[1.5px_1.5px_0_#111]">
                     {myScoreText} PTS
                   </span>
                 </div>
               </div>
 
               <div>
-                <h3 className="font-mono font-black text-[10px] tracking-widest text-[#4B4B4B] uppercase">
+                <h3 className="font-mono font-black text-[10px] tracking-widest text-[#4B4B4B] dark:text-mute uppercase">
                   PICK YOUR DEAL:
                 </h3>
               </div>
@@ -876,16 +876,16 @@ export default function Mascot() {
               <button type="button" onClick={() => { setNote(null); setPhase('hello'); }} className="self-start font-mono text-xs underline text-mute">
                 ← Back to deals
               </button>
-              <div className="bg-[#ECEBE4] border-2 border-ink rounded-xl px-3 py-2.5 shadow-inner">
+              <div className="bg-[#ECEBE4] dark:bg-[#262B38] border-2 border-ink dark:border-line rounded-xl px-3 py-2.5 shadow-inner">
                 <p className="font-bold text-xs sm:text-sm">
                   {note ? (
-                    <span className={note.kind === 'ok' ? 'text-[#15803D]' : note.kind === 'err' ? 'text-hot font-mono text-xs' : 'text-[#c4263f]'}>
+                    <span className={note.kind === 'ok' ? 'text-[#15803D] dark:text-[#4ADE80]' : note.kind === 'err' ? 'text-hot font-mono text-xs' : 'text-[#c4263f] dark:text-[#FF758F]'}>
                       {note.text}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5">
                       <img src={RATTIE_STICKERS.ear} alt="" draggable={false} className="w-5 h-5 object-contain shrink-0" />
-                      <span>I’m all ears… tell me a juicy gossip for <span className="text-[#c4263f]">{pts(GOSSIP_POINTS)}</span>!</span>
+                      <span>I’m all ears… tell me a juicy gossip for <span className="text-[#c4263f] dark:text-[#FF758F]">{pts(GOSSIP_POINTS)}</span>!</span>
                     </span>
                   )}
                 </p>
@@ -899,10 +899,10 @@ export default function Mascot() {
                 onChange={(e) => { setText(e.target.value); if (note?.kind !== 'ok') setNote(null); }}
                 onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && submitGossip()}
                 placeholder="Write your gossip here…"
-                className="w-full resize-none border-[3px] border-ink rounded-xl px-3 py-2 font-sans text-sm font-medium bg-white shadow-b2 focus:outline-none focus:bg-sun/20"
+                className="w-full resize-none border-[3px] border-ink dark:border-line rounded-xl px-3 py-2 font-sans text-sm font-medium bg-white dark:bg-[#14171F] text-ink dark:text-fg shadow-b2 focus:outline-none focus:bg-sun/20"
               />
               <div className="flex items-center justify-between gap-2">
-                <span className={`font-mono text-[11px] font-bold ${words >= GOSSIP_MIN_WORDS ? 'text-[#15803D]' : 'text-mute'}`}>
+                <span className={`font-mono text-[11px] font-bold ${words >= GOSSIP_MIN_WORDS ? 'text-[#15803D] dark:text-[#4ADE80]' : 'text-mute'}`}>
                   {words} {words === 1 ? 'word' : 'words'} · {GOSSIP_MIN_WORDS}+ = {GOSSIP_POINTS} {GOSSIP_POINTS === 1 ? 'pt' : 'pts'}
                 </span>
                 <button className="btn bg-neon text-ink !text-[11px] !px-3.5 !py-1.5 shrink-0 whitespace-nowrap" disabled={busy} onClick={submitGossip}>
@@ -911,7 +911,7 @@ export default function Mascot() {
               </div>
               <p className="font-mono text-[11px] font-normal text-mute leading-snug flex items-start gap-1.5">
                 <img src={RATTIE_STICKERS.shh} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0 mt-0.5" />
-                <span><b className="font-bold text-ink">100% anonymous!</b> Your name is never stored — nobody will ever know who sent it.</span>
+                <span><b className="font-bold text-ink dark:text-fg">100% anonymous!</b> Your name is never stored — nobody will ever know who sent it.</span>
               </p>
             </>)}
 
@@ -920,7 +920,7 @@ export default function Mascot() {
                 <button type="button" onClick={() => { setNote(null); setPhase('hello'); }} className="self-start font-mono text-[11px] underline text-mute">
                   ← Back to deals
                 </button>
-                <div className="bg-[#ECEBE4] border-2 border-ink rounded-xl p-2 text-[11px] font-medium leading-snug shadow-inner flex items-start gap-2">
+                <div className="bg-[#ECEBE4] dark:bg-[#262B38] border-2 border-ink dark:border-line rounded-xl p-2 text-[11px] font-medium leading-snug shadow-inner flex items-start gap-2">
                   <img src={SPRITES.gift3.src} alt="" draggable={false} className="w-5 h-5 object-contain shrink-0 mt-0.5" />
                   <span><b>How gifting works:</b> Pick a participant you want to reward. Your gift arrives anonymously — they will never know it was from you!</span>
                 </div>
@@ -931,10 +931,10 @@ export default function Mascot() {
                     value={targetFilter}
                     onChange={(e) => setTargetFilter(e.target.value)}
                     placeholder="Filter by name…"
-                    className="border-2 border-ink rounded-lg px-2 py-1 font-sans text-[11px] font-medium bg-white"
+                    className="border-2 border-ink dark:border-line rounded-lg px-2 py-1 font-sans text-[11px] font-medium bg-white dark:bg-[#14171F] text-ink dark:text-fg"
                   />
                   <select
-                    className="border-2 border-ink rounded-xl px-2 py-1.5 font-mono text-[11px] bg-white"
+                    className="border-2 border-ink dark:border-line rounded-xl px-2 py-1.5 font-mono text-[11px] bg-white dark:bg-[#14171F] text-ink dark:text-fg"
                     value={giftTargetId}
                     onChange={(e) => { setGiftTargetId(e.target.value); setNote(null); }}
                   >
@@ -952,12 +952,12 @@ export default function Mascot() {
                     max={Math.max(1, myScore)}
                     value={giftAmount}
                     onChange={(e) => { setGiftAmount(e.target.value); setNote(null); }}
-                    className="border-2 border-ink rounded-xl px-2.5 py-1 font-mono text-xs bg-white"
+                    className="border-2 border-ink dark:border-line rounded-xl px-2.5 py-1 font-mono text-xs bg-white dark:bg-[#14171F] text-ink dark:text-fg"
                   />
                 </label>
                 <div className="flex flex-wrap gap-1">
                   {[5, 10, 25, 50].filter((n) => n <= myScore).map((n) => (
-                    <button type="button" key={n} onClick={() => setGiftAmount(String(n))} className="tag !text-[10px] bg-white hover:bg-sun">+{n}</button>
+                    <button type="button" key={n} onClick={() => setGiftAmount(String(n))} className="tag !text-[10px] bg-white dark:bg-[#232732] dark:text-fg hover:bg-sun hover:text-ink">+{n}</button>
                   ))}
                 </div>
                 <label className="flex flex-col gap-1 font-mono text-[10px] uppercase">
@@ -968,11 +968,11 @@ export default function Mascot() {
                     value={giftComment}
                     onChange={(e) => setGiftComment(e.target.value)}
                     placeholder="Leave a kind message for them (they won’t know it’s you)…"
-                    className="w-full resize-none border-2 border-ink rounded-xl px-2 py-1.5 font-sans text-[11px] font-medium bg-white"
+                    className="w-full resize-none border-2 border-ink dark:border-line rounded-xl px-2 py-1.5 font-sans text-[11px] font-medium bg-white dark:bg-[#14171F] text-ink dark:text-fg"
                   />
                 </label>
                 {giftTarget && Number(giftAmount) > 0 && Number(giftAmount) <= myScore && (
-                  <div className="font-mono text-[10px] text-[#15803D]">
+                  <div className="font-mono text-[10px] text-[#15803D] dark:text-[#4ADE80]">
                     Ready to deliver secretly to {giftTarget.name}!
                   </div>
                 )}
@@ -988,19 +988,19 @@ export default function Mascot() {
               <button type="button" onClick={() => { setNote(null); setPhase('hello'); }} className="self-start font-mono text-[11px] underline text-mute">
                 ← Back to deals
               </button>
-              <div className="border-2 border-ink rounded-xl p-2 text-[11px] space-y-1 shadow-b2 bg-[#ECEBE4]">
+              <div className="border-2 border-ink dark:border-line rounded-xl p-2 text-[11px] space-y-1 shadow-b2 bg-[#ECEBE4] dark:bg-[#262B38]">
                 <div className="flex flex-wrap items-center justify-between gap-1">
                   <span className="font-mono font-black uppercase text-[10px]">Stealing Rules</span>
-                  <span className="tag bg-white text-ink !text-[9px]">
+                  <span className="tag bg-white dark:bg-[#1B1E26] text-ink dark:text-fg !text-[9px]">
                     Left today: {remainingStealToday} / {dailyStealCap} PTS
                   </span>
                 </div>
-                <p className="font-semibold text-[10.5px] leading-snug text-ink/90">
+                <p className="font-semibold text-[10.5px] leading-snug text-ink/90 dark:text-fg/90">
                   Complete any task below, attach proof, and steal up to <b>{dailyStealCap} PTS/day</b> total — all from one person or split across several participants!
                 </p>
               </div>
               {heistTasks.length === 0 ? (
-                <div className="border-2 border-ink rounded-xl bg-white p-2.5 text-[11px] font-medium shadow-b2">
+                <div className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#232732] p-2.5 text-[11px] font-medium shadow-b2">
                   No heist tasks are posted yet! Ask an organizer to add tasks in <b>Admin panel → Rattie Patty: heists</b>.
                 </div>
               ) : (
@@ -1015,10 +1015,10 @@ export default function Mascot() {
                           type="button"
                           key={t.id}
                           onClick={() => setSelectedTaskId(t.id)}
-                          className={`text-left border-2 border-ink rounded-xl p-2 transition ${active ? 'bg-sun shadow-b2' : 'bg-white'} ${lockedByDailyCap ? 'opacity-65' : ''}`}
+                          className={`text-left border-2 border-ink rounded-xl p-2 transition ${active ? 'bg-sun text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'} ${lockedByDailyCap ? 'opacity-65' : ''}`}
                         >
                           <div className="font-extrabold uppercase text-[11px]">{active ? '✓ ' : ''}{t.title}</div>
-                          {t.details && <div className="text-[11px] font-medium mt-0.5 text-[#3b3728] leading-snug">{t.details}</div>}
+                          {t.details && <div className={`text-[11px] font-medium mt-0.5 leading-snug ${active ? 'text-[#3b3728]' : 'text-[#3b3728] dark:text-mute'}`}>{t.details}</div>}
                         </button>
                       );
                     })}
@@ -1042,7 +1042,7 @@ export default function Mascot() {
                 <button type="button" onClick={() => { setNote(null); setPhase('steal-task'); }} className="self-start font-mono text-[11px] underline text-mute">
                   ← Change task
                 </button>
-                <div className="border-2 border-ink rounded-xl px-2.5 py-1.5 text-[11px] shadow-b2 bg-sun">
+                <div className="border-2 border-ink rounded-xl px-2.5 py-1.5 text-[11px] shadow-b2 bg-sun text-ink">
                   <div className="flex flex-wrap items-center justify-between gap-1">
                     <span><b>Task:</b> {selectedTask?.title}</span>
                     <span className="tag !text-[9px] bg-white text-ink">
@@ -1056,7 +1056,7 @@ export default function Mascot() {
                     type="file"
                     accept="image/*"
                     onChange={handlePhoto}
-                    className="text-[11px] font-sans file:mr-2 file:border-2 file:border-ink file:rounded-lg file:bg-sun file:px-2 file:py-0.5 file:font-mono file:text-[10px] file:font-bold"
+                    className="text-[11px] font-sans file:mr-2 file:border-2 file:border-ink file:rounded-lg file:bg-sun file:text-ink file:px-2 file:py-0.5 file:font-mono file:text-[10px] file:font-bold"
                   />
                 </label>
                 {stealPhoto && (
@@ -1070,23 +1070,23 @@ export default function Mascot() {
                     value={stealDesc}
                     onChange={(e) => { setStealDesc(e.target.value); setNote(null); }}
                     placeholder="Describe how you completed the task…"
-                    className="w-full resize-none border-2 border-ink rounded-xl px-2 py-1.5 font-sans text-[11px] font-medium bg-white"
+                    className="w-full resize-none border-2 border-ink dark:border-line rounded-xl px-2 py-1.5 font-sans text-[11px] font-medium bg-white dark:bg-[#14171F] text-ink dark:text-fg"
                   />
                 </label>
 
                 <div className="flex flex-col gap-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-1 font-mono text-[10px] uppercase">
                     <span>3 · Pick target(s) &amp; split points *</span>
-                    <span className="text-[10px] font-bold text-cobalt">{resolvedStealPicks.length} chosen</span>
+                    <span className="text-[10px] font-bold text-cobalt dark:text-[#7AA2FF]">{resolvedStealPicks.length} chosen</span>
                   </div>
                   <input
                     type="text"
                     value={targetFilter}
                     onChange={(e) => setTargetFilter(e.target.value)}
                     placeholder="Filter participants by name…"
-                    className="border-2 border-ink rounded-lg px-2 py-1 font-sans text-[11px] font-medium bg-white"
+                    className="border-2 border-ink dark:border-line rounded-lg px-2 py-1 font-sans text-[11px] font-medium bg-white dark:bg-[#14171F] text-ink dark:text-fg"
                   />
-                  <div className="max-h-28 overflow-y-auto border-2 border-ink rounded-xl bg-white divide-y divide-ink/15">
+                  <div className="max-h-28 overflow-y-auto border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#232732] divide-y divide-ink/15 dark:divide-line/25">
                     {others.map((u) => {
                       const picked = stealPicks.some((p) => p.id === u.id);
                       const rawU = Number(u.score);
@@ -1099,14 +1099,14 @@ export default function Mascot() {
                           disabled={empty && !picked}
                           onClick={() => toggleStealTarget(u)}
                           className={`w-full px-2 py-1 text-left flex items-center justify-between gap-2 text-[11px] transition ${
-                            picked ? 'bg-sun/70 font-bold' : 'hover:bg-paper'
+                            picked ? 'bg-sun/70 text-ink font-bold' : 'hover:bg-paper'
                           } ${empty && !picked ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'}`}
                         >
                           <span className="truncate font-bold">{u.name}</span>
                           <span className="flex items-center gap-1 shrink-0 font-mono text-[10px]">
-                            <span className="text-mute">{formatScore(u.score)} PTS</span>
+                            <span className={picked ? 'text-ink/75' : 'text-mute'}>{formatScore(u.score)} PTS</span>
                             <span className={`px-1.5 py-0.5 rounded border border-ink font-black text-[9px] ${
-                              picked ? 'bg-neon text-ink' : empty ? 'bg-paper text-mute' : 'bg-white text-ink'
+                              picked ? 'bg-neon text-ink' : empty ? 'bg-paper text-mute' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg'
                             }`}>
                               {picked ? '✓ Picked' : empty ? '0 PTS' : '+ Pick'}
                             </span>
@@ -1129,7 +1129,7 @@ export default function Mascot() {
                         const maxForTarget = Math.max(0, Math.min(p.score, remainingStealToday - otherTotal));
                         const overVictim = p.amount > p.score;
                         return (
-                          <div key={p.id} className="border-2 border-ink rounded-xl bg-white p-1.5 flex flex-col gap-1 shadow-b2">
+                          <div key={p.id} className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#232732] p-1.5 flex flex-col gap-1 shadow-b2">
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <span className="font-bold text-[11px] truncate block">{p.name}</span>
@@ -1145,7 +1145,7 @@ export default function Mascot() {
                                   value={p.rawAmount}
                                   onChange={(e) => setStealPickAmount(p.id, e.target.value)}
                                   aria-label={`Points to steal from ${p.name}`}
-                                  className="w-16 border-2 border-ink rounded-lg px-1.5 py-0.5 font-mono text-[11px] font-bold bg-paper text-right"
+                                  className="w-16 border-2 border-ink dark:border-line rounded-lg px-1.5 py-0.5 font-mono text-[11px] font-bold bg-paper text-ink dark:text-fg text-right"
                                 />
                                 <span className="font-mono text-[9.5px] font-bold">PTS</span>
                                 <button
@@ -1164,7 +1164,7 @@ export default function Mascot() {
                                   key={n}
                                   type="button"
                                   onClick={() => setStealPickAmount(p.id, String(n))}
-                                  className={`tag !text-[9px] !px-1.5 !py-0.5 ${p.amount === n ? 'bg-sun text-ink' : 'bg-white hover:bg-sun'}`}
+                                  className={`tag !text-[9px] !px-1.5 !py-0.5 ${p.amount === n ? 'bg-sun text-ink' : 'bg-white dark:bg-[#1B1E26] dark:text-fg hover:bg-sun hover:text-ink'}`}
                                 >
                                   {n}
                                 </button>
@@ -1173,7 +1173,7 @@ export default function Mascot() {
                                 <button
                                   type="button"
                                   onClick={() => setStealPickAmount(p.id, String(maxForTarget))}
-                                  className="tag !text-[9px] !px-1.5 !py-0.5 bg-paper hover:bg-sun"
+                                  className="tag !text-[9px] !px-1.5 !py-0.5 bg-paper hover:bg-sun hover:text-ink"
                                 >
                                   Max ({maxForTarget})
                                 </button>
@@ -1204,7 +1204,7 @@ export default function Mascot() {
                     value={stealComment}
                     onChange={(e) => setStealComment(e.target.value)}
                     placeholder="Optional anonymous message…"
-                    className="border-2 border-ink rounded-xl px-2 py-1 font-sans text-[11px] font-medium bg-white"
+                    className="border-2 border-ink dark:border-line rounded-xl px-2 py-1 font-sans text-[11px] font-medium bg-white dark:bg-[#14171F] text-ink dark:text-fg"
                   />
                 </label>
                 {note && <p className="font-mono text-[11px] text-hot">{note.text}</p>}
@@ -1221,7 +1221,7 @@ export default function Mascot() {
 
             {phase === 'challenge' && (
               <div className="flex flex-col gap-2.5">
-                <button type="button" onClick={() => { setNote(null); setPhase('hello'); }} className="self-start font-mono text-xs underline text-cobalt font-bold">
+                <button type="button" onClick={() => { setNote(null); setPhase('hello'); }} className="self-start font-mono text-xs underline text-cobalt dark:text-[#7AA2FF] font-bold">
                   ← Back to deals
                 </button>
 
@@ -1303,18 +1303,18 @@ export default function Mascot() {
                       </button>
                     )}
 
-                    <label className="flex flex-col gap-1 font-mono text-[11px] uppercase text-ink">
+                    <label className="flex flex-col gap-1 font-mono text-[11px] uppercase text-ink dark:text-fg">
                       <span>1 · Google Drive / Story / Post Link</span>
                       <input
                         type="url"
                         value={challengeLink}
                         onChange={(e) => { setChallengeLink(e.target.value); setNote(null); }}
                         placeholder="https://drive.google.com/… or social link"
-                        className="border-[3px] border-ink rounded-xl px-2.5 py-1.5 font-sans text-xs font-medium bg-[#FFFBE6] focus:bg-white focus:outline-none"
+                        className="border-[3px] border-ink dark:border-line rounded-xl px-2.5 py-1.5 font-sans text-xs font-medium bg-[#FFFBE6] dark:bg-[#14171F] text-ink dark:text-fg focus:bg-white dark:focus:bg-[#1B1E26] focus:outline-none"
                       />
                     </label>
 
-                    <label className="flex flex-col gap-1 font-mono text-[11px] uppercase text-ink">
+                    <label className="flex flex-col gap-1 font-mono text-[11px] uppercase text-ink dark:text-fg">
                       <span>2 · Short note to organizers</span>
                       <textarea
                         rows={2}
@@ -1322,12 +1322,12 @@ export default function Mascot() {
                         value={challengeNote}
                         onChange={(e) => { setChallengeNote(e.target.value); setNote(null); }}
                         placeholder={currentTask.proofHint || 'Where did you upload/post it? Add any extra detail…'}
-                        className="w-full resize-none border-[3px] border-ink rounded-xl px-2.5 py-1.5 font-sans text-xs font-medium bg-[#F0FCFF] focus:bg-white focus:outline-none"
+                        className="w-full resize-none border-[3px] border-ink dark:border-line rounded-xl px-2.5 py-1.5 font-sans text-xs font-medium bg-[#F0FCFF] dark:bg-[#14171F] text-ink dark:text-fg focus:bg-white dark:focus:bg-[#1B1E26] focus:outline-none"
                       />
                     </label>
 
                     {note && (
-                      <p className={`font-mono text-xs ${note.kind === 'ok' ? 'text-[#15803D]' : 'text-hot'}`}>
+                      <p className={`font-mono text-xs ${note.kind === 'ok' ? 'text-[#15803D] dark:text-[#4ADE80]' : 'text-hot'}`}>
                         {note.text}
                       </p>
                     )}
@@ -1379,8 +1379,8 @@ export default function Mascot() {
             )}
 
             {phase === 'deal-done' && (<>
-              <div className="tag bg-neon self-start !text-[9px]">Deal sealed</div>
-              <div className="border-2 border-ink rounded-xl px-2.5 py-2 bg-white space-y-1.5">
+              <div className="tag bg-neon text-ink self-start !text-[9px]">Deal sealed</div>
+              <div className="border-2 border-ink dark:border-line rounded-xl px-2.5 py-2 bg-white dark:bg-[#232732] space-y-1.5">
                 <p className="text-xs sm:text-sm font-extrabold uppercase flex items-center gap-1.5">
                   <span>Thank you for the deal, my friend! — Rattie Patty</span>
                   <img src={RATTIE_STICKERS.handshake} alt="" draggable={false} className="w-5 h-5 object-contain shrink-0" />
@@ -1392,13 +1392,13 @@ export default function Mascot() {
                       ? `Mouse challenge sent to organizers! +${dealDoneInfo.rewardPts || rewardPts} PTS will be credited after review.`
                       : `Your heist request on ${dealDoneInfo?.targetName || 'them'} has been sent to the organizers for approval. Once approved, they’ll never know who robbed them!`}
                 </p>
-                <div className="bg-[#ECEBE4] border-2 border-ink rounded-lg p-2 shadow-inner">
-                  <p className="font-sans font-bold italic text-[11px] text-ink">“{dealDoneInfo?.joke}”</p>
+                <div className="bg-[#ECEBE4] dark:bg-[#2A2F3D] border-2 border-ink dark:border-line rounded-lg p-2 shadow-inner">
+                  <p className="font-sans font-bold italic text-[11px] text-ink dark:text-fg">“{dealDoneInfo?.joke}”</p>
                 </div>
               </div>
               <div className="flex gap-2 pt-0.5">
                 <button className="btn bg-sun text-ink !px-2.5 !py-1.5 text-[11px] flex-1" onClick={() => { resetForms(); setPhase('hello'); }}>Another deal</button>
-                <button className="btn bg-white text-ink !px-2.5 !py-1.5 text-[11px] flex-1" onClick={close}>Bye, Rattie!</button>
+                <button className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-2.5 !py-1.5 text-[11px] flex-1" onClick={close}>Bye, Rattie!</button>
               </div>
             </>)}
           </div>
@@ -1406,7 +1406,7 @@ export default function Mascot() {
           {/* User's own Rattie Patty sprite peeking on the corner */}
           <div aria-hidden="true" className="absolute -right-3 -bottom-6 sm:-right-4 sm:-bottom-7 w-16 h-16 sm:w-20 sm:h-20 pointer-events-none z-30">
             {happy && (
-              <span key={sent} className="mascot-float absolute left-1/2 -top-3 -translate-x-1/2 border-2 border-ink bg-neon rounded px-2 py-0.5 font-mono font-bold text-xs shadow-b2">
+              <span key={sent} className="mascot-float absolute left-1/2 -top-3 -translate-x-1/2 border-2 border-ink bg-neon text-ink rounded px-2 py-0.5 font-mono font-bold text-xs shadow-b2">
                 +{GOSSIP_POINTS}
               </span>
             )}
@@ -1456,7 +1456,7 @@ export default function Mascot() {
         </div>
 
         {scene.say && (
-          <span className="mascot-pop absolute whitespace-nowrap border-2 border-ink bg-white rounded px-2 py-1 font-mono text-[11px] font-bold shadow-b2"
+          <span className="mascot-pop absolute whitespace-nowrap border-2 border-ink dark:border-line bg-white dark:bg-[#1B1E26] text-ink dark:text-fg rounded px-2 py-1 font-mono text-[11px] font-bold shadow-b2"
             style={{ bottom: `calc(100% - ${Math.round(ty)}px + 4px)`, ...(bubbleRight ? { right: 0 } : { left: 0 }) }}>{WARNING}</span>
         )}
         {scene.extra === 'zzz' && !scene.walking && scene.dive < 0.5 && (<>

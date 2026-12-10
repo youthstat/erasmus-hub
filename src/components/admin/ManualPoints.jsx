@@ -51,7 +51,7 @@ export default function ManualPoints() {
 
   return (
     <section className="box overflow-hidden">
-      <div className="bg-sun border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-sun text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
         <span>Batch &amp; manual points · {selectedIds.length} selected</span>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className="tag bg-neon text-ink" onClick={selectAllVisible}>Select all</button>
@@ -91,7 +91,7 @@ export default function ManualPoints() {
               <label
                 key={u.id}
                 className={`border-[3px] border-ink rounded-xl px-3 py-2 flex items-center justify-between gap-2 cursor-pointer transition ${
-                  checked ? 'bg-sun shadow-b2' : 'bg-white'
+                  checked ? 'bg-sun text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                 }`}
               >
                 <span className="flex items-center gap-2 min-w-0">
@@ -102,15 +102,15 @@ export default function ManualPoints() {
                     onChange={() => toggle(u.id)}
                   />
                   <span className="font-bold text-sm truncate">{u.name}</span>
-                  {u.isDemo && <span className="tag !text-[9px] bg-[#B89CFF] shrink-0">DEMO</span>}
+                  {u.isDemo && <span className="tag !text-[9px] bg-[#B89CFF] text-ink shrink-0">DEMO</span>}
                 </span>
-                <span className="font-mono text-xs font-bold text-mute shrink-0">{formatScore(u.score)}</span>
+                <span className={`font-mono text-xs font-bold shrink-0 ${checked ? 'text-ink/70' : 'text-mute'}`}>{formatScore(u.score)}</span>
               </label>
             );
           })}
         </div>
 
-        <div className="grid md:grid-cols-4 gap-3 items-end pt-2 border-t-2 border-ink/15">
+        <div className="grid md:grid-cols-4 gap-3 items-end pt-2 border-t-2 border-ink/15 dark:border-line/20">
           <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
             <span>Points amount</span>
             <input
@@ -150,7 +150,7 @@ export default function ManualPoints() {
           </div>
         </div>
 
-        {flash && <p className="border-2 border-ink rounded-xl bg-neon px-3 py-2 font-mono text-xs font-bold">{flash}</p>}
+        {flash && <p className="border-2 border-ink rounded-xl bg-neon text-ink px-3 py-2 font-mono text-xs font-bold">{flash}</p>}
       </div>
     </section>
   );

@@ -159,7 +159,6 @@ export default function BottomBar() {
   const suppressClickUntilRef = useRef(0);
   const wheelThrottleRef = useRef(0);
 
-  // Refs holding latest state for native touch / mouse listeners
   const metaRef = useRef({ N, useCircularWrap, isWide });
   metaRef.current = { N, useCircularWrap, isWide };
 
@@ -181,12 +180,11 @@ export default function BottomBar() {
     return () => ro.disconnect();
   }, []);
 
-  // Re-center rest offset when item count or responsive layout changes
   useEffect(() => {
     setWheelPos(restOffset);
   }, [restOffset]);
 
-  // Native non-passive touch swipe handler + desktop mouse drag handler
+  // Native touch swipe + desktop mouse drag handlers
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return undefined;
@@ -266,7 +264,6 @@ export default function BottomBar() {
       }
     };
 
-    // Desktop mouse drag support (for non-touch pointers)
     const mouseState = { active: false, startX: 0, startPos: 0, moved: 0 };
 
     const onMouseDown = (e) => {
@@ -367,8 +364,6 @@ export default function BottomBar() {
     return false;
   };
 
-  // Horizontal separation wider than center avatar half-width (32px / 36px) at ±0.5,
-  // while passing smoothly through x = 0 behind the avatar and staying clear of rim controls.
   const innerR = isWide ? 70 : Math.min(62, Math.max(55, wheelW * 0.175));
   const outerSpan = isWide
     ? Math.min(185, Math.max(130, wheelW / 2 - 60 - innerR))
@@ -384,12 +379,12 @@ export default function BottomBar() {
           ref={containerRef}
           onWheel={handleWheelScroll}
           style={{ touchAction: 'pan-y' }}
-          className="pointer-events-auto relative max-w-2xl mx-auto w-full h-[80px] sm:h-[86px] border-[3px] border-ink bg-[#FFE600] rounded-t-[26px] sm:rounded-t-[34px] rounded-b-2xl shadow-[0_5px_0_#111,0_10px_22px_rgba(17,17,17,0.16)] overflow-hidden select-none cursor-grab active:cursor-grabbing"
+          className="pointer-events-auto relative max-w-2xl mx-auto w-full h-[80px] sm:h-[86px] border-[2.5px] border-ink/80 dark:border-white/25 bg-white/45 dark:bg-[#14171F]/65 backdrop-blur-md rounded-t-[26px] sm:rounded-t-[34px] rounded-b-2xl shadow-[0_5px_0_rgba(17,17,17,0.85),0_10px_24px_rgba(17,17,17,0.14)] dark:shadow-[0_5px_0_#050608,0_10px_24px_rgba(0,0,0,0.45)] overflow-hidden select-none cursor-grab active:cursor-grabbing"
         >
-          {/* Warm white inner wheel arch track */}
+          {/* Colorless frosted inner wheel arch track */}
           <div
             aria-hidden="true"
-            className="absolute inset-x-2.5 top-2 -bottom-12 rounded-t-[999px] border-t-[2.5px] border-x-[2px] border-ink/85 bg-[#FFFDF6] pointer-events-none"
+            className="absolute inset-x-2.5 top-2 -bottom-12 rounded-t-[999px] border-t-[2px] border-x-[1.5px] border-ink/25 dark:border-white/15 bg-white/30 dark:bg-white/[0.04] pointer-events-none"
           />
 
           {/* Left spin button */}
@@ -398,19 +393,19 @@ export default function BottomBar() {
             data-wheel-control="true"
             onClick={() => spinBy(-1)}
             aria-label="Rotate wheel left"
-            className="absolute left-1.5 bottom-1.5 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-ink bg-white hover:bg-[#FFE600] text-ink font-extrabold text-base flex items-center justify-center shadow-[2px_2px_0_#111] cursor-pointer transition"
+            className="absolute left-1.5 bottom-1.5 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-ink/80 dark:border-white/25 bg-white/85 dark:bg-[#1B1E26]/85 hover:bg-white dark:hover:bg-[#2A2F3D] text-ink dark:text-fg font-extrabold text-base flex items-center justify-center shadow-[2px_2px_0_rgba(17,17,17,0.8)] dark:shadow-[2px_2px_0_#050608] cursor-pointer transition"
           >
             ‹
           </button>
 
-          {/* Customize wheel & notification alerts button (top-right corner rim) */}
+          {/* Customize wheel & notification alerts button */}
           <button
             type="button"
             data-wheel-control="true"
             onClick={openWheelSettings}
             aria-label="Customize panel and notifications"
             title="Customize panel & notifications"
-            className="absolute right-1.5 top-1.5 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-ink bg-white hover:bg-neon text-ink flex items-center justify-center shadow-[1.5px_1.5px_0_#111] cursor-pointer transition"
+            className="absolute right-1.5 top-1.5 z-30 w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 border-ink/80 dark:border-white/25 bg-white/85 dark:bg-[#1B1E26]/85 hover:bg-white dark:hover:bg-[#2A2F3D] text-ink dark:text-fg flex items-center justify-center shadow-[1.5px_1.5px_0_rgba(17,17,17,0.8)] dark:shadow-[1.5px_1.5px_0_#050608] cursor-pointer transition"
           >
             <WheelGearIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
@@ -421,7 +416,7 @@ export default function BottomBar() {
             data-wheel-control="true"
             onClick={() => spinBy(1)}
             aria-label="Rotate wheel right"
-            className="absolute right-1.5 bottom-1.5 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-ink bg-white hover:bg-[#FFE600] text-ink font-extrabold text-base flex items-center justify-center shadow-[2px_2px_0_#111] cursor-pointer transition"
+            className="absolute right-1.5 bottom-1.5 z-30 w-8 h-8 sm:w-9 sm:h-9 rounded-full border-2 border-ink/80 dark:border-white/25 bg-white/85 dark:bg-[#1B1E26]/85 hover:bg-white dark:hover:bg-[#2A2F3D] text-ink dark:text-fg font-extrabold text-base flex items-center justify-center shadow-[2px_2px_0_rgba(17,17,17,0.8)] dark:shadow-[2px_2px_0_#050608] cursor-pointer transition"
           >
             ›
           </button>
@@ -479,8 +474,8 @@ export default function BottomBar() {
                     item.id === 'alerts' && item.badge > 1
                       ? 'notif-slow-blink border-ink'
                       : active
-                        ? 'bg-[#FFE600] border-ink text-ink shadow-[2px_2px_0_#111]'
-                        : 'bg-white border-ink/20 hover:border-ink hover:bg-[#FFF8CC] text-ink'
+                        ? 'bg-white dark:bg-[#232732] border-ink dark:border-white text-ink dark:text-fg shadow-[2px_2px_0_#111] dark:shadow-[2px_2px_0_#050608]'
+                        : 'bg-white/75 dark:bg-[#1B1E26]/80 border-ink/20 dark:border-white/15 hover:border-ink/70 dark:hover:border-white/40 hover:bg-white/95 dark:hover:bg-[#2A2F3D] text-ink dark:text-fg'
                   }`}
                 >
                   <div className="relative">
@@ -499,30 +494,30 @@ export default function BottomBar() {
             })}
           </div>
 
-          {/* CENTER PARTICIPANT AVATAR HUB (White card + Yellow PTS strip) */}
+          {/* CENTER PARTICIPANT AVATAR HUB (Colorless frosted card) */}
           <button
             type="button"
             data-wheel-control="true"
             onClick={() => openAccount(null)}
             aria-label={profile ? `My account: ${profile.name}` : 'Sign in or register'}
             title={profile ? `${profile.name} · ${formatScore(profile.score)} PTS` : 'Sign in / Register'}
-            className={`absolute left-1/2 -translate-x-1/2 bottom-1.5 z-20 w-[64px] sm:w-[72px] h-[58px] sm:h-[62px] border-[2.5px] border-ink rounded-2xl px-1.5 py-1 flex flex-col items-center justify-center gap-0.5 shadow-[0_3px_0_#111] cursor-pointer transition ${
+            className={`absolute left-1/2 -translate-x-1/2 bottom-1.5 z-20 w-[64px] sm:w-[72px] h-[58px] sm:h-[62px] border-[2.5px] border-ink/85 dark:border-white/25 rounded-2xl px-1.5 py-1 flex flex-col items-center justify-center gap-0.5 shadow-[0_3px_0_rgba(17,17,17,0.85)] dark:shadow-[0_3px_0_#050608] cursor-pointer transition ${
               modal?.type === 'account'
-                ? 'bg-neon text-ink'
-                : 'bg-white hover:bg-[#FFF9D6] text-ink'
+                ? 'bg-white dark:bg-[#2A2F3D] ring-2 ring-ink/30 dark:ring-white/30 text-ink dark:text-fg'
+                : 'bg-white/90 dark:bg-[#1B1E26]/90 hover:bg-white dark:hover:bg-[#2A2F3D] text-ink dark:text-fg'
             }`}
           >
             {profile ? (
               <>
-                <MouseAvatar user={profile} size="w-7 h-7 sm:w-8 sm:h-8" rounded="rounded-lg" border="border-[1.5px] border-ink" />
-                <span className="font-mono text-[8px] sm:text-[9px] font-extrabold bg-[#FFE600] text-ink border border-ink rounded px-1 tabular-nums leading-tight truncate max-w-full">
+                <MouseAvatar user={profile} size="w-7 h-7 sm:w-8 sm:h-8" rounded="rounded-lg" border="border-[1.5px] border-ink dark:border-line" />
+                <span className="font-mono text-[8px] sm:text-[9px] font-extrabold bg-white/95 dark:bg-[#232732] text-ink dark:text-fg border border-ink/60 dark:border-white/25 rounded px-1 tabular-nums leading-tight truncate max-w-full">
                   {formatScore(profile.score)} PTS
                 </span>
               </>
             ) : (
               <>
                 <img src={SPRITES.hello.src} alt="" className="w-7 h-7 object-contain shrink-0" draggable={false} />
-                <span className="font-mono text-[8.5px] font-extrabold uppercase bg-[#FFE600] text-ink border border-ink rounded px-1 leading-tight">
+                <span className="font-mono text-[8.5px] font-extrabold uppercase bg-white/95 dark:bg-[#232732] text-ink dark:text-fg border border-ink/60 dark:border-white/25 rounded px-1 leading-tight">
                   Sign in
                 </span>
               </>
@@ -541,7 +536,7 @@ export default function BottomBar() {
             <p className="text-sm font-medium">
               The organizers will add the shared folder link here soon so everyone can upload their photos and videos from the project.
             </p>
-            <button type="button" className="btn bg-sun text-xs" onClick={() => setMediaNotice(false)}>Got it</button>
+            <button type="button" className="btn bg-sun text-ink text-xs" onClick={() => setMediaNotice(false)}>Got it</button>
           </div>
         </ModalShell>
       )}

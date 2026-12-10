@@ -228,7 +228,7 @@ export default function MouseAvatarPage() {
         <Header back />
 
         {/* Compact header + balances */}
-        <section className="box p-3 sm:p-4 bg-[#FF94B8] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <section className="box p-3 sm:p-4 bg-[#FF94B8] text-ink flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src={HUB_STICKERS.wardrobeBanner}
@@ -242,19 +242,19 @@ export default function MouseAvatarPage() {
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
-            <div className="border-[2.5px] border-ink rounded-xl bg-sun px-2.5 py-1.5 sm:px-3.5 sm:py-2">
+            <div className="border-[2.5px] border-ink rounded-xl bg-sun text-ink px-2.5 py-1.5 sm:px-3.5 sm:py-2">
               <div className="font-mono text-[9px] sm:text-[10px] font-extrabold uppercase text-ink/75">Hub PTS</div>
               <div className="text-sm sm:text-lg font-extrabold tabular-nums leading-tight">
                 {profile ? formatScore(profile.score) : '—'}
               </div>
             </div>
-            <div className="border-[2.5px] border-ink rounded-xl bg-[#B89CFF] px-2.5 py-1.5 sm:px-3.5 sm:py-2">
+            <div className="border-[2.5px] border-ink rounded-xl bg-[#B89CFF] text-ink px-2.5 py-1.5 sm:px-3.5 sm:py-2">
               <div className="font-mono text-[9px] sm:text-[10px] font-extrabold uppercase text-ink/80">Outfit Coins</div>
               <div className="text-sm sm:text-lg font-extrabold tabular-nums leading-tight">
                 {profile ? wallet2048.toLocaleString('en-US') : '—'}
               </div>
             </div>
-            <div className="border-[2.5px] border-ink rounded-xl bg-white px-2.5 py-1.5 sm:px-3.5 sm:py-2">
+            <div className="border-[2.5px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] text-ink dark:text-fg px-2.5 py-1.5 sm:px-3.5 sm:py-2">
               <div className="font-mono text-[9px] sm:text-[10px] font-extrabold uppercase text-mute">Next outfit</div>
               <div className="text-xs sm:text-sm font-extrabold tabular-nums leading-tight">
                 {nextPrice.pts} / {nextPrice.game2048.toLocaleString('en-US')}
@@ -264,7 +264,7 @@ export default function MouseAvatarPage() {
         </section>
 
         {!profile && (
-          <div className="box p-3 sm:p-4 bg-white flex flex-wrap items-center justify-between gap-3">
+          <div className="box p-3 sm:p-4 bg-white dark:bg-[#1B1E26] flex flex-wrap items-center justify-between gap-3">
             <p className="font-medium text-xs sm:text-sm">Sign in or register to save your mouse look and unlock costumes &amp; backgrounds.</p>
             <button type="button" className="btn bg-neon text-ink text-xs" onClick={() => openAccount(null)}>
               Sign in / Register
@@ -275,8 +275,8 @@ export default function MouseAvatarPage() {
         {/* Side-by-side at ALL breakpoints so live preview stays pinned beside outfits & backgrounds */}
         <div className="grid grid-cols-12 gap-2.5 sm:gap-5 items-start">
           {/* Left: Sticky Live Preview Studio */}
-          <aside className="col-span-5 md:col-span-5 lg:col-span-4 sticky top-2 sm:top-4 box shadow-b6 sm:shadow-b8 overflow-hidden bg-white">
-            <div className="bg-ink text-white px-2.5 sm:px-4 py-1.5 sm:py-2 font-mono text-[10px] sm:text-xs font-extrabold uppercase flex items-center justify-between gap-1.5">
+          <aside className="col-span-5 md:col-span-5 lg:col-span-4 sticky top-2 sm:top-4 box shadow-b6 sm:shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26]">
+            <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-2.5 sm:px-4 py-1.5 sm:py-2 font-mono text-[10px] sm:text-xs font-extrabold uppercase flex items-center justify-between gap-1.5">
               <span className="truncate">Preview</span>
               {isEquipped ? (
                 <span className="tag bg-neon text-ink !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5 shrink-0">EQUIPPED ✓</span>
@@ -307,7 +307,7 @@ export default function MouseAvatarPage() {
               </div>
 
               {/* Active Background info + quick free swatches + shortcut to Gradients & Custom Color Studio */}
-              <div className="w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-white p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2 text-left">
+              <div className="w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2 text-left">
                 <div className="font-mono text-[9px] sm:text-[11px] font-extrabold uppercase flex items-center justify-between gap-1">
                   <span className="truncate">BG: {selectedBgObj?.label || bgColor.toUpperCase()}</span>
                   <span className={`shrink-0 px-1.5 py-0.5 rounded border border-ink text-[8px] sm:text-[9px] ${
@@ -326,7 +326,7 @@ export default function MouseAvatarPage() {
                       onClick={() => selectBackground(b)}
                       className={`w-5 h-5 sm:w-6 sm:h-6 rounded-md border-2 border-ink transition-transform cursor-pointer ${
                         normalizedSelectedBg.toLowerCase() === bgStorageValue(b).toLowerCase()
-                          ? 'scale-110 ring-2 ring-ink ring-offset-1'
+                          ? 'scale-110 ring-2 ring-ink dark:ring-sun ring-offset-1 dark:ring-offset-[#1B1E26]'
                           : 'hover:scale-105'
                       }`}
                       style={{ backgroundColor: b.hex }}
@@ -335,7 +335,7 @@ export default function MouseAvatarPage() {
                   <button
                     type="button"
                     onClick={() => { setShopTab('backgrounds'); setBgFilter('custom'); }}
-                    className="h-5 sm:h-6 px-1.5 sm:px-2 rounded-md border-2 border-ink bg-sun hover:bg-[#ffe14d] font-mono text-[9px] sm:text-[10px] font-extrabold uppercase cursor-pointer"
+                    className="h-5 sm:h-6 px-1.5 sm:px-2 rounded-md border-2 border-ink bg-sun text-ink hover:bg-[#ffe14d] font-mono text-[9px] sm:text-[10px] font-extrabold uppercase cursor-pointer"
                   >
                     + Gradients &amp; Custom
                   </button>
@@ -361,7 +361,7 @@ export default function MouseAvatarPage() {
                     disabled={busy || isEquipped}
                     onClick={() => handleSaveLook(selected.id)}
                     className={`btn w-full !px-2 sm:!px-3 !py-1.5 sm:!py-2 text-[11px] sm:text-sm inline-flex items-center justify-center gap-1.5 ${
-                      isEquipped ? 'bg-white text-ink opacity-75 cursor-default' : 'bg-neon text-ink'
+                      isEquipped ? 'bg-white dark:bg-[#232732] text-ink dark:text-fg opacity-75 cursor-default' : 'bg-neon text-ink'
                     } disabled:opacity-60`}
                   >
                     <img src={RATTIE_STICKERS.check} alt="" draggable={false} className="w-4 h-4 object-contain shrink-0" />
@@ -370,7 +370,7 @@ export default function MouseAvatarPage() {
                 )}
 
                 {!unlocked && (
-                  <div className="flex flex-col gap-1.5 border-2 border-ink rounded-xl bg-white p-2">
+                  <div className="flex flex-col gap-1.5 border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-2">
                     <div className="font-mono text-[9px] sm:text-[10px] font-extrabold uppercase text-mute">
                       {selected.name}
                     </div>
@@ -394,7 +394,7 @@ export default function MouseAvatarPage() {
                 )}
 
                 {!bgUnlocked && selectedBgObj && (
-                  <div className="flex flex-col gap-1.5 border-2 border-ink rounded-xl bg-white p-2">
+                  <div className="flex flex-col gap-1.5 border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-2">
                     <div className="font-mono text-[9px] sm:text-[10px] font-extrabold uppercase text-mute">
                       Unlock Background: {selectedBgObj.label}
                     </div>
@@ -419,10 +419,10 @@ export default function MouseAvatarPage() {
 
                 {profile && ((!unlocked && !canAffordHub && !canAfford2048) || (!bgUnlocked && !canAffordBgHub && !canAffordBg2048)) && (
                   <div className="flex flex-col gap-0.5">
-                    <Link to="/erasmus-plus" className="font-mono text-[10px] font-bold underline text-ink">
+                    <Link to="/erasmus-plus" className="font-mono text-[10px] font-bold underline text-ink dark:text-fg">
                       Earn Coins in missions &amp; Erasmus+ (10 PTS = 100 Coins) →
                     </Link>
-                    <Link to="/mouse-run" className="font-mono text-[10px] font-bold underline text-ink/80">
+                    <Link to="/mouse-run" className="font-mono text-[10px] font-bold underline text-ink/80 dark:text-mute">
                       Or play Rattie 2048 →
                     </Link>
                   </div>
@@ -433,7 +433,7 @@ export default function MouseAvatarPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => (profile && bgUnlocked ? handleSaveLook('plain') : selectCostume('plain'))}
-                    className="btn bg-white text-ink w-full !px-2 !py-1 text-[10px] sm:text-xs"
+                    className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg w-full !px-2 !py-1 text-[10px] sm:text-xs"
                   >
                     Plain Mouse
                   </button>
@@ -451,7 +451,7 @@ export default function MouseAvatarPage() {
                 onClick={() => setShopTab('outfits')}
                 title={`Outfits (${COSTUMES.length})`}
                 className={`border-[3px] border-ink rounded-xl px-2.5 sm:px-3 py-2 font-mono text-xs sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                  shopTab === 'outfits' ? 'bg-sun shadow-b4 -translate-y-0.5' : 'bg-white hover:bg-paper'
+                  shopTab === 'outfits' ? 'bg-sun text-ink shadow-b4 -translate-y-0.5' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-paper'
                 }`}
               >
                 <img src={HUB_STICKERS.wardrobeBanner} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
@@ -463,7 +463,7 @@ export default function MouseAvatarPage() {
                 onClick={() => setShopTab('backgrounds')}
                 title={`Gradients & Colors (${MOUSE_BACKGROUNDS.length}+)`}
                 className={`border-[3px] border-ink rounded-xl px-2.5 sm:px-3 py-2 font-mono text-xs sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center gap-1.5 ${
-                  shopTab === 'backgrounds' ? 'bg-[#5CE1E6] shadow-b4 -translate-y-0.5' : 'bg-white hover:bg-paper'
+                  shopTab === 'backgrounds' ? 'bg-[#5CE1E6] text-ink shadow-b4 -translate-y-0.5' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-paper'
                 }`}
               >
                 <span className="w-4 h-4 rounded-full border-2 border-ink bg-gradient-to-tr from-[#FF94B8] via-[#FFE200] to-[#5CE1E6] shrink-0" />
@@ -474,7 +474,7 @@ export default function MouseAvatarPage() {
 
             {shopTab === 'outfits' ? (
               <>
-                <div className="box p-1.5 sm:p-2.5 bg-white grid grid-cols-4 lg:grid-cols-8 gap-1 sm:gap-1.5">
+                <div className="box p-1.5 sm:p-2.5 bg-white dark:bg-[#1B1E26] grid grid-cols-4 lg:grid-cols-8 gap-1 sm:gap-1.5">
                   {COSTUME_CATEGORIES.map((c) => {
                     const active = cat === c.id;
                     return (
@@ -483,7 +483,7 @@ export default function MouseAvatarPage() {
                         type="button"
                         onClick={() => setCat(c.id)}
                         className={`border-2 border-ink rounded-lg px-1 py-1.5 sm:px-1.5 sm:py-2 flex flex-col items-center justify-start text-center gap-0.5 min-w-0 transition cursor-pointer ${
-                          active ? 'bg-ink text-white shadow-b2' : 'bg-paper text-ink hover:bg-sun/40'
+                          active ? 'bg-ink dark:bg-sun text-white dark:text-ink shadow-b2' : 'bg-paper text-ink dark:text-fg hover:bg-sun/40 hover:text-ink'
                         }`}
                       >
                         {c.sticker && (
@@ -509,10 +509,10 @@ export default function MouseAvatarPage() {
                         onClick={() => selectCostume(c.id)}
                         className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl sm:rounded-2xl p-2 sm:p-3 flex flex-col items-center text-center gap-1.5 sm:gap-2 transition-all cursor-pointer min-w-0 ${
                           cSelected
-                            ? 'bg-sun shadow-b4 sm:shadow-b6 -translate-y-0.5'
+                            ? 'bg-sun text-ink shadow-b4 sm:shadow-b6 -translate-y-0.5'
                             : cEquipped
-                              ? 'bg-neon/35 shadow-b4 hover:-translate-y-0.5'
-                              : 'bg-white shadow-b4 hover:-translate-y-0.5 hover:bg-paper'
+                              ? 'bg-neon/35 dark:bg-neon/20 text-ink dark:text-fg shadow-b4 hover:-translate-y-0.5'
+                              : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg shadow-b4 hover:-translate-y-0.5 hover:bg-paper'
                         }`}
                       >
                         <MouseAvatar
@@ -529,7 +529,7 @@ export default function MouseAvatarPage() {
                         {cEquipped ? (
                           <span className="tag bg-neon text-ink !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5">EQUIPPED</span>
                         ) : cUnlocked ? (
-                          <span className="tag bg-white text-ink !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5">{c.free ? 'FREE' : 'OWNED'}</span>
+                          <span className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5">{c.free ? 'FREE' : 'OWNED'}</span>
                         ) : (
                           <span className="tag bg-ink text-white !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5">
                             {nextPrice.pts} PTS · {nextPrice.game2048.toLocaleString('en-US')}
@@ -542,7 +542,7 @@ export default function MouseAvatarPage() {
               </>
             ) : (
               <>
-                <div className="box p-2 sm:p-3 bg-white flex flex-wrap gap-1.5 sm:gap-2">
+                <div className="box p-2 sm:p-3 bg-white dark:bg-[#1B1E26] flex flex-wrap gap-1.5 sm:gap-2">
                   {BG_FILTERS.map((f) => {
                     const active = bgFilter === f.id;
                     return (
@@ -551,7 +551,7 @@ export default function MouseAvatarPage() {
                         type="button"
                         onClick={() => setBgFilter(f.id)}
                         className={`border-2 border-ink rounded-lg px-2 py-1 sm:px-2.5 sm:py-1.5 font-mono text-[10px] sm:text-xs font-extrabold uppercase transition inline-flex items-center gap-1 cursor-pointer ${
-                          active ? 'bg-ink text-white shadow-b2' : 'bg-paper text-ink hover:bg-[#5CE1E6]/35'
+                          active ? 'bg-ink dark:bg-sun text-white dark:text-ink shadow-b2' : 'bg-paper text-ink dark:text-fg hover:bg-[#5CE1E6]/35'
                         }`}
                       >
                         {f.sticker && (
@@ -565,7 +565,7 @@ export default function MouseAvatarPage() {
 
                 {/* Custom Color Studio — Create & Purchase Your Own Unique Background Color */}
                 {(bgFilter === 'all' || bgFilter === 'custom') && (
-                  <div className="box p-3 sm:p-4 bg-white flex flex-col gap-3">
+                  <div className="box p-3 sm:p-4 bg-white dark:bg-[#1B1E26] flex flex-col gap-3">
                     <div className="flex items-center justify-between gap-2 flex-nowrap">
                       <h3 className="font-extrabold uppercase text-[11px] sm:text-sm inline-flex items-center gap-1.5 min-w-0">
                         <img src={RATTIE_STICKERS.sparkle} alt="" draggable={false} className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" />
@@ -595,7 +595,7 @@ export default function MouseAvatarPage() {
                             onClick={() => applyCustomHex(hex)}
                             title={hex}
                             className={`w-6 h-6 rounded-md border-2 border-ink cursor-pointer transition-transform ${
-                              customPickerHex === hex ? 'scale-110 ring-2 ring-ink ring-offset-1' : 'hover:scale-105'
+                              customPickerHex === hex ? 'scale-110 ring-2 ring-ink dark:ring-sun ring-offset-1 dark:ring-offset-[#1B1E26]' : 'hover:scale-105'
                             }`}
                             style={{ backgroundColor: hex }}
                           />
@@ -639,10 +639,10 @@ export default function MouseAvatarPage() {
                         onClick={() => selectBackground(b)}
                         className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl sm:rounded-2xl p-2 sm:p-3 flex flex-col items-center text-center gap-1.5 sm:gap-2 transition-all cursor-pointer min-w-0 ${
                           bSelected
-                            ? 'bg-[#5CE1E6] shadow-b4 sm:shadow-b6 -translate-y-0.5'
+                            ? 'bg-[#5CE1E6] text-ink shadow-b4 sm:shadow-b6 -translate-y-0.5'
                             : bEquipped
-                              ? 'bg-neon/35 shadow-b4 hover:-translate-y-0.5'
-                              : 'bg-white shadow-b4 hover:-translate-y-0.5 hover:bg-paper'
+                              ? 'bg-neon/35 dark:bg-neon/20 text-ink dark:text-fg shadow-b4 hover:-translate-y-0.5'
+                              : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg shadow-b4 hover:-translate-y-0.5 hover:bg-paper'
                         }`}
                       >
                         <MouseAvatar
@@ -659,7 +659,7 @@ export default function MouseAvatarPage() {
                         {bEquipped ? (
                           <span className="tag bg-neon text-ink !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5">EQUIPPED</span>
                         ) : bUnlocked ? (
-                          <span className="tag bg-white text-ink !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5">{b.free ? 'FREE' : 'OWNED'}</span>
+                          <span className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5">{b.free ? 'FREE' : 'OWNED'}</span>
                         ) : (
                           <span className="tag bg-ink text-white !text-[9px] sm:!text-[10px] !px-1.5 !py-0.5">
                             {b.pricePts} PTS · {b.priceCoins.toLocaleString('en-US')}

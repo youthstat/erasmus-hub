@@ -434,7 +434,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
   return (
     <div className="flex flex-col gap-5">
       {/* Status & Manual Controls Header */}
-      <section className="box p-4 sm:p-5 bg-white flex flex-col gap-3">
+      <section className="box p-4 sm:p-5 bg-white dark:bg-[#1B1E26] flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink pb-3">
           <div className="flex items-center gap-3 min-w-0">
             <img src={CUSTOM_STICKERS.dailyVoting} alt="" className="w-10 h-10 object-contain shrink-0" draggable={false} />
@@ -450,7 +450,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                       ? 'bg-sun text-ink'
                       : savedStatus === 'ended'
                         ? 'bg-ink text-sun'
-                        : 'bg-paper text-ink'
+                        : 'bg-paper text-ink dark:text-fg'
                 }`}>
                   {isOpen ? 'OPEN (LIVE)' : isStopped ? 'STOPPED' : savedStatus.toUpperCase()}
                 </span>
@@ -465,7 +465,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <Link to="/daily-voting" className="btn bg-white text-ink !px-2.5 !py-1.5 text-[11px]">
+            <Link to="/daily-voting" className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-2.5 !py-1.5 text-[11px]">
               Participant View →
             </Link>
             <button
@@ -482,7 +482,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                 type="button"
                 disabled={busy}
                 onClick={handleToggleVisibility}
-                className={`btn !px-2.5 !py-1.5 text-[11px] ${isVisible ? 'bg-paper text-ink' : 'bg-cobalt text-white'}`}
+                className={`btn !px-2.5 !py-1.5 text-[11px] ${isVisible ? 'bg-paper text-ink dark:text-fg' : 'bg-cobalt text-white'}`}
               >
                 {isVisible ? 'Hide' : 'Show'}
               </button>
@@ -532,7 +532,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                   type="button"
                   disabled={busy}
                   onClick={() => setConfirmEndEarly(true)}
-                  className="btn bg-white text-ink !px-2.5 !py-1.5 text-[11px]"
+                  className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-2.5 !py-1.5 text-[11px]"
                 >
                   End campaign
                 </button>
@@ -558,7 +558,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
       </section>
 
       {/* Configuration Form */}
-      <form onSubmit={handleSaveSettings} className="box p-4 sm:p-5 bg-white flex flex-col gap-4">
+      <form onSubmit={handleSaveSettings} className="box p-4 sm:p-5 bg-white dark:bg-[#1B1E26] flex flex-col gap-4">
         <div className="font-mono text-xs font-extrabold uppercase border-b-2 border-ink/15 pb-2">
           Voting Setup &amp; Default Winner Points
         </div>
@@ -622,7 +622,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
               return (
                 <div
                   key={cat.id}
-                  className={`border-2 border-ink rounded-xl p-3 flex flex-col gap-2 ${active ? 'bg-white' : 'bg-paper opacity-65'}`}
+                  className={`border-2 border-ink rounded-xl p-3 flex flex-col gap-2 ${active ? 'bg-white dark:bg-[#1B1E26]' : 'bg-paper opacity-65'}`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -637,7 +637,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                       type="button"
                       onClick={() => updateCat(idx, { active: !active })}
                       className={`border-2 border-ink rounded-lg px-2 py-1 font-mono text-[10px] font-extrabold uppercase cursor-pointer shrink-0 ${
-                        active ? 'bg-neon text-ink' : 'bg-white text-mute'
+                        active ? 'bg-neon text-ink' : 'bg-white dark:bg-[#232732] text-mute'
                       }`}
                     >
                       {active ? 'Enabled' : 'Disabled'}
@@ -726,7 +726,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
 
         {/* Pre-Launch Summary Review */}
         {reviewLaunch && (
-          <div className="border-[3px] border-ink rounded-2xl bg-[#FFF6B8] p-4 shadow-b6 flex flex-col gap-3">
+          <div className="border-[3px] border-ink rounded-2xl bg-[#FFF6B8] text-ink p-4 shadow-b6 flex flex-col gap-3">
             <div className="font-extrabold uppercase text-sm sm:text-base">
               Confirm Opening Daily Voting
             </div>
@@ -750,8 +750,8 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink/15">
-          <button type="submit" disabled={busy} className="btn bg-white text-ink text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink/15 dark:border-line/20">
+          <button type="submit" disabled={busy} className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg text-xs">
             Save settings
           </button>
           {!isOpen && !reviewLaunch && (
@@ -763,8 +763,8 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
       </form>
 
       {/* WINNER REVIEW, CUSTOM POINTS EDITOR & SEND WITH CONFIRMATION */}
-      <section className="box overflow-hidden bg-white">
-        <div className="bg-ink text-white px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-extrabold uppercase text-sm sm:text-base">
               Our Winners &amp; Points — {auditDay}
@@ -775,7 +775,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              className="input !py-1 !px-2 text-xs text-ink font-mono w-auto"
+              className="input !py-1 !px-2 text-xs text-ink dark:text-fg font-mono w-auto"
               value={auditDay}
               onChange={(e) => setAuditDay(e.target.value)}
             >
@@ -801,7 +801,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
           {publishedDayResult ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {(publishedDayResult.categories || []).map((c) => (
-                <div key={c.categoryId} className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-1.5">
+                <div key={c.categoryId} className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-col gap-1.5">
                   <div className="flex items-center gap-2 border-b border-ink/15 pb-1.5">
                     <img
                       src={CUSTOM_STICKERS[c.stickerKey] || CUSTOM_STICKERS.catCustom}
@@ -830,8 +830,8 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {resolvedCategoryDrafts.map(({ cat, totalVotes, ranked, winners }) => (
-                  <div key={cat.id} className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-2 border-b border-ink/15 pb-1.5">
+                  <div key={cat.id} className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 border-b border-ink/15 dark:border-line/20 pb-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <img
                           src={CUSTOM_STICKERS[cat.stickerKey] || CUSTOM_STICKERS.catCustom}
@@ -841,7 +841,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                         />
                         <span className="font-extrabold uppercase text-xs truncate">{cat.title}</span>
                       </div>
-                      <span className="tag bg-paper text-ink !text-[9px] shrink-0">{totalVotes} votes</span>
+                      <span className="tag bg-paper text-ink dark:text-fg !text-[9px] shrink-0">{totalVotes} votes</span>
                     </div>
 
                     {/* Private organizer vote leaders */}
@@ -850,10 +850,10 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                         <div className="font-mono text-[9px] font-bold uppercase text-mute">Vote tally (private):</div>
                         {ranked.slice(0, 3).map((r, i) => (
                           <div key={r.uid} className="flex items-center justify-between gap-2">
-                            <span className={i === 0 ? 'font-extrabold text-ink truncate' : 'text-mute truncate'}>
+                            <span className={i === 0 ? 'font-extrabold text-ink dark:text-fg truncate' : 'text-mute truncate'}>
                               {i + 1}. {r.name}
                             </span>
-                            <span className="font-mono font-bold text-cobalt shrink-0">{r.count}</span>
+                            <span className="font-mono font-bold text-cobalt dark:text-[#7AA2FF] shrink-0">{r.count}</span>
                           </div>
                         ))}
                       </div>
@@ -862,12 +862,12 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                     )}
 
                     {/* Editable winners & custom points */}
-                    <div className="flex flex-col gap-1.5 pt-1 border-t border-ink/15">
-                      <div className="font-mono text-[9px] font-extrabold uppercase text-ink">
+                    <div className="flex flex-col gap-1.5 pt-1 border-t border-ink/15 dark:border-line/20">
+                      <div className="font-mono text-[9px] font-extrabold uppercase text-ink dark:text-fg">
                         Selected Winner(s) &amp; Points:
                       </div>
                       {winners.map((w) => (
-                        <div key={w.userId} className="flex items-center gap-1.5 bg-[#FFF9D6] border border-ink rounded-lg px-2 py-1">
+                        <div key={w.userId} className="flex items-center gap-1.5 bg-[#FFF9D6] text-ink border border-ink rounded-lg px-2 py-1">
                           <span className="font-bold text-xs flex-1 min-w-0 truncate">{w.name}</span>
                           <input
                             type="number"
@@ -878,7 +878,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                             value={w.points}
                             onChange={(e) => updateWinnerPoints(cat.id, winners, w.userId, e.target.value)}
                           />
-                          <span className="font-mono text-[9px] font-bold text-mute">PTS</span>
+                          <span className="font-mono text-[9px] font-bold text-ink/60">PTS</span>
                           <button
                             type="button"
                             onClick={() => removeWinnerFromCategory(cat.id, winners, w.userId)}
@@ -909,7 +909,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
 
               {/* Confirmation Panel or Action Button */}
               {confirmSendWinners ? (
-                <div className="border-[3px] border-ink rounded-2xl bg-[#FFF6B8] p-4 shadow-b6 flex flex-col gap-3">
+                <div className="border-[3px] border-ink rounded-2xl bg-[#FFF6B8] text-ink p-4 shadow-b6 flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="font-extrabold uppercase text-sm sm:text-base">
                       Confirm Sending Points to All Winners ({auditDay})
@@ -920,13 +920,13 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                     {resolvedCategoryDrafts.map(({ cat, winners }) => (
-                      <div key={cat.id} className="border-2 border-ink rounded-xl bg-white p-2.5 text-xs">
-                        <div className="font-extrabold uppercase text-[11px] text-cobalt mb-1">{cat.title}</div>
+                      <div key={cat.id} className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] text-ink dark:text-fg p-2.5 text-xs">
+                        <div className="font-extrabold uppercase text-[11px] text-cobalt dark:text-[#7AA2FF] mb-1">{cat.title}</div>
                         {winners.length > 0 ? (
                           winners.map((w) => (
                             <div key={w.userId} className="flex items-center justify-between gap-2 font-bold">
                               <span className="truncate">{w.name}</span>
-                              <span className="font-mono text-ink shrink-0">+{Number(w.points) || 0} PTS</span>
+                              <span className="font-mono text-ink dark:text-fg shrink-0">+{Number(w.points) || 0} PTS</span>
                             </div>
                           ))
                         ) : (
@@ -958,8 +958,8 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink/15">
-                  <span className="font-mono text-xs font-bold text-ink">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink/15 dark:border-line/20">
+                  <span className="font-mono text-xs font-bold text-ink dark:text-fg">
                     Ready: <b>{totalPendingWinners}</b> winner(s) · <b>{totalPendingPoints} PTS</b> total
                   </span>
                   <button
@@ -978,11 +978,11 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
       </section>
 
       {/* Participant Category Suggestions */}
-      <section className="box overflow-hidden bg-white">
-        <div className="bg-sun border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-sun text-ink border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between">
           <span>Participant Category Ideas ({pendingSuggestions.length})</span>
         </div>
-        <div className="divide-y-2 divide-ink/10">
+        <div className="divide-y-2 divide-ink/10 dark:divide-line/20">
           {pendingSuggestions.map((s) => (
             <div key={s.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -1004,7 +1004,7 @@ export default function DailyVotingAdminPanel({ onDirtyChange = null }) {
                 <button
                   type="button"
                   onClick={() => updateSuggestionStatus(s.id, 'dismissed')}
-                  className="tag bg-white text-mute hover:text-hot cursor-pointer"
+                  className="tag bg-white dark:bg-[#232732] text-mute hover:text-hot cursor-pointer"
                 >
                   Dismiss
                 </button>

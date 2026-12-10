@@ -11,13 +11,13 @@ import { MOUSE_STICKERS } from '../../assets/mouse_stickers/index.js';
 function SfProfileCard({ me }) {
   const got = !!me?.profileBonus;
   return (
-    <div className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-3.5 sm:p-4 flex flex-col items-start gap-2.5 sm:gap-3 ${got ? 'bg-white' : 'bg-sun'}`}>
+    <div className={`border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl shadow-b4 p-3.5 sm:p-4 flex flex-col items-start gap-2.5 sm:gap-3 ${got ? 'bg-white dark:bg-[#1B1E26]' : 'bg-sun text-ink'}`}>
       <div className="min-w-0 w-full">
         <div className="font-mono text-[10px] sm:text-xs font-bold uppercase">Your profile for your secret friend</div>
         <p className="font-bold text-xs sm:text-base leading-snug mt-0.5">{got ? `✓ Profile saved — +${SF_PROFILE_BONUS} PTS received.` : `Fill in your profile — get +${SF_PROFILE_BONUS} PTS.`}</p>
         <p className="text-[11px] sm:text-sm font-medium leading-snug mt-0.5">What you like, hobbies, allergies, a photo — plus your secret chat with the person giving you gifts.</p>
       </div>
-      <Link to="/secret-friend/my-profile" className="btn bg-ink text-white !px-3.5 !py-1.5 text-[11px] sm:text-xs self-start">{got ? 'Edit my profile' : 'Fill in my profile'} →</Link>
+      <Link to="/secret-friend/my-profile" className="btn bg-ink dark:bg-[#232732] text-white !px-3.5 !py-1.5 text-[11px] sm:text-xs self-start">{got ? 'Edit my profile' : 'Fill in my profile'} →</Link>
     </div>
   );
 }
@@ -125,13 +125,13 @@ export default function GamePanel({ game }) {
 
   return (
     <section className="box shadow-b8 overflow-hidden" id="play">
-      <div className="bg-ink text-white px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+      <div className="bg-ink dark:bg-[#0D0F14] text-white px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2 border-b-[3px] border-ink dark:border-line">
         <span className="min-w-0 break-words text-sm sm:text-lg font-extrabold uppercase leading-tight">{c.title} — {profile ? `playing as ${profile.name}` : 'sign in to play'}</span>
         <span className="font-mono text-[11px] sm:text-xs font-bold uppercase text-sun shrink-0 whitespace-nowrap">{joinedCount}/{playing.length} joined</span>
       </div>
 
       {isAdmin && (
-        <div className={`border-b-[3px] border-ink px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 ${revealOpen && !pageHidden ? 'bg-[#E9FFE9]' : 'bg-[#FFF4B8]'}`}>
+        <div className={`border-b-[3px] border-ink dark:border-line px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 ${revealOpen && !pageHidden ? 'bg-[#E9FFE9]' : 'bg-[#FFF4B8]'}`}>
           <div className="min-w-0">
             <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-ink leading-snug">
               {revealOpen
@@ -172,7 +172,7 @@ export default function GamePanel({ game }) {
         {!profile && (
           <div className="max-w-xl mx-auto text-center items-center flex flex-col gap-3">
             <p className="text-xs sm:text-base font-medium">To play you need your account. Sign in (or register once) — your name will be used automatically, nothing else to type.</p>
-            <button className="btn bg-neon self-center !px-3.5 !py-1.5 text-xs" onClick={() => openAccount(null)}>Sign in / Register</button>
+            <button className="btn bg-neon text-ink self-center !px-3.5 !py-1.5 text-xs" onClick={() => openAccount(null)}>Sign in / Register</button>
           </div>
         )}
 
@@ -199,26 +199,26 @@ export default function GamePanel({ game }) {
                 <span className="normal-case font-normal text-mute">This object will be given to ANOTHER player to “kill” their victim with — objects are mixed randomly, you will never get your own, and it has nothing to do with the victim’s name. No knives or dangerous things!</span>
               </label>
             )}
-            {game === 'sf' && <p className="border-[3px] border-ink rounded-xl bg-white px-4 py-3 text-sm font-bold shadow-b2 text-center">After joining you can fill in your own profile for your secret friend (optional) — a detailed profile gives +{SF_PROFILE_BONUS} PTS.</p>}
+            {game === 'sf' && <p className="border-[3px] border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] px-4 py-3 text-sm font-bold shadow-b2 text-center">After joining you can fill in your own profile for your secret friend (optional) — a detailed profile gives +{SF_PROFILE_BONUS} PTS.</p>}
             <Err />
-            <button type="submit" disabled={busy} className="btn bg-neon self-center !px-3.5 !py-1.5 text-xs sm:text-sm disabled:opacity-50">{busy ? '…' : c.joinBtn}</button>
+            <button type="submit" disabled={busy} className="btn bg-neon text-ink self-center !px-3.5 !py-1.5 text-xs sm:text-sm disabled:opacity-50">{busy ? '…' : c.joinBtn}</button>
           </form>
         )}
 
         {/* 2. joined, nothing drawn/revealed yet */}
         {enrolled && !me?.dead && joined && !revealed && !(game === 'kg' && aliveCount <= 1 && playing.length > 1) && (
           <div className="max-w-xl mx-auto text-center items-center flex flex-col gap-3 sm:gap-4">
-            <span className="tag bg-neon shadow-b4 -rotate-1 self-center text-xs sm:text-sm px-3 py-1">✓ {profile.name}</span>
+            <span className="tag bg-neon text-ink shadow-b4 -rotate-1 self-center text-xs sm:text-sm px-3 py-1">✓ {profile.name}</span>
             <h3 className="text-base sm:text-2xl font-extrabold uppercase leading-tight">{c.joined}</h3>
             {notice && <p className="font-bold text-xs sm:text-base">{notice}</p>}
             {game === 'sf' && <div className="w-full text-left"><SfProfileCard me={me} /></div>}
             <Err />
             {canReveal ? (
-              <button className="btn bg-sun self-center !px-3.5 !py-1.5 text-[11px] sm:text-xs disabled:opacity-50" disabled={busy} onClick={getName}>
+              <button className="btn bg-sun text-ink self-center !px-3.5 !py-1.5 text-[11px] sm:text-xs disabled:opacity-50" disabled={busy} onClick={getName}>
                 {busy ? '…' : c.getBtn} →
               </button>
             ) : (
-              <div className="w-full border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-[#FFF4B8] px-3.5 py-2.5 shadow-b4 text-center">
+              <div className="w-full border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl bg-[#FFF4B8] px-3.5 py-2.5 shadow-b4 text-center">
                 <div className="font-mono text-xs sm:text-sm font-extrabold uppercase text-ink">
                   🔒 Waiting for organizers to open {c.title}
                 </div>
@@ -229,7 +229,7 @@ export default function GamePanel({ game }) {
 
         {/* last survivor */}
         {enrolled && game === 'kg' && !me?.dead && joined && !revealed && aliveCount <= 1 && playing.length > 1 && (
-          <div className="max-w-xl mx-auto text-center border-[3px] border-ink rounded-xl shadow-b6 p-6 bg-sun">
+          <div className="max-w-xl mx-auto text-center border-[3px] border-ink dark:border-line rounded-xl shadow-b6 p-6 bg-sun text-ink">
             <div className="text-2xl font-extrabold uppercase">🏆 You are the last survivor</div>
             <p className="mt-2 font-bold">You are the Master Killer! Tell the organizers.</p>
           </div>
@@ -238,8 +238,8 @@ export default function GamePanel({ game }) {
         {/* 3. result */}
         {enrolled && !me?.dead && joined && revealed && (
           <div className="max-w-xl mx-auto flex flex-col gap-3.5">
-            {notice && <p className="border-[3px] border-ink rounded-xl bg-neon px-4 py-3 font-bold shadow-b4 text-center">{notice}</p>}
-            <div className="border-[3px] border-ink rounded-xl shadow-b6 p-5 sm:p-6 text-center relative bg-[#fbf8f1] text-ink">
+            {notice && <p className="border-[3px] border-ink dark:border-line rounded-xl bg-neon text-ink px-4 py-3 font-bold shadow-b4 text-center">{notice}</p>}
+            <div className="border-[3px] border-ink dark:border-line rounded-xl shadow-b6 p-5 sm:p-6 text-center relative bg-[#fbf8f1] text-ink">
               <div className={`absolute inset-2 border-2 rounded-lg pointer-events-none ${game === 'sf' ? 'border-[#DCD0FF]' : 'border-hot/35'}`} />
               <div className="relative">
                 <img
@@ -268,13 +268,13 @@ export default function GamePanel({ game }) {
               </div>
             </div>
             {game === 'kg' && !killOpen && (
-              <div className="border-[3px] border-ink rounded-xl bg-white p-3.5 sm:p-4 shadow-b4 flex flex-col gap-2.5">
+              <div className="border-[3px] border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-3.5 sm:p-4 shadow-b4 flex flex-col gap-2.5">
                 <p className="text-xs sm:text-sm font-bold">⚠ Press this button ONLY after you have really killed your victim — they must have touched the object themselves and admitted it.</p>
                 <button className="btn bg-hot text-white !px-3.5 !py-1.5 text-xs self-start" onClick={() => { setMsg(''); setKillOpen(true); }}>I killed my victim</button>
               </div>
             )}
             {game === 'kg' && killOpen && (
-              <div className="border-[3px] border-ink rounded-xl bg-white shadow-b6 overflow-hidden">
+              <div className="border-[3px] border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] shadow-b6 overflow-hidden">
                 <div className="bg-hot text-white px-4 py-3 font-mono text-xs font-bold uppercase">Victim: {nameOf(me.targetId)} · one last step</div>
                 <div className="p-4 flex flex-col gap-3">
                   <h3 className="text-lg font-extrabold uppercase leading-tight">How did it go?</h3>
@@ -285,7 +285,7 @@ export default function GamePanel({ game }) {
                         key={m.id}
                         type="button"
                         onClick={() => setMood(mood === m.id ? '' : m.id)}
-                        className={`tag text-xs sm:text-sm px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer ${mood === m.id ? 'bg-neon ring-2 ring-ink' : 'bg-white hover:bg-paper'}`}
+                        className={`tag text-xs sm:text-sm px-2.5 py-1 inline-flex items-center gap-1.5 cursor-pointer ${mood === m.id ? 'bg-neon text-ink ring-2 ring-ink dark:ring-sun' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-paper'}`}
                       >
                         {m.sticker && <img src={m.sticker} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />}
                         <span>{m.label}</span>
@@ -296,7 +296,7 @@ export default function GamePanel({ game }) {
                   <div className="font-mono text-[11px] text-mute text-right">{story.length} / {KILL_STORY_MAX}</div>
                   <Err />
                   <div className="flex flex-wrap items-center gap-3">
-                    <button className="btn bg-neon disabled:opacity-50" disabled={busy} onClick={finishKill}>{busy ? '…' : 'Confirm'}</button>
+                    <button className="btn bg-neon text-ink disabled:opacity-50" disabled={busy} onClick={finishKill}>{busy ? '…' : 'Confirm'}</button>
                     <button className="font-mono text-xs underline disabled:opacity-50" disabled={busy} onClick={() => setKillOpen(false)}>Cancel — I have not killed yet</button>
                   </div>
                   <p className="font-mono text-[11px] text-mute">If you write a story, it is shown on the board without your name. Leaving it empty is completely fine.</p>

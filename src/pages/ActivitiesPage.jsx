@@ -57,20 +57,20 @@ export default function ActivitiesPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-5">
         <Header back />
 
-        <div className="box shadow-b8 p-4 sm:p-6 bg-[#f6f3f2]">
-          <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-cobalt">
+        <div className="box shadow-b8 p-4 sm:p-6 bg-[#f6f3f2] dark:bg-[#1B1E26]">
+          <div className="font-mono text-[10px] sm:text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
             Schedule Activities Folder
           </div>
           <h1 className="text-xl sm:text-3xl font-extrabold uppercase tracking-tight mt-0.5">
             Program Activities
           </h1>
-          <p className="text-xs sm:text-sm font-bold text-ink/85 mt-1">
+          <p className="text-xs sm:text-sm font-bold text-ink/85 dark:text-fg/85 mt-1">
             All scheduled project-wide activities in one place: Oscar Night, Killer Game, and Erasmus+.
           </p>
         </div>
 
         {visibleActivities.length === 0 ? (
-          <div className="box p-6 bg-white text-center font-mono text-sm">
+          <div className="box p-6 bg-white dark:bg-[#1B1E26] text-center font-mono text-sm">
             No program activities are open yet. Check back soon!
           </div>
         ) : (

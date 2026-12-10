@@ -7,6 +7,7 @@ import PointsDelta from '../ui/PointsDelta.jsx';
 import RattieBadge from '../ui/RattieBadge.jsx';
 import MouseAvatar from '../ui/MouseAvatar.jsx';
 import ModalShell from '../modals/ModalShell.jsx';
+import ConfirmModal from '../modals/ConfirmModal.jsx';
 import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
 import { MOUSE_STICKERS } from '../../assets/mouse_stickers/index.js';
 
@@ -47,6 +48,8 @@ export default function LeaderboardTable() {
 
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [privacyBusy, setPrivacyBusy] = useState(false);
+  const [customModal, setCustomModal] = useState(null); // { user, amount, reason }
+  const [confirmState, setConfirmState] = useState(null); // { title, message, confirmLabel, onConfirm }
 
   const currentBlur = profile?.leaderboardBlur === 'row' || profile?.leaderboardBlur === 'points'
     ? profile.leaderboardBlur
@@ -63,16 +66,25 @@ export default function LeaderboardTable() {
     }
   };
 
-  const custom = (u) => {
-    const v = parseInt(prompt(`Points for ${u.name} (use a minus to subtract, e.g. -50):`, '50'), 10);
-    if (!v) return;
-    adjustPoints(u.id, v, prompt('Reason (optional):', 'Manual') || 'Manual');
+  const openCustomPoints = (u) => {
+    setCustomModal({ user: u, amount: '50', reason: 'Manual' });
+  };
+
+  const submitCustomPoints = async (e) => {
+    e.preventDefault();
+    if (!customModal) return;
+    const v = parseInt(customModal.amount, 10);
+    if (!v || Number.isNaN(v)) return;
+    const reason = String(customModal.reason || '').trim() || 'Manual';
+    const targetId = customModal.user.id;
+    setCustomModal(null);
+    await adjustPoints(targetId, v, reason);
   };
 
   return (
     <>
       <div className="box shadow-b8 overflow-hidden">
-        <div className="bg-ink text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-ink dark:bg-[#0D0F14] text-white px-4 sm:px-6 py-3 border-b-[3px] border-ink dark:border-line flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2.5">
             <img src={V2_STICKERS.mousePodium} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" draggable={false} />
             <span>Leaderboard</span>
@@ -85,14 +97,14 @@ export default function LeaderboardTable() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#ebe7e7] border-b-[3px] border-ink font-mono text-[10px] sm:text-xs uppercase">
+              <tr className="bg-[#ebe7e7] dark:bg-[#232732] border-b-[3px] border-ink dark:border-line font-mono text-[10px] sm:text-xs uppercase">
                 <th className="p-2 sm:p-2.5 text-center w-10">#</th>
                 <th className="p-2 sm:p-2.5">Participant</th>
                 <th className="p-2 sm:p-2.5 text-right">Points</th>
                 {isAdmin && <th className="p-2 sm:p-2.5 text-center">Adjust points</th>}
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-ink">
+            <tbody className="divide-y-2 divide-ink dark:divide-line/40">
               {users.map((p, i) => {
                 const hasPwReq = isAdmin && passwordResets.some((r) => r.userId === p.id && r.status === 'pending');
                 const blurMode = p.leaderboardBlur === 'row' || p.leaderboardBlur === 'points' ? p.leaderboardBlur : 'none';
@@ -101,7 +113,7 @@ export default function LeaderboardTable() {
                 const hidePoints = !isAdmin && !isSelf && (blurMode === 'row' || blurMode === 'points');
 
                 return (
-                  <tr key={p.id} className={isSelf ? 'bg-sun/25' : 'hover:bg-sun/20'}>
+                  <tr key={p.id} className={isSelf ? 'bg-sun/25 dark:bg-sun/15' : 'hover:bg-sun/20 dark:hover:bg-sun/10'}>
                     <td className="p-2 sm:p-2.5 text-center font-mono text-xs sm:text-sm font-extrabold">{String(i + 1).padStart(2, '0')}</td>
                     <td className="p-2 sm:p-2.5">
                       {hideRow ? (
@@ -109,11 +121,11 @@ export default function LeaderboardTable() {
                           <img
                             src={MOUSE_STICKERS.anonSunglasses}
                             alt="Anonymous mouse"
-                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border-2 border-ink bg-paper object-contain p-0.5 shrink-0"
+                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg border-2 border-ink dark:border-line bg-paper object-contain p-0.5 shrink-0"
                             draggable={false}
                           />
                           <div className="min-w-0">
-                            <div className="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider text-ink">
+                            <div className="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-wider text-ink dark:text-fg">
                               XXXXX
                             </div>
                             <div className="font-mono text-[10px] sm:text-xs text-mute">
@@ -137,14 +149,14 @@ export default function LeaderboardTable() {
                           <div className="min-w-0">
                             <div className="font-bold uppercase text-xs sm:text-sm flex flex-wrap items-center gap-1.5">
                               <span className="truncate">{p.name}</span>
-                              {isSelf && <span className="tag bg-sun !text-[9px] !px-1 !py-0">YOU</span>}
+                              {isSelf && <span className="tag bg-sun text-ink !text-[9px] !px-1 !py-0">YOU</span>}
                               {isSelf && (
                                 <button
                                   type="button"
                                   onClick={() => setPrivacyOpen(true)}
                                   title="Ranking privacy settings"
                                   className={`border-[1.5px] border-ink rounded-md px-1.5 py-0.5 font-mono text-[9px] sm:text-[10px] font-extrabold uppercase leading-none cursor-pointer transition inline-flex items-center gap-1 ${
-                                    blurMode !== 'none' ? 'bg-neon text-ink shadow-b2' : 'bg-white hover:bg-sun text-ink'
+                                    blurMode !== 'none' ? 'bg-neon text-ink shadow-b2' : 'bg-white dark:bg-[#232732] hover:bg-sun hover:text-ink text-ink dark:text-fg'
                                   }`}
                                 >
                                   <span>🔒</span>
@@ -152,7 +164,7 @@ export default function LeaderboardTable() {
                                 </button>
                               )}
                               {!isSelf && isAdmin && blurMode !== 'none' && (
-                                <span className="font-mono text-[9px] font-bold uppercase text-cobalt">
+                                <span className="font-mono text-[9px] font-bold uppercase text-cobalt dark:text-[#7AA2FF]">
                                   · 🔒 {blurMode === 'row' ? 'Row hidden' : 'PTS hidden'}
                                 </span>
                               )}
@@ -181,7 +193,7 @@ export default function LeaderboardTable() {
                     </td>
                     <td className="p-2 sm:p-2.5 text-right font-mono text-sm sm:text-base font-extrabold tabular-nums whitespace-nowrap">
                       {hidePoints ? (
-                        <span className="font-mono text-sm sm:text-base font-extrabold tracking-wider text-ink" aria-label="Hidden points">
+                        <span className="font-mono text-sm sm:text-base font-extrabold tracking-wider text-ink dark:text-fg" aria-label="Hidden points">
                           XXXXX
                         </span>
                       ) : (
@@ -190,9 +202,9 @@ export default function LeaderboardTable() {
                     </td>
                     {isAdmin && (
                       <td className="p-2 sm:p-2.5 text-center whitespace-nowrap space-x-1">
-                        <button className="tag bg-white" onClick={() => adjustPoints(p.id, -10, 'Manual')}>-10</button>
-                        <button className="tag bg-sun" onClick={() => adjustPoints(p.id, 10, 'Manual')}>+10</button>
-                        <button className="tag bg-neon" onClick={() => custom(p)}>CUSTOM</button>
+                        <button className="tag bg-white dark:bg-[#232732] dark:text-fg" onClick={() => adjustPoints(p.id, -10, 'Manual')}>-10</button>
+                        <button className="tag bg-sun text-ink" onClick={() => adjustPoints(p.id, 10, 'Manual')}>+10</button>
+                        <button className="tag bg-neon text-ink" onClick={() => openCustomPoints(p)}>CUSTOM</button>
                         <button className="tag bg-cobalt text-white" title="Rename or edit participant" onClick={() => openUserEditor(p)}>RENAME / EDIT</button>
                         {p.registered && !p.allowPasswordReset && (
                           <button
@@ -203,8 +215,32 @@ export default function LeaderboardTable() {
                             ✓ ALLOW PW CHANGE
                           </button>
                         )}
-                        {p.registered && <button className="tag bg-white" title="Full reset: frees the name so the person can register again" onClick={() => confirm(`Full reset of ${p.name}? They will register again from scratch. Points are kept.`) && resetAccount(p.id)}>RESET</button>}
-                        <button className="tag bg-hot text-white" title="Delete participant" onClick={() => confirm(`Delete ${p.name}?`) && removeUser(p.id)}>✕ DEL</button>
+                        {p.registered && (
+                          <button
+                            className="tag bg-white dark:bg-[#232732] dark:text-fg"
+                            title="Full reset: frees the name so the person can register again"
+                            onClick={() => setConfirmState({
+                              title: 'Full account reset',
+                              message: `Full reset of ${p.name}? They will register again from scratch. Points are kept.`,
+                              confirmLabel: 'Reset account',
+                              onConfirm: () => resetAccount(p.id),
+                            })}
+                          >
+                            RESET
+                          </button>
+                        )}
+                        <button
+                          className="tag bg-hot text-white"
+                          title="Delete participant"
+                          onClick={() => setConfirmState({
+                            title: 'Delete participant',
+                            message: `Delete ${p.name}? This removes them from the leaderboard.`,
+                            confirmLabel: 'Delete',
+                            onConfirm: () => removeUser(p.id),
+                          })}
+                        >
+                          ✕ DEL
+                        </button>
                       </td>
                     )}
                   </tr>
@@ -218,7 +254,7 @@ export default function LeaderboardTable() {
 
       {privacyOpen && (
         <ModalShell title="Ranking Privacy" onClose={() => setPrivacyOpen(false)} maxW="max-w-lg">
-          <p className="text-xs sm:text-sm font-medium text-ink/90 leading-relaxed">
+          <p className="text-xs sm:text-sm font-medium text-ink/90 dark:text-mute leading-relaxed">
             If you prefer that other participants do not see how many points you have or identify your name in the live rankings, you can hide either your <b>points only (XXXXX)</b> or your <b>entire row (XXXXX + anonymous mouse)</b>. Your real score stays safely recorded for final project prizes, and only you and the organizers can still view your details.
           </p>
 
@@ -231,20 +267,69 @@ export default function LeaderboardTable() {
                   type="button"
                   disabled={privacyBusy}
                   onClick={() => choosePrivacy(opt.id)}
-                  className={`border-[2.5px] border-ink rounded-xl p-3 text-left transition-all cursor-pointer flex flex-col gap-1 disabled:opacity-50 ${
-                    active ? 'bg-sun shadow-b4' : 'bg-paper hover:bg-white'
+                  className={`border-[2.5px] border-ink dark:border-line rounded-xl p-3 text-left transition-all cursor-pointer flex flex-col gap-1 disabled:opacity-50 ${
+                    active ? 'bg-sun text-ink shadow-b4' : 'bg-paper text-ink dark:text-fg hover:bg-white dark:hover:bg-[#2A2F3D]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-extrabold text-xs sm:text-sm uppercase">{opt.title}</span>
                     {active && <span className="font-mono text-[10px] font-extrabold uppercase text-ink">✓ Active</span>}
                   </div>
-                  <p className="text-[11px] sm:text-xs font-medium text-ink/80 leading-snug">{opt.desc}</p>
+                  <p className={`text-[11px] sm:text-xs font-medium leading-snug ${active ? 'text-ink/80' : 'text-ink/80 dark:text-mute'}`}>{opt.desc}</p>
                 </button>
               );
             })}
           </div>
         </ModalShell>
+      )}
+      {customModal && (
+        <ModalShell title={`Adjust points · ${customModal.user.name}`} onClose={() => setCustomModal(null)} maxW="max-w-sm">
+          <form onSubmit={submitCustomPoints} className="flex flex-col gap-3">
+            <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+              Points (use minus to subtract, e.g. -50)
+              <input
+                type="number"
+                required
+                autoFocus
+                className="input"
+                value={customModal.amount}
+                onChange={(e) => setCustomModal((m) => ({ ...m, amount: e.target.value }))}
+              />
+            </label>
+            <label className="flex flex-col gap-1 font-mono text-xs font-bold uppercase">
+              Reason (optional)
+              <input
+                type="text"
+                maxLength={120}
+                className="input"
+                value={customModal.reason}
+                onChange={(e) => setCustomModal((m) => ({ ...m, reason: e.target.value }))}
+              />
+            </label>
+            <div className="flex justify-end gap-2 pt-2 border-t-2 border-ink/15 dark:border-line/35">
+              <button type="button" onClick={() => setCustomModal(null)} className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-3 !py-1.5 text-xs">
+                Cancel
+              </button>
+              <button type="submit" className="btn bg-neon text-ink !px-3.5 !py-1.5 text-xs">
+                Apply points
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
+
+      {confirmState && (
+        <ConfirmModal
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel={confirmState.confirmLabel}
+          onCancel={() => setConfirmState(null)}
+          onConfirm={() => {
+            const fn = confirmState.onConfirm;
+            setConfirmState(null);
+            fn?.();
+          }}
+        />
       )}
     </>
   );

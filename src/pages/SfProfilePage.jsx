@@ -56,8 +56,8 @@ export default function SfProfilePage() {
     <>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col gap-4">
         <Header back />
-        {!profile && <div className="box p-6 flex flex-col gap-3 items-start"><p className="font-medium">Sign in to fill in your profile.</p><button className="btn bg-neon" onClick={() => openAccount(null)}>Sign in / Register</button></div>}
-        {profile && !isJoined(me) && <div className="box p-6 flex flex-col gap-3 items-start"><p className="font-medium">Join the Secret friend game first — then you can fill in your profile.</p><Link to="/secret-friend" className="btn bg-neon">← Secret friend page</Link></div>}
+        {!profile && <div className="box p-6 flex flex-col gap-3 items-start"><p className="font-medium">Sign in to fill in your profile.</p><button className="btn bg-neon text-ink" onClick={() => openAccount(null)}>Sign in / Register</button></div>}
+        {profile && !isJoined(me) && <div className="box p-6 flex flex-col gap-3 items-start"><p className="font-medium">Join the Secret friend game first — then you can fill in your profile.</p><Link to="/secret-friend" className="btn bg-neon text-ink">← Secret friend page</Link></div>}
         {profile && isJoined(me) && (
           <>
             {/* Top Tabs: Profile | Secret friend chat */}
@@ -66,7 +66,7 @@ export default function SfProfilePage() {
                 type="button"
                 onClick={() => selectTab('profile')}
                 className={`shrink-0 border-[3px] border-ink rounded-xl px-3 sm:px-5 py-2 font-mono text-[11px] sm:text-sm font-extrabold uppercase whitespace-nowrap cursor-pointer transition text-center ${
-                  activeTab === 'profile' ? 'bg-sun text-ink shadow-b4 -translate-y-0.5' : 'bg-white text-ink hover:bg-paper'
+                  activeTab === 'profile' ? 'bg-sun text-ink shadow-b4 -translate-y-0.5' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-paper'
                 }`}
               >
                 Profile
@@ -75,7 +75,7 @@ export default function SfProfilePage() {
                 type="button"
                 onClick={() => selectTab('chat')}
                 className={`flex-1 min-w-0 border-[3px] border-ink rounded-xl px-2.5 sm:px-4 py-2 font-mono text-[11px] sm:text-sm font-extrabold uppercase whitespace-nowrap cursor-pointer transition text-center ${
-                  activeTab === 'chat' ? 'bg-[#FFF6D6] text-ink shadow-b4 -translate-y-0.5' : 'bg-white text-ink hover:bg-paper'
+                  activeTab === 'chat' ? 'bg-[#FFF6D6] text-ink shadow-b4 -translate-y-0.5' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-paper'
                 }`}
               >
                 Secret friend chat
@@ -84,7 +84,7 @@ export default function SfProfilePage() {
 
             {activeTab === 'profile' ? (
               <div className="flex flex-col gap-4">
-                <div className={`border-[3px] border-ink rounded-xl shadow-b6 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 ${got ? 'bg-neon' : 'bg-sun'}`}>
+                <div className={`border-[3px] border-ink rounded-xl shadow-b6 p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 text-ink ${got ? 'bg-neon' : 'bg-sun'}`}>
                   <div>
                     <div className="font-mono text-[11px] font-bold uppercase">{got ? 'Profile saved' : 'Bonus'}</div>
                     <h1 className="text-base sm:text-xl font-extrabold uppercase leading-tight">{got ? `✓ You got +${SF_PROFILE_BONUS} PTS` : `Fill in your profile — get +${SF_PROFILE_BONUS} PTS`}</h1>
@@ -98,7 +98,7 @@ export default function SfProfilePage() {
 
                 <Win title="VISIBLE ONLY TO YOUR SECRET FRIEND">
                   <div className="p-3.5 sm:p-5 bg-paper flex flex-col gap-3.5">
-                    <div className="border-[3px] border-ink rounded-xl shadow-b4 bg-sun p-3 sm:p-4 flex flex-wrap items-center gap-3.5">
+                    <div className="border-[3px] border-ink rounded-xl shadow-b4 bg-sun text-ink p-3 sm:p-4 flex flex-wrap items-center gap-3.5">
                       <Link to="/mouse-avatar" title="Customize my mouse" className="shrink-0 block hover:scale-105 transition-transform">
                         <Avatar user={profile} photoSprite={profile?.photoSprite} name={profile.name} />
                       </Link>
@@ -120,7 +120,7 @@ export default function SfProfilePage() {
                     </div>
 
                     {SF_PROFILE_FIELDS.map((f, i) => (
-                      <div key={f.id} className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-3 sm:p-3.5 flex flex-col gap-1.5 ${f.danger ? 'bg-hot/12' : 'bg-white'}`}>
+                      <div key={f.id} className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-3 sm:p-3.5 flex flex-col gap-1.5 ${f.danger ? 'bg-hot/12 dark:bg-hot/20' : 'bg-white dark:bg-[#1B1E26]'}`}>
                         <label className="font-mono text-[11px] sm:text-xs font-bold uppercase flex items-center gap-2" htmlFor={`sf-${f.id}`}>
                           <span className="shrink-0">{String(i + 1).padStart(2, '0')} //</span>
                           {f.sticker ? (
@@ -136,11 +136,11 @@ export default function SfProfilePage() {
                     ))}
 
                     {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
-                    {ok && <p className="border-[3px] border-ink rounded-xl bg-neon px-4 py-2.5 text-sm font-bold shadow-b4">{ok}</p>}
+                    {ok && <p className="border-[3px] border-ink rounded-xl bg-neon text-ink px-4 py-2.5 text-sm font-bold shadow-b4">{ok}</p>}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <button className="btn bg-sun !px-3.5 !py-1.5 text-xs sm:text-sm disabled:opacity-50" disabled={busy} onClick={save}>{busy ? '…' : 'Save profile'}</button>
-                        <Link to="/secret-friend" className="btn bg-white !px-3 !py-1.5 text-xs sm:text-sm">← Back</Link>
+                        <button className="btn bg-sun text-ink !px-3.5 !py-1.5 text-xs sm:text-sm disabled:opacity-50" disabled={busy} onClick={save}>{busy ? '…' : 'Save profile'}</button>
+                        <Link to="/secret-friend" className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-3 !py-1.5 text-xs sm:text-sm">← Back</Link>
                       </div>
                       <button
                         type="button"

@@ -244,14 +244,14 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
       {/* Saved Templates Bar */}
       {notificationTemplates.length > 0 && (
         <section className="box p-3.5 bg-paper flex flex-col gap-2">
-          <div className="font-mono text-xs font-extrabold uppercase text-ink">Saved Templates</div>
+          <div className="font-mono text-xs font-extrabold uppercase text-ink dark:text-fg">Saved Templates</div>
           <div className="flex flex-wrap gap-2">
             {notificationTemplates.map((tpl) => (
-              <div key={tpl.id} className="inline-flex items-center border-2 border-ink rounded-xl bg-white overflow-hidden shadow-b2">
+              <div key={tpl.id} className="inline-flex items-center border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] overflow-hidden shadow-b2">
                 <button
                   type="button"
                   onClick={() => applySavedTemplate(tpl)}
-                  className="px-3 py-1.5 font-mono text-xs font-bold hover:bg-sun/50 cursor-pointer"
+                  className="px-3 py-1.5 font-mono text-xs font-bold hover:bg-sun/50 hover:text-ink cursor-pointer"
                 >
                   {tpl.name}
                 </button>
@@ -270,8 +270,8 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
       )}
 
       {/* Main Composer */}
-      <form onSubmit={handleSubmit} className="box p-3 sm:p-4 bg-white flex flex-col gap-3">
-        <div className="flex items-center gap-2.5 border-b-2 border-ink pb-2">
+      <form onSubmit={handleSubmit} className="box p-3 sm:p-4 bg-white dark:bg-[#1B1E26] flex flex-col gap-3">
+        <div className="flex items-center gap-2.5 border-b-2 border-ink dark:border-line/40 pb-2">
           <img src={CUSTOM_STICKERS.announceMegaphone} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
           <div className="min-w-0">
             <h3 className="font-extrabold uppercase text-xs sm:text-sm leading-tight">
@@ -295,7 +295,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   type="button"
                   onClick={() => selectType(t.id)}
                   className={`border-2 border-ink rounded-lg p-1.5 flex flex-col items-center justify-center gap-0.5 text-center cursor-pointer transition ${
-                    selected ? 'bg-sun shadow-b2 -translate-y-0.5' : 'bg-paper hover:bg-white'
+                    selected ? 'bg-sun text-ink shadow-b2 -translate-y-0.5' : 'bg-paper text-ink dark:text-fg hover:bg-white dark:hover:bg-[#232732]'
                   }`}
                 >
                   <img src={CUSTOM_STICKERS[t.stickerKey]} alt="" className="w-6 h-6 object-contain" draggable={false} />
@@ -462,7 +462,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                 key={f.id}
                 type="button"
                 onClick={() => addOptionalField(f.id)}
-                className="tag !text-[10px] bg-paper hover:bg-sun text-ink cursor-pointer"
+                className="tag !text-[10px] bg-paper hover:bg-sun text-ink dark:text-fg hover:text-ink cursor-pointer"
               >
                 + {f.label}
               </button>
@@ -471,7 +471,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
         )}
 
         {/* 4. Recipients & Schedule */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t-2 border-ink/15">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t-2 border-ink/15 dark:border-line/20">
           {/* Recipients */}
           <div className="flex flex-col gap-1.5">
             <span className="font-mono text-[10px] font-extrabold uppercase">2. Recipients</span>
@@ -486,7 +486,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   type="button"
                   onClick={() => setTargetType(id)}
                   className={`border-2 border-ink rounded-lg px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
-                    targetType === id ? 'bg-neon text-ink shadow-b2' : 'bg-white text-ink'
+                    targetType === id ? 'bg-neon text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                   }`}
                 >
                   {label}
@@ -518,7 +518,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   value={userSearch}
                   onChange={(e) => setUserSearch(e.target.value)}
                 />
-                <div className="max-h-32 overflow-y-auto divide-y divide-ink/10 bg-white rounded-lg border border-ink/20">
+                <div className="max-h-32 overflow-y-auto divide-y divide-ink/10 dark:divide-line/20 bg-white dark:bg-[#1B1E26] rounded-lg border border-ink/20 dark:border-line/30">
                   {filteredUsers.map((u) => {
                     const checked = selectedUserIds.includes(u.id);
                     return (
@@ -551,7 +551,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   type="button"
                   onClick={() => setDeliveryMode(id)}
                   className={`border-2 border-ink rounded-lg px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer ${
-                    deliveryMode === id ? 'bg-sun text-ink shadow-b2' : 'bg-white text-ink'
+                    deliveryMode === id ? 'bg-sun text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                   }`}
                 >
                   {label}
@@ -595,7 +595,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
 
         {/* Urgent Pop-up Toggle */}
         <label className={`border-2 border-ink rounded-xl px-3 py-2 flex items-center gap-2.5 cursor-pointer transition ${
-          urgent ? 'bg-hot text-white' : 'bg-paper text-ink'
+          urgent ? 'bg-hot text-white' : 'bg-paper text-ink dark:text-fg'
         }`}>
           <input
             type="checkbox"
@@ -614,8 +614,8 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
         </label>
 
         {/* 5. Live Preview */}
-        <div className={`border-[2.5px] border-ink rounded-xl p-2.5 flex flex-col gap-1.5 ${urgent ? 'bg-hot/15' : 'bg-[#FFF7C2]'}`}>
-          <div className="font-mono text-[9px] font-extrabold uppercase text-ink/70 flex items-center justify-between gap-2">
+        <div className={`border-[2.5px] border-ink rounded-xl p-2.5 flex flex-col gap-1.5 ${urgent ? 'bg-hot/15 text-ink dark:text-fg' : 'bg-[#FFF7C2] text-ink'}`}>
+          <div className={`font-mono text-[9px] font-extrabold uppercase flex items-center justify-between gap-2 ${urgent ? 'text-ink/70 dark:text-mute' : 'text-ink/70'}`}>
             <span>Live Participant Preview</span>
             {urgent && <span className="tag bg-hot text-white !text-[8px] !py-0">URGENT POP-UP</span>}
           </div>
@@ -650,7 +650,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
             <button
               type="button"
               onClick={() => setSaveTplOpen(true)}
-              className="btn bg-white text-ink !px-2.5 !py-1 text-[11px]"
+              className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-2.5 !py-1 text-[11px]"
             >
               Save as template
             </button>
@@ -664,15 +664,15 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
 
       {/* Scheduled Queue */}
       {scheduledList.length > 0 && (
-        <section className="box overflow-hidden bg-white">
+        <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
           <div className="bg-cobalt text-white px-4 py-2.5 font-mono text-xs font-bold uppercase">
             Scheduled Notifications ({scheduledList.length})
           </div>
-          <div className="divide-y-2 divide-ink/15">
+          <div className="divide-y-2 divide-ink/15 dark:divide-line/20">
             {scheduledList.map((a) => (
               <div key={a.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <div className="font-mono text-[11px] font-bold text-cobalt mb-1">
+                  <div className="font-mono text-[11px] font-bold text-cobalt dark:text-[#7AA2FF] mb-1">
                     Scheduled for {a.scheduledForDate} at {a.scheduledForTime} (Europe/Kyiv)
                     {a.targetType !== 'all' && ` · Target: ${a.targetGroupName || `${(a.targetUserIds || []).length} people`}`}
                   </div>
@@ -714,8 +714,8 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
       )}
 
       {/* Sent Announcements */}
-      <section className="box overflow-hidden bg-white">
-        <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-4 py-2.5 font-mono text-xs font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span>Sent announcements ({sentList.length})</span>
           {allAnnouncements.length > 0 && (
             confirmClearAll ? (
@@ -760,7 +760,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
             )
           )}
         </div>
-        <div className="divide-y-2 divide-ink/15">
+        <div className="divide-y-2 divide-ink/15 dark:divide-line/20">
           {sentList.map((a) => (
             <div key={a.id} className="p-3.5 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -768,7 +768,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                 <div className="font-mono text-[11px] text-mute mt-1 flex flex-wrap gap-2">
                   <span>{fmtTime(a.createdAt)}</span>
                   {a.targetType && a.targetType !== 'all' && (
-                    <span className="text-cobalt font-bold">
+                    <span className="text-cobalt dark:text-[#7AA2FF] font-bold">
                       Sent to: {a.targetGroupName || `${(a.targetUserIds || []).length} participant(s)`}
                     </span>
                   )}
@@ -786,7 +786,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteId(null)}
-                    className="tag bg-white text-ink cursor-pointer"
+                    className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -796,7 +796,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
                   type="button"
                   aria-label="Delete announcement"
                   onClick={() => setConfirmDeleteId(a.id)}
-                  className="tag bg-white text-ink hover:bg-hot hover:text-white cursor-pointer shrink-0"
+                  className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-hot hover:text-white cursor-pointer shrink-0"
                 >
                   ✕
                 </button>

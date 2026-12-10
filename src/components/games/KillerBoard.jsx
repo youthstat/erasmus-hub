@@ -19,12 +19,12 @@ export default function KillerBoard() {
 
   return (
     <section className="box shadow-b8 overflow-hidden" id="board">
-      <div className="bg-ink text-white px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-ink dark:bg-[#0D0F14] text-white px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 border-b-[3px] border-ink dark:border-line">
         <span className="text-sm sm:text-lg font-extrabold uppercase">Who is still alive</span>
         <span className="font-mono text-xs sm:text-sm font-bold uppercase"><span className="text-neon">{aliveCount} alive</span> · <span className="text-hot">{deadCount} killed</span></span>
       </div>
       {aliveCount === 1 && deadCount > 0 && (
-        <div className="bg-sun border-b-[3px] border-ink px-4 py-3 font-extrabold uppercase flex items-center gap-2">
+        <div className="bg-sun text-ink border-b-[3px] border-ink dark:border-line px-4 py-3 font-extrabold uppercase flex items-center gap-2">
           <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
           <span>Master Killer: {sorted[0].name}</span>
         </div>
@@ -34,7 +34,7 @@ export default function KillerBoard() {
           {visible.map((u) => {
             const isDead = dead.has(u.id);
             return (
-              <div key={u.id} className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl p-2.5 sm:p-3 shadow-b2 flex items-center justify-between gap-1.5 ${isDead ? 'bg-white/60 text-mute' : 'bg-white'}`}>
+              <div key={u.id} className={`border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl p-2.5 sm:p-3 shadow-b2 flex items-center justify-between gap-1.5 ${isDead ? 'bg-white/60 dark:bg-[#1B1E26]/60 text-mute' : 'bg-white dark:bg-[#1B1E26]'}`}>
                 <div className="min-w-0">
                   <div className={`font-bold uppercase text-xs sm:text-sm truncate ${isDead ? 'line-through decoration-hot decoration-4' : ''}`}>{u.name}</div>
                   <div className="font-mono text-[10px] sm:text-[11px] text-mute truncate">{countryOf(u)}</div>
@@ -50,24 +50,24 @@ export default function KillerBoard() {
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="btn bg-white text-ink !px-3.5 !py-1.5 text-[11px] sm:text-xs self-center"
+            className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-3.5 !py-1.5 text-[11px] sm:text-xs self-center"
           >
             {expanded ? `Hide full list ▲` : `Show all ${sorted.length} players (${aliveCount} alive · ${deadCount} killed) ▼`}
           </button>
         )}
       </div>
       {stories.length > 0 && (
-        <div className="border-t-[3px] border-ink bg-white p-4 sm:p-5 flex flex-col gap-2.5">
+        <div className="border-t-[3px] border-ink dark:border-line bg-white dark:bg-[#1B1E26] p-4 sm:p-5 flex flex-col gap-2.5">
           <div className="font-mono text-xs font-bold uppercase">How it happened</div>
           {stories.map((p) => {
             const moodObj = p.killStory.difficulty ? KILL_MOODS.find((m) => m.id === p.killStory.difficulty) : null;
             return (
-              <div key={p.id} className="border-[3px] border-ink rounded-xl p-3 bg-paper shadow-b2">
+              <div key={p.id} className="border-[3px] border-ink dark:border-line rounded-xl p-3 bg-paper shadow-b2">
                 <div className="flex flex-wrap items-center gap-2">
                   <img src={MOUSE_STICKERS.mouseSkull} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
                   <b className="uppercase text-sm">{nameOf(p.id)}</b>
                   {moodObj && (
-                    <span className="tag bg-sun inline-flex items-center gap-1">
+                    <span className="tag bg-sun text-ink inline-flex items-center gap-1">
                       {moodObj.sticker && <img src={moodObj.sticker} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />}
                       <span>{moodObj.label}</span>
                     </span>

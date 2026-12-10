@@ -82,7 +82,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
           type="button"
           onClick={() => selectTab('group')}
           className={`min-w-0 w-full border-[3px] border-ink rounded-2xl px-2.5 sm:px-4 py-2.5 sm:py-3 font-mono text-[11px] sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center text-center leading-tight break-words ${
-            activeTab === 'group' ? 'bg-sun text-ink shadow-b6 -translate-y-0.5' : 'bg-white text-ink hover:bg-paper'
+            activeTab === 'group' ? 'bg-sun text-ink shadow-b6 -translate-y-0.5' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-paper'
           }`}
         >
           <span>
@@ -94,7 +94,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
           type="button"
           onClick={() => selectTab('diary')}
           className={`min-w-0 w-full border-[3px] border-ink rounded-2xl px-2.5 sm:px-4 py-2.5 sm:py-3 font-mono text-[11px] sm:text-sm font-extrabold uppercase transition cursor-pointer flex items-center justify-center text-center leading-tight break-words ${
-            activeTab === 'diary' ? 'bg-[#DCD0FF] text-ink shadow-b6 -translate-y-0.5' : 'bg-white text-ink hover:bg-paper'
+            activeTab === 'diary' ? 'bg-[#DCD0FF] text-ink shadow-b6 -translate-y-0.5' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-paper'
           }`}
         >
           <span>
@@ -110,18 +110,18 @@ export default function ReflectionPage({ initialTab = 'group' }) {
         <>
           {/* Explanation & Evening Rules (no leader needed) */}
           <section className="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-4">
-            <Step n="01" tag="When" title="Every evening" cls="bg-sun" nextArrow>
+            <Step n="01" tag="When" title="Every evening" cls="bg-sun text-ink" nextArrow>
               <p>
                 Daily group reflection takes place <b>every evening after sessions</b>. Your team gathers together at any cozy spot on campus.
               </p>
             </Step>
-            <Step n="02" tag="One click" title="Any member can submit" cls="bg-neon" nextArrow>
+            <Step n="02" tag="One click" title="Any member can submit" cls="bg-neon text-ink" nextArrow>
               <p>
                 No leader selection is needed — discuss tonight’s questions, post your team’s answers on Padlet, and <b>any one member</b> clicks the completion button once for the whole group.
               </p>
             </Step>
             <div className="col-span-2 md:col-span-1">
-              <Step n="03" tag="Reward" title={`+${ptsPerDay} PTS per day`} cls="bg-[#B89CFF]">
+              <Step n="03" tag="Reward" title={`+${ptsPerDay} PTS per day`} cls="bg-[#B89CFF] text-ink">
                 <p>
                   The administrator will review your team’s Padlet board, and once everything is filled in, every member receives <b>+{ptsPerDay} PTS</b>!
                 </p>
@@ -131,7 +131,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
 
           {/* Daily Prompts & Padlet Link */}
           <section className="box shadow-b8 overflow-hidden">
-            <div className="bg-sun border-b-[3px] border-ink px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="bg-sun text-ink border-b-[3px] border-ink px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2.5">
               <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2">
                 <img src={ERASMUS_STICKERS.campfire} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
                 <span>Tonight’s group reflection questions</span>
@@ -145,7 +145,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
             <div className="p-3 sm:p-6 bg-paper flex flex-col gap-3 sm:gap-4">
               <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                 {REFLECTION_PROMPTS.map((q, i) => (
-                  <div key={q} className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-white p-2.5 sm:p-4 shadow-b4 flex flex-col gap-1 sm:gap-1.5 min-w-0">
+                  <div key={q} className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-2.5 sm:p-4 shadow-b4 flex flex-col gap-1 sm:gap-1.5 min-w-0">
                     <span className="tag bg-cobalt text-white self-start !text-[9px] sm:!text-[11px]">Question {String(i + 1).padStart(2, '0')}</span>
                     <p className="font-extrabold text-xs sm:text-base leading-snug break-words">{q}</p>
                   </div>
@@ -166,14 +166,14 @@ export default function ReflectionPage({ initialTab = 'group' }) {
 
           {/* My Team Box */}
           <section className="box shadow-b8 overflow-hidden">
-            <div className="bg-ink text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
+            <div className="bg-ink dark:bg-[#0D0F14] border-b-[3px] border-ink dark:border-line text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
               <span className="text-base sm:text-xl font-extrabold uppercase tracking-tight">🪞 My reflection team</span>
             </div>
-            <div className="p-4 sm:p-6 bg-white flex flex-col gap-4">
+            <div className="p-4 sm:p-6 bg-white dark:bg-[#1B1E26] flex flex-col gap-4">
               {!profile && (
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="font-medium">Sign in to see your reflection team and mark today’s reflection as completed.</p>
-                  <button className="btn bg-neon text-xs" onClick={() => openAccount(null)}>Sign in / Register</button>
+                  <button className="btn bg-neon text-ink text-xs" onClick={() => openAccount(null)}>Sign in / Register</button>
                 </div>
               )}
 
@@ -201,7 +201,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
 
                   <div className="flex flex-wrap gap-2">
                     {(myTeam.memberIds || []).map((uid) => (
-                      <span key={uid} className={`tag ${uid === profile.id ? 'bg-sun' : 'bg-paper'}`}>
+                      <span key={uid} className={`tag ${uid === profile.id ? 'bg-sun text-ink' : 'bg-paper text-ink dark:text-fg'}`}>
                         {nameOf(uid)}{uid === profile.id ? ' (you)' : ''}
                       </span>
                     ))}
@@ -209,8 +209,8 @@ export default function ReflectionPage({ initialTab = 'group' }) {
 
                   {/* Motivational status banner visible to ALL team members once ONE teammate clicks the button */}
                   {myTeamLog && (
-                    <div className={`border-[3px] border-ink rounded-xl p-4 shadow-b4 flex flex-col gap-1 ${
-                      myTeamStatus === 'approved' ? 'bg-neon' : 'bg-sun/60'
+                    <div className={`border-[3px] border-ink rounded-xl p-4 shadow-b4 flex flex-col gap-1 text-ink ${
+                      myTeamStatus === 'approved' ? 'bg-neon' : 'bg-sun/85'
                     }`}>
                       <div className="font-extrabold text-sm sm:text-base uppercase">
                         {myTeamStatus === 'approved'
@@ -226,7 +226,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
                   )}
 
                   {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
-                  {ok && !myTeamLog && <p className="border-[3px] border-ink rounded-xl bg-neon px-4 py-3 font-bold shadow-b4">{ok}</p>}
+                  {ok && !myTeamLog && <p className="border-[3px] border-ink rounded-xl bg-neon text-ink px-4 py-3 font-bold shadow-b4">{ok}</p>}
 
                   {!myTeamLog && (
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t-2 border-ink/15">
@@ -246,14 +246,14 @@ export default function ReflectionPage({ initialTab = 'group' }) {
                 </>
               )}
               <div className="flex justify-end pt-1">
-                <span className="font-mono text-[9px] sm:text-[10px] font-semibold text-ink/55 leading-none">{today}</span>
+                <span className="font-mono text-[9px] sm:text-[10px] font-semibold text-ink/55 dark:text-mute leading-none">{today}</span>
               </div>
             </div>
           </section>
 
           {/* All Reflection Teams Overview */}
           <section className="box shadow-b8 overflow-hidden">
-            <div className="bg-sun border-b-[3px] border-ink px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
+            <div className="bg-sun text-ink border-b-[3px] border-ink px-4 sm:px-6 py-3 flex items-center justify-between gap-2">
               <span className="text-base sm:text-xl font-extrabold uppercase tracking-tight">👥 Reflection teams &amp; members</span>
             </div>
             <div className="p-3 sm:p-6 bg-paper grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4">
@@ -264,7 +264,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
                 return (
                   <div
                     key={t.id}
-                    className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl p-2.5 sm:p-4 shadow-b4 flex flex-col gap-2 min-w-0 ${isMine ? 'bg-sun/35' : 'bg-white'}`}
+                    className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl p-2.5 sm:p-4 shadow-b4 flex flex-col gap-2 min-w-0 ${isMine ? 'bg-sun/35 dark:bg-sun/20' : 'bg-white dark:bg-[#1B1E26]'}`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-1.5">
                       <h4 className="font-extrabold uppercase text-sm sm:text-lg leading-tight break-words">{t.name}</h4>
@@ -276,7 +276,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
                     </div>
                     <div className="flex flex-wrap gap-1 pt-0.5">
                       {(t.memberIds || []).map((uid) => (
-                        <span key={uid} className={`tag !text-[9px] sm:!text-[10px] ${uid === profile?.id ? 'bg-sun' : 'bg-paper'}`}>
+                        <span key={uid} className={`tag !text-[9px] sm:!text-[10px] ${uid === profile?.id ? 'bg-sun text-ink' : 'bg-paper text-ink dark:text-fg'}`}>
                           {nameOf(uid)}
                         </span>
                       ))}
@@ -294,7 +294,7 @@ export default function ReflectionPage({ initialTab = 'group' }) {
               )}
             </div>
             <div className="px-3 sm:px-6 pb-3 bg-paper flex justify-end">
-              <span className="font-mono text-[9px] sm:text-[10px] font-semibold text-ink/55 leading-none">Today: {today}</span>
+              <span className="font-mono text-[9px] sm:text-[10px] font-semibold text-ink/55 dark:text-mute leading-none">Today: {today}</span>
             </div>
           </section>
         </>

@@ -21,10 +21,10 @@ function CategoryExplanationModal({ category, onClose }) {
       aria-label={`${category.title} explanation`}
     >
       <div
-        className="w-full max-w-md border-[3px] border-ink rounded-2xl bg-white shadow-b8 overflow-hidden"
+        className="w-full max-w-md border-[3px] border-ink dark:border-line rounded-2xl bg-white dark:bg-[#1B1E26] shadow-b8 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-[#E8F4FF] border-b-[3px] border-ink px-4 py-3 flex items-center justify-between gap-2">
+        <div className="bg-[#E8F4FF] text-ink border-b-[3px] border-ink px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <img src={sticker} alt="" className="w-9 h-9 object-contain shrink-0" draggable={false} />
             <div className="min-w-0">
@@ -44,13 +44,13 @@ function CategoryExplanationModal({ category, onClose }) {
           </button>
         </div>
         <div className="p-4 sm:p-5 flex flex-col gap-4">
-          <p className="text-sm sm:text-base font-medium text-ink leading-relaxed">
+          <p className="text-sm sm:text-base font-medium text-ink dark:text-fg leading-relaxed">
             {category.description || 'Vote for the participant who stood out in this category today.'}
           </p>
           <p className="font-mono text-[11px] text-mute">
             Viewing this explanation does not cast a vote. Pick a participant below whenever you are ready.
           </p>
-          <button type="button" onClick={onClose} className="btn bg-ink text-sun text-xs self-end">
+          <button type="button" onClick={onClose} className="btn bg-ink dark:bg-[#232732] text-sun text-xs self-end">
             Got it
           </button>
         </div>
@@ -104,7 +104,7 @@ function CandidatePicker({
           disabled={disabled}
           onClick={() => !disabled && setOpen((v) => !v)}
           className={`flex-1 min-w-0 border-[2.5px] border-ink rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2 text-left transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-            selectedUser ? 'bg-[#D7ECFF]/70' : 'bg-paper hover:bg-[#EBF5FF]'
+            selectedUser ? 'bg-[#D7ECFF] text-ink' : 'bg-paper text-ink dark:text-fg hover:bg-[#EBF5FF] hover:text-ink'
           }`}
         >
           {selectedUser ? (
@@ -128,7 +128,7 @@ function CandidatePicker({
               Select a participant (or skip)…
             </span>
           )}
-          <span className="font-mono text-[11px] font-extrabold shrink-0 text-ink">
+          <span className={`font-mono text-[11px] font-extrabold shrink-0 ${selectedUser ? 'text-ink' : 'text-ink dark:text-fg'}`}>
             {open ? '▲' : '▼'}
           </span>
         </button>
@@ -140,7 +140,7 @@ function CandidatePicker({
               setOpen(false);
               onClear();
             }}
-            className="border-[2.5px] border-ink rounded-xl px-2.5 py-1.5 bg-white hover:bg-hot hover:text-white font-mono text-[11px] font-extrabold uppercase cursor-pointer transition shrink-0"
+            className="border-[2.5px] border-ink rounded-xl px-2.5 py-1.5 bg-white dark:bg-[#232732] text-ink dark:text-fg hover:bg-hot hover:text-white font-mono text-[11px] font-extrabold uppercase cursor-pointer transition shrink-0"
           >
             Clear
           </button>
@@ -148,7 +148,7 @@ function CandidatePicker({
       </div>
 
       {open && !disabled && (
-        <div className="border-[3px] border-ink rounded-xl bg-white shadow-b6 overflow-hidden z-30">
+        <div className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] shadow-b6 overflow-hidden z-30">
           <div className="p-2 bg-paper border-b-2 border-ink/15">
             <input
               type="text"
@@ -173,14 +173,14 @@ function CandidatePicker({
                       setSearch('');
                     }}
                     className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 cursor-pointer transition ${
-                      isSelected ? 'bg-[#D7ECFF]/70' : 'hover:bg-[#F3F8FF]'
+                      isSelected ? 'bg-[#D7ECFF] text-ink' : 'hover:bg-[#F3F8FF] dark:hover:bg-[#232732]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <MouseAvatar user={u} size="w-7 h-7" rounded="rounded-lg" border="border border-ink" />
                       <div className="min-w-0">
                         <div className="font-bold text-sm truncate">{u.name}</div>
-                        <div className="font-mono text-[10px] text-mute truncate">
+                        <div className={`font-mono text-[10px] truncate ${isSelected ? 'text-ink/75' : 'text-mute'}`}>
                           {countryOf(u) || 'Participant'}
                           {isDup ? ` · ${u.email || `#${u.id.slice(0, 5)}`}` : ''}
                         </div>
@@ -227,8 +227,8 @@ function ResultsDayBlock({ res, usersById, highlightUserId }) {
           const sticker = CUSTOM_STICKERS[c.stickerKey] || CUSTOM_STICKERS.catCustom;
           const winners = c.winners || [];
           return (
-            <div key={c.categoryId} className="border-[2.5px] border-ink rounded-xl bg-white shadow-b4 overflow-hidden flex flex-col">
-              <div className="bg-[#E8F4FF] border-b-2 border-ink px-3 py-1.5 flex items-center gap-2">
+            <div key={c.categoryId} className="border-[2.5px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] shadow-b4 overflow-hidden flex flex-col">
+              <div className="bg-[#E8F4FF] text-ink border-b-2 border-ink px-3 py-1.5 flex items-center gap-2">
                 <img src={sticker} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
                 <span className="font-extrabold uppercase text-xs sm:text-sm truncate">{c.categoryTitle}</span>
               </div>
@@ -241,7 +241,7 @@ function ResultsDayBlock({ res, usersById, highlightUserId }) {
                       <div
                         key={w.userId}
                         className={`border-2 border-ink rounded-xl px-2.5 py-1.5 flex items-center gap-2 ${
-                          isMe ? 'bg-[#FFF3C4]' : 'bg-paper'
+                          isMe ? 'bg-[#FFF3C4] text-ink' : 'bg-paper'
                         }`}
                       >
                         <MouseAvatar user={u || { id: w.userId, name: w.name }} size="w-7 h-7" rounded="rounded-lg" border="border border-ink" />
@@ -250,7 +250,7 @@ function ResultsDayBlock({ res, usersById, highlightUserId }) {
                             {u?.name || w.name}{isMe ? ' (You)' : ''}
                           </div>
                           {u && countryOf(u) && (
-                            <div className="font-mono text-[10px] text-mute truncate">{countryOf(u)}</div>
+                            <div className={`font-mono text-[10px] truncate ${isMe ? 'text-ink/75' : 'text-mute'}`}>{countryOf(u)}</div>
                           )}
                         </div>
                       </div>
@@ -298,7 +298,7 @@ export default function DailyVotingPage() {
   const [historyOpen, setHistoryOpen] = useState(false);
 
   useEffect(() => {
-    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    const t = setInterval(() => setNowMs(Date.now()), 15000);
     return () => clearInterval(t);
   }, []);
 
@@ -453,7 +453,7 @@ export default function DailyVotingPage() {
       <Header back />
 
       {/* Top Banner */}
-      <section className="box shadow-b8 overflow-hidden bg-white">
+      <section className="box shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26]">
         <div className="bg-[#2C4E7E] text-white border-b-[3px] border-ink px-4 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
@@ -495,7 +495,7 @@ export default function DailyVotingPage() {
       </section>
 
       {isAdmin && !isVotingOpenForParticipants && (
-        <div className="border-[3px] border-ink rounded-2xl bg-sun/60 px-4 py-2.5 font-mono text-xs font-bold flex flex-wrap items-center justify-between gap-2">
+        <div className="border-[3px] border-ink rounded-2xl bg-sun/85 text-ink px-4 py-2.5 font-mono text-xs font-bold flex flex-wrap items-center justify-between gap-2">
           <span>
             ADMIN PREVIEW ONLY: Daily Voting is currently closed for participants until you open &amp; show it in the Admin Panel.
           </span>
@@ -506,7 +506,7 @@ export default function DailyVotingPage() {
       )}
 
       {!canParticipantsSee ? (
-        <section className="box p-5 sm:p-6 bg-white text-center flex flex-col items-center gap-3 shadow-b6">
+        <section className="box p-5 sm:p-6 bg-white dark:bg-[#1B1E26] text-center flex flex-col items-center gap-3 shadow-b6">
           <img src={CUSTOM_STICKERS.badgeZzz} alt="" className="w-12 h-12 object-contain" draggable={false} />
           <h2 className="text-lg sm:text-xl font-extrabold uppercase">Daily Voting Is Currently Closed</h2>
           <p className="text-xs sm:text-sm font-medium text-mute max-w-md">
@@ -522,7 +522,7 @@ export default function DailyVotingPage() {
           {win.phase === 'open' && (
             <section className="flex flex-col gap-3.5">
               {!profile ? (
-                <div className="box p-4 sm:p-5 bg-white flex flex-wrap items-center justify-between gap-3 shadow-b6">
+                <div className="box p-4 sm:p-5 bg-white dark:bg-[#1B1E26] flex flex-wrap items-center justify-between gap-3 shadow-b6">
                   <div>
                     <h2 className="text-base sm:text-lg font-extrabold uppercase">Sign in to cast your daily vote</h2>
                     <p className="text-xs sm:text-sm text-mute mt-0.5">
@@ -563,15 +563,15 @@ export default function DailyVotingPage() {
                       return (
                         <div
                           key={cat.id}
-                          className={`border-[2.5px] border-ink rounded-xl bg-white shadow-b4 flex flex-col justify-between transition ${
-                            picked ? 'ring-2 ring-[#5AA9E6] ring-offset-1' : ''
+                          className={`border-[2.5px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] shadow-b4 flex flex-col justify-between transition ${
+                            picked ? 'ring-2 ring-[#5AA9E6] ring-offset-1 dark:ring-offset-[#14171F]' : ''
                           }`}
                         >
                           {/* Category Header — click to read description without voting */}
                           <button
                             type="button"
                             onClick={() => setExplainingCat(cat)}
-                            className="w-full text-left bg-[#E8F4FF] hover:bg-[#D5ECFF] border-b-[2.5px] border-ink px-3 py-2 rounded-t-[9px] flex items-center justify-between gap-2 cursor-pointer transition"
+                            className="w-full text-left bg-[#E8F4FF] text-ink hover:bg-[#D5ECFF] border-b-[2.5px] border-ink px-3 py-2 rounded-t-[9px] flex items-center justify-between gap-2 cursor-pointer transition"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <img
@@ -639,10 +639,10 @@ export default function DailyVotingPage() {
               )}
 
               {/* Optional Category Suggestion Input */}
-              <form onSubmit={handleSuggest} className="box p-3 sm:p-4 bg-white shadow-b4 flex flex-col gap-2">
+              <form onSubmit={handleSuggest} className="box p-3 sm:p-4 bg-white dark:bg-[#1B1E26] shadow-b4 flex flex-col gap-2">
                 <div className="flex items-center gap-2">
                   <img src={CUSTOM_STICKERS.catCustom} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-                  <label htmlFor="missing-cat-input" className="font-mono text-[11px] font-extrabold uppercase text-ink">
+                  <label htmlFor="missing-cat-input" className="font-mono text-[11px] font-extrabold uppercase text-ink dark:text-fg">
                     Which category is missing? (Optional)
                   </label>
                 </div>
@@ -668,15 +668,15 @@ export default function DailyVotingPage() {
                   </button>
                 </div>
                 {suggErr && <p className="font-mono text-xs font-bold text-hot">{suggErr}</p>}
-                {suggMsg && <p className="font-mono text-xs font-bold text-[#146534]">{suggMsg}</p>}
+                {suggMsg && <p className="font-mono text-xs font-bold text-[#146534] dark:text-neon">{suggMsg}</p>}
               </form>
             </section>
           )}
 
           {/* Non-open status category preview so participants can still see categories & explanations */}
           {win.phase !== 'open' && win.phase !== 'none' && activeCategories.length > 0 && !todayResult && (
-            <section className="box p-3.5 sm:p-4 bg-white shadow-b4 flex flex-col gap-2.5">
-              <div className="font-mono text-xs font-extrabold uppercase text-ink">
+            <section className="box p-3.5 sm:p-4 bg-white dark:bg-[#1B1E26] shadow-b4 flex flex-col gap-2.5">
+              <div className="font-mono text-xs font-extrabold uppercase text-ink dark:text-fg">
                 Today’s Categories (tap any card to read details)
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
@@ -687,7 +687,7 @@ export default function DailyVotingPage() {
                       key={cat.id}
                       type="button"
                       onClick={() => setExplainingCat(cat)}
-                      className="border-2 border-ink rounded-xl bg-paper hover:bg-[#E8F4FF] p-2 flex flex-col items-center text-center gap-1 cursor-pointer transition"
+                      className="border-2 border-ink rounded-xl bg-paper text-ink dark:text-fg hover:bg-[#E8F4FF] hover:text-ink p-2 flex flex-col items-center text-center gap-1 cursor-pointer transition"
                     >
                       <img src={sticker} alt="" className="w-8 h-8 object-contain" draggable={false} />
                       <span className="font-extrabold uppercase text-[11px] leading-tight">{cat.title}</span>
@@ -700,8 +700,8 @@ export default function DailyVotingPage() {
 
           {/* Today's Published Winners — Our Winners (name-only per category) */}
           {todayResult && (
-            <section className="box shadow-b8 overflow-hidden bg-white">
-              <div className="bg-[#FFE999] border-b-[3px] border-ink px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <section className="box shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26]">
+              <div className="bg-[#FFE999] text-ink border-b-[3px] border-ink px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <img src={CUSTOM_STICKERS.dailyWinner} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
                   <h2 className="font-extrabold uppercase text-sm sm:text-lg">
@@ -721,20 +721,20 @@ export default function DailyVotingPage() {
 
           {/* Past Days Results History */}
           {pastResults.length > 0 && (
-            <section className="box shadow-b6 overflow-hidden bg-white">
+            <section className="box shadow-b6 overflow-hidden bg-white dark:bg-[#1B1E26]">
               <button
                 type="button"
                 onClick={() => setHistoryOpen((v) => !v)}
-                className="w-full bg-ink text-white px-4 sm:px-6 py-3 font-mono text-xs sm:text-sm font-bold uppercase flex items-center justify-between gap-2 cursor-pointer"
+                className="w-full bg-ink dark:bg-[#0D0F14] border-b-[3px] border-ink dark:border-line text-white px-4 sm:px-6 py-3 font-mono text-xs sm:text-sm font-bold uppercase flex items-center justify-between gap-2 cursor-pointer"
               >
                 <span>Previous Days — Our Winners ({pastResults.length})</span>
                 <span>{historyOpen ? 'Hide ▲' : 'Show ▼'}</span>
               </button>
               {historyOpen && (
-                <div className="p-4 sm:p-6 bg-paper flex flex-col gap-6 divide-y-2 divide-ink/15">
+                <div className="p-4 sm:p-6 bg-paper flex flex-col gap-6 divide-y-2 divide-ink/15 dark:divide-line/20">
                   {pastResults.map((res, idx) => (
                     <div key={res.id} className={idx > 0 ? 'pt-6' : ''}>
-                      <div className="font-mono text-xs font-extrabold uppercase text-cobalt mb-3">
+                      <div className="font-mono text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF] mb-3">
                         Our Winners · {res.day}
                       </div>
                       <ResultsDayBlock

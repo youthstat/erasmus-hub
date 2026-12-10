@@ -127,7 +127,31 @@ export function AppProvider({ children }) {
   const [mySecretDeals, setMySecretDeals] = useState([]);
   const [incomingSecretDeals, setIncomingSecretDeals] = useState([]);
   const [wheelPrefs, setWheelPrefs] = useState(() => loadWheelPrefs(store.get()));
+  const [theme, setThemeState] = useState(() => {
+    try { return localStorage.getItem('hub_theme') === 'dark' ? 'dark' : 'light'; } catch { return 'light'; }
+  });
   const [error, setErrorState] = useState('');
+
+  useEffect(() => {
+    const isDark = theme === 'dark';
+    try {
+      localStorage.setItem('hub_theme', theme);
+    } catch { /* ignore storage errors */ }
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.style.colorScheme = theme;
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#111318' : '#FFE600');
+    }
+  }, [theme]);
+
+  const setTheme = useCallback((next) => {
+    setThemeState(next === 'dark' ? 'dark' : 'light');
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const setError = useCallback((nextErr) => {
     if (typeof nextErr === 'function') {
@@ -409,7 +433,7 @@ export function AppProvider({ children }) {
   schedulerStateRef.current = { allAnnouncements };
 
   useEffect(() => {
-    if (!uid) return undefined;
+    if (!uid || !isAdmin) return undefined;
     const tick = async () => {
       const s = schedulerStateRef.current;
       try {
@@ -419,7 +443,7 @@ export function AppProvider({ children }) {
     tick();
     const timer = setInterval(tick, 30000);
     return () => clearInterval(timer);
-  }, [uid]);
+  }, [uid, isAdmin]);
 
   // Listen for messages sent by our Secret Friend ward (if we have drawn a target)
   const sfTargetId = mySfPlayer?.targetId || null;
@@ -514,7 +538,9 @@ export function AppProvider({ children }) {
 
   const extraIncomingSecretCount = useMemo(() => {
     const noticeDealIds = new Set(myNotices.filter((n) => n.dealId).map((n) => n.dealId));
-    return incomingSecretDeals.filter((d) => d.status === 'wait' && !noticeDealIds.has(d.id)).length;
+    return incomingSecretDeals.filter(
+      (d) => (d.status === 'wait' || (d.issuedByAdmin && d.status === 'deal')) && !noticeDealIds.has(d.id),
+    ).length;
   }, [incomingSecretDeals, myNotices]);
 
   const totalNotificationCount =
@@ -803,6 +829,7 @@ export function AppProvider({ children }) {
       error, setError, firebaseConfigured, statusFor, openAuth, openMission, openThanks, openAccount, openEditor, openUserEditor,
       openMissions, openNotifications, openBroadcast, openWheelSettings,
       wheelPrefs, updateWheelPrefs, resetWheelPrefs,
+      theme, setTheme, toggleTheme,
       closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, verifyResetToken, confirmResetToken, verifyResetOobCode, confirmResetOobCode, completePasswordReset, logoutAccount, ...actions,
     }}>
       {children}

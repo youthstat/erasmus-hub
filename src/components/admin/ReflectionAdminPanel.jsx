@@ -4,6 +4,7 @@ import { todayKey } from '../../firebase/punishment.js';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../../config/settings.js';
 import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
+import ConfirmModal from '../modals/ConfirmModal.jsx';
 
 export default function ReflectionAdminPanel({ onDirtyChange = null }) {
   const {
@@ -25,6 +26,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
   const [msg, setMsg] = useState('');
   const [ok, setOk] = useState('');
   const [dirty, setDirty] = useState(false);
+  const [confirmState, setConfirmState] = useState(null);
 
   useEffect(() => {
     if (dirty) return;
@@ -69,17 +71,20 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
     await saveAll(next);
   };
 
-  const removeTeam = async (id) => {
-    if (!confirm('Delete this reflection team?')) return;
-    const next = teams.filter((t) => t.id !== id);
-    setTeams(next);
-    await saveAll(next);
+  const removeTeam = (id) => {
+    setConfirmState({
+      title: 'Delete reflection team',
+      message: 'Delete this reflection team?',
+      confirmLabel: 'Delete team',
+      onConfirm: async () => {
+        const next = teams.filter((t) => t.id !== id);
+        setTeams(next);
+        await saveAll(next);
+      },
+    });
   };
 
-  const autoSplit = async () => {
-    const n = Math.max(2, Math.min(12, Math.floor(Number(splitCount) || 4)));
-    if (!realUsers.length) return;
-    if (teams.length && !confirm(`Replace current ${teams.length} teams with ${n} balanced random teams?`)) return;
+  const performAutoSplit = async (n) => {
     const shuffled = [...realUsers];
     for (let i = shuffled.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -95,6 +100,21 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
     });
     setTeams(buckets);
     await saveAll(buckets);
+  };
+
+  const autoSplit = async () => {
+    const n = Math.max(2, Math.min(12, Math.floor(Number(splitCount) || 4)));
+    if (!realUsers.length) return;
+    if (teams.length) {
+      setConfirmState({
+        title: 'Replace reflection teams',
+        message: `Replace current ${teams.length} teams with ${n} balanced random teams?`,
+        confirmLabel: 'Auto-split',
+        onConfirm: () => performAutoSplit(n),
+      });
+      return;
+    }
+    await performAutoSplit(n);
   };
 
   const toggleMember = (teamId, uid) => {
@@ -152,17 +172,23 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
     }
   };
 
-  const handleResetLog = async (l, promptText) => {
-    if (!confirm(promptText)) return;
-    setBusy(true); setMsg(''); setOk('');
-    try {
-      await resetReflectionLog(l);
-      setOk(`Reset reflection lock for ${l.teamName} (${l.day}).`);
-    } catch (e) {
-      setMsg(e?.message || 'Could not reset reflection log.');
-    } finally {
-      setBusy(false);
-    }
+  const handleResetLog = (l, promptText) => {
+    setConfirmState({
+      title: 'Reset reflection submission',
+      message: promptText,
+      confirmLabel: 'Reset',
+      onConfirm: async () => {
+        setBusy(true); setMsg(''); setOk('');
+        try {
+          await resetReflectionLog(l);
+          setOk(`Reset reflection lock for ${l.teamName} (${l.day}).`);
+        } catch (e) {
+          setMsg(e?.message || 'Could not reset reflection log.');
+        } finally {
+          setBusy(false);
+        }
+      },
+    });
   };
 
   return (
@@ -181,7 +207,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
               </a>
             )}
           </div>
-          <div className="divide-y-2 divide-ink bg-white">
+          <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
             {pendingLogs.map((l) => (
               <div key={l.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -244,7 +270,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
             />
           </label>
           <div className="md:col-span-2">
-            <button type="button" disabled={busy} onClick={() => saveAll(teams)} className="btn bg-neon w-full text-xs">
+            <button type="button" disabled={busy} onClick={() => saveAll(teams)} className="btn bg-neon text-ink w-full text-xs">
               Save
             </button>
           </div>
@@ -253,7 +279,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
 
       {/* Team Management */}
       <section className="box overflow-hidden">
-        <div className="bg-sun border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-sun text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span>👥 Reflection teams ({teams.length})</span>
           <div className="flex flex-wrap items-center gap-2">
             <input
@@ -262,7 +288,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
               max="12"
               value={splitCount}
               onChange={(e) => setSplitCount(e.target.value)}
-              className="w-16 border-2 border-ink rounded-lg px-2 py-1 text-xs font-mono bg-white"
+              className="w-16 border-2 border-ink rounded-lg px-2 py-1 text-xs font-mono bg-white dark:bg-[#14171F] text-ink dark:text-fg"
             />
             <button type="button" disabled={busy} onClick={autoSplit} className="tag bg-ink text-sun">
               🎲 Auto-split into {splitCount} teams
@@ -279,18 +305,18 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
               value={newTeamName}
               onChange={(e) => setNewTeamName(e.target.value)}
             />
-            <button type="submit" disabled={busy || !newTeamName.trim()} className="btn bg-neon text-xs">+ Create team</button>
+            <button type="submit" disabled={busy || !newTeamName.trim()} className="btn bg-neon text-ink text-xs">+ Create team</button>
           </form>
 
           {msg && <p className="font-mono text-xs font-bold text-hot">{msg}</p>}
-          {ok && <p className="border-2 border-ink rounded-xl bg-neon px-3 py-2 font-mono text-xs font-bold">{ok}</p>}
+          {ok && <p className="border-2 border-ink rounded-xl bg-neon text-ink px-3 py-2 font-mono text-xs font-bold">{ok}</p>}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {teams.map((t) => {
               const logToday = reflectionLogs.find((l) => l.teamId === t.id && l.day === today);
               const statusToday = logToday ? reflectionLogStatus(logToday) : null;
               return (
-                <div key={t.id} className="border-[3px] border-ink rounded-xl bg-white p-4 shadow-b4 flex flex-col gap-3">
+                <div key={t.id} className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-4 shadow-b4 flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <input
                       className="font-extrabold uppercase text-base border-2 border-ink rounded-lg px-2.5 py-1 bg-paper flex-1 min-w-[140px]"
@@ -327,7 +353,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
                     <div className="font-mono text-[10px] font-bold uppercase text-mute mb-1.5">
                       Members ({(t.memberIds || []).length}) — click to toggle:
                     </div>
-                    <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1 bg-paper rounded-lg border-2 border-ink/15">
+                    <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1 bg-paper rounded-lg border-2 border-ink/15 dark:border-line/20">
                       {realUsers.map((u) => {
                         const inThis = (t.memberIds || []).includes(u.id);
                         return (
@@ -335,7 +361,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
                             type="button"
                             key={u.id}
                             onClick={() => toggleMember(t.id, u.id)}
-                            className={`tag !text-[10px] cursor-pointer ${inThis ? 'bg-sun text-ink' : 'bg-white text-mute'}`}
+                            className={`tag !text-[10px] cursor-pointer ${inThis ? 'bg-sun text-ink' : 'bg-white dark:bg-[#232732] text-mute'}`}
                           >
                             {inThis ? '✓ ' : ''}{u.name}
                           </button>
@@ -349,7 +375,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
           </div>
 
           {teams.length > 0 && (
-            <button type="button" disabled={busy} onClick={() => saveAll(teams)} className="btn bg-neon self-start text-xs">
+            <button type="button" disabled={busy} onClick={() => saveAll(teams)} className="btn bg-neon text-ink self-start text-xs">
               💾 Save team memberships
             </button>
           )}
@@ -361,7 +387,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
         <div className="bg-ink text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">
           ✓ Daily reflection completion log ({reflectionLogs.length})
         </div>
-        <div className="divide-y-2 divide-ink bg-white">
+        <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
           {reflectionLogs.map((l) => {
             const st = reflectionLogStatus(l);
             return (
@@ -391,7 +417,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
                   <button
                     type="button"
                     disabled={busy}
-                    className="tag bg-white text-ink disabled:opacity-50"
+                    className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg disabled:opacity-50"
                     onClick={() => handleResetLog(l, `Reset daily lock for ${l.teamName} (${l.day}) so they can submit again today? (Points already given stay.)`)}
                   >
                     ↺ Reset day
@@ -403,6 +429,19 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
           {reflectionLogs.length === 0 && <p className="p-4 font-mono text-sm text-mute">No team reflections logged yet.</p>}
         </div>
       </section>
+      {confirmState && (
+        <ConfirmModal
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel={confirmState.confirmLabel}
+          onCancel={() => setConfirmState(null)}
+          onConfirm={() => {
+            const fn = confirmState.onConfirm;
+            setConfirmState(null);
+            fn?.();
+          }}
+        />
+      )}
     </div>
   );
 }

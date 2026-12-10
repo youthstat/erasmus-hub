@@ -5,6 +5,7 @@ import { nominateTeam, returnToEditing } from '../../firebase/oscar.js';
 import { nominatedPeople, nominatedFilm } from '../../utils/oscar.js';
 import { fileToCover } from '../../utils/image.js';
 import ModalShell from '../modals/ModalShell.jsx';
+import ConfirmModal from '../modals/ConfirmModal.jsx';
 
 // The crew chooses who (and which film) goes to the voting in every category.
 export default function NominateModal({ team, questions, onClose }) {
@@ -19,6 +20,7 @@ export default function NominateModal({ team, questions, onClose }) {
   const [cover, setCover] = useState(team.cover || '');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirmPayload, setConfirmPayload] = useState(null);
   const cast = team.memberIds || [];
 
   const toggle = (qid, uid) => setSel((s) => ({ ...s, [qid]: s[qid].includes(uid) ? s[qid].filter((x) => x !== uid) : [...s[qid], uid] }));
@@ -37,37 +39,40 @@ export default function NominateModal({ team, questions, onClose }) {
     if (!count) return setMsg('Choose at least one candidate for at least one category.');
     const out = {};
     asked.forEach((q) => { const v = sel[q.id]; if (q.target === 'film' ? v : v.length) out[q.id] = v; });
-    if (!isAdmin && !confirm('Send your crew to the voting? After that NOTHING can be changed — not the crew, not the nominations. Only the organizers can return it to editing. Continue?')) return;
+    if (!isAdmin) {
+      setConfirmPayload(out);
+      return;
+    }
     run(() => nominateTeam(team.id, out, cover, isAdmin));
   };
 
   return (
     <ModalShell title={`Send to voting — ${team.title}`} onClose={onClose} maxW="max-w-3xl">
       <form onSubmit={send} className="flex flex-col gap-5">
-        <p className="text-sm text-[#4b4731]">For every category tick who from your crew goes to the voting. In the ballot each name appears together with your film title. Check everything carefully: once you press “Send to voting” nothing can be changed or taken back — only the organizers can return the crew to editing.</p>
-        <div className="border-[3px] border-ink rounded-xl overflow-hidden">
-          <div className="bg-paper border-b-[3px] border-ink px-4 py-2"><div className="font-extrabold uppercase">Film cover *</div><div className="text-xs text-mute">The picture is shown at the top of every card of your film in the ballot.</div></div>
+        <p className="text-sm text-[#4b4731] dark:text-mute">For every category tick who from your crew goes to the voting. In the ballot each name appears together with your film title. Check everything carefully: once you press “Send to voting” nothing can be changed or taken back — only the organizers can return the crew to editing.</p>
+        <div className="border-[3px] border-ink dark:border-line rounded-xl overflow-hidden">
+          <div className="bg-paper border-b-[3px] border-ink dark:border-line px-4 py-2"><div className="font-extrabold uppercase">Film cover *</div><div className="text-xs text-mute">The picture is shown at the top of every card of your film in the ballot.</div></div>
           <div className="p-3 flex flex-wrap items-center gap-4">
             <div className="w-48 aspect-video border-[3px] border-ink rounded-lg bg-ink overflow-hidden flex items-center justify-center text-white text-3xl">
               {cover ? <img src={cover} alt="Film cover" className="w-full h-full object-cover" /> : '🎬'}
             </div>
-            <label className="btn bg-sun cursor-pointer text-xs">{cover ? 'Change cover' : '+ Add cover'}<input type="file" accept="image/*" className="hidden" onChange={pickCover} /></label>
+            <label className="btn bg-sun text-ink cursor-pointer text-xs">{cover ? 'Change cover' : '+ Add cover'}<input type="file" accept="image/*" className="hidden" onChange={pickCover} /></label>
           </div>
         </div>
         {asked.map((q) => (
-          <div key={q.id} className="border-[3px] border-ink rounded-xl overflow-hidden">
-            <div className="bg-paper border-b-[3px] border-ink px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+          <div key={q.id} className="border-[3px] border-ink dark:border-line rounded-xl overflow-hidden">
+            <div className="bg-paper border-b-[3px] border-ink dark:border-line px-4 py-2 flex flex-wrap items-center justify-between gap-2">
               <div><div className="font-extrabold uppercase">{q.title}</div><div className="text-xs text-mute">{q.text}</div></div>
-              {q.target === 'person' && <button type="button" className="tag bg-sun" onClick={() => all(q.id)}>{sel[q.id].length === cast.length ? 'Clear all' : 'All cast'}</button>}
+              {q.target === 'person' && <button type="button" className="tag bg-sun text-ink" onClick={() => all(q.id)}>{sel[q.id].length === cast.length ? 'Clear all' : 'All cast'}</button>}
             </div>
             <div className="p-3 flex flex-wrap gap-2">
               {q.target === 'film' ? (
-                <label className={`flex items-center gap-2 border-[3px] border-ink rounded-lg px-3 py-2 font-mono text-sm cursor-pointer ${sel[q.id] ? 'bg-neon font-bold' : 'bg-white'}`}>
+                <label className={`flex items-center gap-2 border-[3px] border-ink rounded-lg px-3 py-2 font-mono text-sm cursor-pointer ${sel[q.id] ? 'bg-neon text-ink font-bold' : 'bg-white dark:bg-[#232732] dark:text-fg'}`}>
                   <input type="checkbox" className="w-4 h-4 accent-ink" checked={sel[q.id]} onChange={(e) => setSel((s) => ({ ...s, [q.id]: e.target.checked }))} />
                   Our film: {team.title}
                 </label>
               ) : cast.map((uid) => (
-                <label key={uid} className={`flex items-center gap-2 border-[3px] border-ink rounded-lg px-3 py-2 font-mono text-sm cursor-pointer ${sel[q.id].includes(uid) ? 'bg-neon font-bold' : 'bg-white'}`}>
+                <label key={uid} className={`flex items-center gap-2 border-[3px] border-ink rounded-lg px-3 py-2 font-mono text-sm cursor-pointer ${sel[q.id].includes(uid) ? 'bg-neon text-ink font-bold' : 'bg-white dark:bg-[#232732] dark:text-fg'}`}>
                   <input type="checkbox" className="w-4 h-4 accent-ink" checked={sel[q.id].includes(uid)} onChange={() => toggle(q.id, uid)} />
                   {nameOf(uid)}
                 </label>
@@ -77,14 +82,30 @@ export default function NominateModal({ team, questions, onClose }) {
         ))}
         {asked.length === 0 && <p className="font-mono text-sm">There are no categories with nominees yet.</p>}
         {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
-        <div className="flex flex-wrap justify-between gap-3 pt-2 border-t-2 border-ink">
-          {isAdmin && team.nominated ? <button type="button" disabled={busy} className="btn bg-white" onClick={() => run(() => returnToEditing(team.id))}>Return to editing</button> : <span />}
+        <div className="flex flex-wrap justify-between gap-3 pt-2 border-t-2 border-ink dark:border-line">
+          {isAdmin && team.nominated ? <button type="button" disabled={busy} className="btn bg-white dark:bg-[#232732] dark:text-fg" onClick={() => run(() => returnToEditing(team.id))}>Return to editing</button> : <span />}
           <div className="flex gap-3">
-            <button type="button" className="btn bg-white" onClick={onClose}>Cancel</button>
-            <button type="submit" disabled={busy} className="btn bg-neon disabled:opacity-50">{busy ? '…' : team.nominated ? 'Update nomination' : 'Send to voting'}</button>
+            <button type="button" className="btn bg-white dark:bg-[#232732] dark:text-fg" onClick={onClose}>Cancel</button>
+            <button type="submit" disabled={busy} className="btn bg-neon text-ink disabled:opacity-50">{busy ? '…' : team.nominated ? 'Update nomination' : 'Send to voting'}</button>
           </div>
         </div>
       </form>
+      {confirmPayload && (
+        <ConfirmModal
+          title="Send to voting?"
+          message="After you send your crew to the voting, NOTHING can be changed — not the crew, not the nominations. Only organizers can return it to editing. Continue?"
+          confirmLabel="Yes, send to voting"
+          danger={false}
+          busy={busy}
+          zClass="z-[70]"
+          onCancel={() => setConfirmPayload(null)}
+          onConfirm={() => {
+            const payload = confirmPayload;
+            setConfirmPayload(null);
+            run(() => nominateTeam(team.id, payload, cover, isAdmin));
+          }}
+        />
+      )}
     </ModalShell>
   );
 }

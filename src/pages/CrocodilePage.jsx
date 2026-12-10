@@ -293,7 +293,7 @@ export default function CrocodilePage() {
             </section>
 
             {/* Step 1: Team Roster + Auto Round Order */}
-            <section className="box shadow-b6 bg-white overflow-hidden">
+            <section className="box shadow-b6 bg-white dark:bg-[#1B1E26] overflow-hidden">
               <div className="bg-[#FFE600] border-b-[3px] border-ink px-4 py-2.5 flex items-center justify-between gap-2 flex-wrap">
                 <span className="font-mono text-xs font-extrabold uppercase text-ink flex items-center gap-2">
                   <img src={CROCODILE_STICKERS.yourTurn} alt="" className="h-6 w-auto object-contain" draggable={false} />
@@ -309,7 +309,7 @@ export default function CrocodilePage() {
                 {profile && (
                   <div
                     className={`border-2 border-ink rounded-xl px-3 py-2 flex items-center gap-2 font-mono text-xs font-extrabold ${
-                      profile.crocodileBonusClaimed ? 'bg-white text-ink' : 'bg-neon text-ink'
+                      profile.crocodileBonusClaimed ? 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg' : 'bg-neon text-ink'
                     }`}
                   >
                     <img
@@ -327,9 +327,9 @@ export default function CrocodilePage() {
                 )}
                 {/* Active Team Turn Order */}
                 {teamMembers.length > 0 ? (
-                  <div className="border-[2.5px] border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
+                  <div className="border-[2.5px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <span className="font-mono text-[11px] font-extrabold uppercase text-ink flex items-center gap-1.5">
+                      <span className="font-mono text-[11px] font-extrabold uppercase text-ink dark:text-fg flex items-center gap-1.5">
                         <img src={HUB_STICKERS.badgeStar} alt="" className="w-4 h-4 object-contain" draggable={false} />
                         Round 1 Turn Order (auto-rotates on guess)
                       </span>
@@ -354,11 +354,11 @@ export default function CrocodilePage() {
                             <MouseAvatar user={member} size="w-7 h-7" rounded="rounded-md" border="border-2 border-ink" />
                             <span className="font-bold text-xs sm:text-sm truncate">{member.name}</span>
                             {member.id === profile?.id && (
-                              <span className="font-mono text-[10px] font-bold uppercase text-cobalt shrink-0">You</span>
+                              <span className="font-mono text-[10px] font-bold uppercase text-cobalt dark:text-[#7AA2FF] shrink-0">You</span>
                             )}
                             <span
                               className={`font-mono text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded border border-ink shrink-0 ${
-                                member.crocodileBonusClaimed ? 'bg-white text-mute' : 'bg-neon text-ink'
+                                member.crocodileBonusClaimed ? 'bg-white dark:bg-[#232732] text-mute' : 'bg-neon text-ink'
                               }`}
                             >
                               {member.crocodileBonusClaimed ? 'PTS received' : `+${CROCODILE_TEAM_BONUS_PTS} PTS`}
@@ -370,7 +370,7 @@ export default function CrocodilePage() {
                               disabled={idx === 0}
                               onClick={() => moveTeamMember(idx, -1)}
                               aria-label="Move up"
-                              className="w-6 h-6 border-2 border-ink rounded bg-white font-mono text-xs font-black disabled:opacity-30 cursor-pointer"
+                              className="w-6 h-6 border-2 border-ink rounded bg-white dark:bg-[#232732] text-ink dark:text-fg font-mono text-xs font-black disabled:opacity-30 cursor-pointer"
                             >
                               ↑
                             </button>
@@ -379,7 +379,7 @@ export default function CrocodilePage() {
                               disabled={idx === teamMembers.length - 1}
                               onClick={() => moveTeamMember(idx, 1)}
                               aria-label="Move down"
-                              className="w-6 h-6 border-2 border-ink rounded bg-white font-mono text-xs font-black disabled:opacity-30 cursor-pointer"
+                              className="w-6 h-6 border-2 border-ink rounded bg-white dark:bg-[#232732] text-ink dark:text-fg font-mono text-xs font-black disabled:opacity-30 cursor-pointer"
                             >
                               ↓
                             </button>
@@ -395,12 +395,12 @@ export default function CrocodilePage() {
                         </div>
                       ))}
                     </div>
-                    <div className="font-mono text-[11px] font-bold text-ink/80 bg-[#00E676]/25 border border-ink rounded-lg px-2.5 py-1.5">
+                    <div className="font-mono text-[11px] font-bold text-ink/80 dark:text-fg/85 bg-[#00E676]/25 dark:bg-[#00E676]/15 border border-ink rounded-lg px-2.5 py-1.5">
                       Round 1: {teamMembers.map((m, i) => `${i + 1}. ${m.name}`).join(' → ')} → then Round 2 repeats! Every guess passes the turn to the next participant.
                     </div>
                   </div>
                 ) : (
-                  <div className="border-2 border-dashed border-ink rounded-xl bg-white p-3 font-mono text-xs font-bold text-mute">
+                  <div className="border-2 border-dashed border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 font-mono text-xs font-bold text-mute">
                     Select everyone playing in your team below so all participants automatically receive +{CROCODILE_TEAM_BONUS_PTS} Hub PTS and see their live Round &amp; Turn schedule!
                   </div>
                 )}
@@ -434,19 +434,19 @@ export default function CrocodilePage() {
                         type="button"
                         onClick={() => toggleTeamMember(u.id)}
                         className={`text-left border-2 border-ink rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 transition cursor-pointer ${
-                          selected ? 'bg-[#00E676] text-ink shadow-b2' : 'bg-white text-ink hover:bg-sun/30'
+                          selected ? 'bg-[#00E676] text-ink shadow-b2' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-sun/30 hover:text-ink'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <MouseAvatar user={u} size="w-6 h-6" rounded="rounded-md" border="border border-ink" />
                           <span className="font-bold text-xs truncate">{u.name}</span>
                           {u.crocodileBonusClaimed && (
-                            <span className="font-mono text-[9px] font-bold uppercase text-mute shrink-0">
+                            <span className={`font-mono text-[9px] font-bold uppercase shrink-0 ${selected ? 'text-ink/70' : 'text-mute'}`}>
                               · received
                             </span>
                           )}
                         </div>
-                        <span className={`font-mono text-[10px] font-extrabold uppercase shrink-0 px-1.5 py-0.5 rounded border border-ink ${selected ? 'bg-ink text-[#FFE600]' : 'bg-paper text-ink'}`}>
+                        <span className={`font-mono text-[10px] font-extrabold uppercase shrink-0 px-1.5 py-0.5 rounded border border-ink ${selected ? 'bg-ink text-[#FFE600]' : 'bg-paper text-ink dark:text-fg'}`}>
                           {selected ? `#${orderIdx + 1} IN TEAM` : '+ ADD'}
                         </span>
                       </button>
@@ -473,8 +473,8 @@ export default function CrocodilePage() {
                 onClick={() => setSelectedCat('all')}
                 className={`text-left border-[3px] border-ink rounded-2xl p-4 transition-all cursor-pointer ${
                   selectedCat === 'all'
-                    ? 'bg-[#FFE600] shadow-b6 ring-2 ring-ink'
-                    : 'bg-white shadow-b4 hover:-translate-y-0.5'
+                    ? 'bg-[#FFE600] text-ink shadow-b6 ring-2 ring-ink'
+                    : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg shadow-b4 hover:-translate-y-0.5'
                 }`}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -483,12 +483,12 @@ export default function CrocodilePage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="tag bg-ink text-[#FFE600] !text-[10px]">PARTY MIX</span>
-                        <span className="font-mono text-[11px] font-bold text-ink/75">
+                        <span className={`font-mono text-[11px] font-bold ${selectedCat === 'all' ? 'text-ink/75' : 'text-mute'}`}>
                           {CROCODILE_CATEGORIES.reduce((sum, c) => sum + (decksByCategory.get(c.id)?.length || 0), 0)} cards
                         </span>
                       </div>
                       <div className="text-lg sm:text-xl font-extrabold uppercase mt-0.5">All Categories Mix</div>
-                      <p className="text-xs sm:text-sm font-medium text-ink/85">
+                      <p className={`text-xs sm:text-sm font-medium ${selectedCat === 'all' ? 'text-ink/85' : 'text-mute'}`}>
                         Random blend of Erasmus+ inside jokes, simple single words, movies, actions &amp; tricky phrases.
                       </p>
                     </div>
@@ -511,24 +511,24 @@ export default function CrocodilePage() {
                       onClick={() => setSelectedCat(cat.id)}
                       className={`text-left border-[3px] border-ink rounded-2xl p-3.5 sm:p-4 transition-all cursor-pointer flex flex-col justify-between gap-2.5 ${
                         active
-                          ? `${cat.accent} shadow-b6 ring-2 ring-ink`
-                          : 'bg-white shadow-b4 hover:-translate-y-0.5'
+                          ? `${cat.accent} text-ink shadow-b6 ring-2 ring-ink`
+                          : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg shadow-b4 hover:-translate-y-0.5'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2.5">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="tag bg-white text-ink !text-[10px]">{cat.badge}</span>
-                            <span className="font-mono text-[11px] font-bold text-ink/75">{pool.length} cards</span>
+                            <span className={`font-mono text-[11px] font-bold ${active ? 'text-ink/75' : 'text-mute'}`}>{pool.length} cards</span>
                           </div>
                           <h3 className="text-base sm:text-lg font-extrabold uppercase leading-tight mt-1.5">{cat.title}</h3>
                         </div>
                         <img src={cat.sticker} alt="" className="h-12 w-auto object-contain shrink-0 drop-shadow-[0_2px_0_rgba(17,17,17,0.18)]" draggable={false} />
                       </div>
-                      <p className="text-xs font-medium text-ink/85 leading-snug">{cat.description}</p>
-                      <div className="flex flex-wrap gap-1 pt-1 border-t border-ink/15">
+                      <p className={`text-xs font-medium leading-snug ${active ? 'text-ink/85' : 'text-mute'}`}>{cat.description}</p>
+                      <div className={`flex flex-wrap gap-1 pt-1 border-t ${active ? 'border-ink/15' : 'border-ink/15 dark:border-line/20'}`}>
                         {pool.slice(0, 3).map((item) => (
-                          <span key={item.text} className="px-2 py-0.5 bg-paper border border-ink rounded font-mono text-[10px] font-bold text-ink truncate max-w-[140px]">
+                          <span key={item.text} className="px-2 py-0.5 bg-paper border border-ink rounded font-mono text-[10px] font-bold text-ink dark:text-fg truncate max-w-[140px]">
                             {item.text}
                           </span>
                         ))}
@@ -567,7 +567,7 @@ export default function CrocodilePage() {
               <button
                 type="button"
                 onClick={() => setShowRules(true)}
-                className="btn bg-white text-ink self-center text-xs"
+                className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg self-center text-xs"
               >
                 <img src={CROCODILE_STICKERS.noSound} alt="" className="w-4 h-4 object-contain" draggable={false} />
                 <span>House Rules</span>
@@ -589,13 +589,13 @@ export default function CrocodilePage() {
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="border-[3px] border-ink rounded-xl bg-[#00E676] px-3 py-1.5 shadow-b4 font-mono text-xs font-extrabold uppercase tabular-nums">
+                <span className="border-[3px] border-ink rounded-xl bg-[#00E676] text-ink px-3 py-1.5 shadow-b4 font-mono text-xs font-extrabold uppercase tabular-nums">
                   CARD #{history.length + 1}
                 </span>
                 <button
                   type="button"
                   onClick={finishRound}
-                  className="border-[3px] border-ink rounded-xl bg-white px-3 py-1.5 shadow-b4 font-mono text-xs font-extrabold uppercase hover:bg-paper cursor-pointer whitespace-nowrap"
+                  className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#232732] text-ink dark:text-fg px-3 py-1.5 shadow-b4 font-mono text-xs font-extrabold uppercase hover:bg-paper cursor-pointer whitespace-nowrap"
                 >
                   Finish Game
                 </button>
@@ -604,8 +604,8 @@ export default function CrocodilePage() {
 
             {/* Automatic Live Round & Turn Roster Tracker */}
             {teamMembers.length > 0 && (
-              <section className="border-[3px] border-ink rounded-2xl bg-white shadow-b4 overflow-hidden">
-                <div className="bg-ink text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+              <section className="border-[3px] border-ink rounded-2xl bg-white dark:bg-[#1B1E26] shadow-b4 overflow-hidden">
+                <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
                     {currentActor && (
                       <MouseAvatar user={currentActor} size="w-7 h-7" rounded="rounded-md" border="border-2 border-[#FFE600]" />
@@ -640,12 +640,12 @@ export default function CrocodilePage() {
                             ? 'bg-[#FFE600] text-ink shadow-b2'
                             : isDoneThisRound
                               ? 'bg-[#00E676]/45 text-ink'
-                              : 'bg-white text-ink/75'
+                              : 'bg-white dark:bg-[#232732] text-ink/75 dark:text-fg/80'
                         }`}
                       >
                         <MouseAvatar user={member} size="w-5 h-5" rounded="rounded" border="border border-ink" />
                         <span>{member.name}</span>
-                        <span className="text-[9px] uppercase px-1 rounded bg-white/80 border border-ink/40">
+                        <span className="text-[9px] uppercase px-1 rounded bg-white/80 text-ink border border-ink/40">
                           {isCurrent
                             ? `Rd ${roundNumber} · NOW`
                             : isDoneThisRound
@@ -675,7 +675,7 @@ export default function CrocodilePage() {
               </div>
             )}
             {bonusState.info && (
-              <div className="border-[3px] border-ink rounded-xl bg-white px-3.5 py-2 shadow-b4 flex items-center gap-2 font-mono text-xs font-extrabold text-ink">
+              <div className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] px-3.5 py-2 shadow-b4 flex items-center gap-2 font-mono text-xs font-extrabold text-ink dark:text-fg">
                 <img src={HUB_STICKERS.badgeCheck} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
                 <span>{bonusState.info}</span>
               </div>
@@ -690,7 +690,7 @@ export default function CrocodilePage() {
             <button
               type="button"
               onClick={() => setConcealed((c) => !c)}
-              className="w-full min-h-[260px] sm:min-h-[320px] bg-white border-[4px] border-ink rounded-2xl p-5 sm:p-7 shadow-b8 active:translate-x-[2px] active:translate-y-[2px] active:shadow-b4 transition-all flex flex-col items-center justify-between text-center select-none cursor-pointer"
+              className="w-full min-h-[260px] sm:min-h-[320px] bg-white dark:bg-[#1B1E26] border-[4px] border-ink rounded-2xl p-5 sm:p-7 shadow-b8 active:translate-x-[2px] active:translate-y-[2px] active:shadow-b4 transition-all flex flex-col items-center justify-between text-center select-none cursor-pointer"
             >
               <div className="w-full flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 border-2 border-ink rounded-lg bg-[#FFE600] px-2.5 py-1 shadow-b2">
@@ -716,27 +716,27 @@ export default function CrocodilePage() {
                     <p className="text-2xl sm:text-4xl font-extrabold uppercase tracking-wider text-mute">
                       ••• CONCEALED •••
                     </p>
-                    <p className="font-mono text-xs font-bold text-ink/80 mt-2">
+                    <p className="font-mono text-xs font-bold text-ink/80 dark:text-mute mt-2">
                       {currentActor
                         ? `Only ${currentActor.name} may look! Tap card to reveal.`
                         : 'Only the actor may look! Tap card to reveal.'}
                     </p>
                   </>
                 ) : (
-                  <p className="text-3xl sm:text-5xl font-extrabold uppercase leading-[1.08] tracking-tight text-ink break-words max-w-full">
+                  <p className="text-3xl sm:text-5xl font-extrabold uppercase leading-[1.08] tracking-tight text-ink dark:text-fg break-words max-w-full">
                     {currentCard?.text}
                   </p>
                 )}
               </div>
 
-              <div className="inline-flex items-center gap-2 border-2 border-ink rounded-lg bg-paper px-3 py-1 font-mono text-[11px] font-extrabold uppercase text-ink">
+              <div className="inline-flex items-center gap-2 border-2 border-ink rounded-lg bg-paper px-3 py-1 font-mono text-[11px] font-extrabold uppercase text-ink dark:text-fg">
                 <span>{concealed ? '👁️ TAP TO REVEAL' : '🙈 TAP TO CONCEAL'}</span>
               </div>
             </button>
 
             {/* Rule Reminder Strip */}
             <div className="flex justify-center">
-              <div className="border-[3px] border-ink rounded-xl bg-white px-3.5 py-1.5 shadow-b4 inline-flex items-center gap-2 text-center">
+              <div className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] px-3.5 py-1.5 shadow-b4 inline-flex items-center gap-2 text-center">
                 <img src={CROCODILE_STICKERS.noSound} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
                 <span className="font-mono text-[11px] sm:text-xs font-extrabold uppercase tracking-wide">
                   Gestures Only • When guessed, turn passes to the next participant!
@@ -772,7 +772,7 @@ export default function CrocodilePage() {
                   <button
                     type="button"
                     onClick={skipPlayerTurn}
-                    className="bg-white text-ink border-[3px] border-ink rounded-xl py-3 px-4 shadow-b4 active:translate-y-0.5 active:shadow-b2 transition-all flex items-center justify-center gap-2 font-extrabold uppercase text-sm sm:text-base cursor-pointer"
+                    className="bg-white dark:bg-[#232732] text-ink dark:text-fg border-[3px] border-ink rounded-xl py-3 px-4 shadow-b4 active:translate-y-0.5 active:shadow-b2 transition-all flex items-center justify-center gap-2 font-extrabold uppercase text-sm sm:text-base cursor-pointer"
                   >
                     <img src={CROCODILE_STICKERS.nextPlayer} alt="" className="h-5 w-auto object-contain" draggable={false} />
                     <span>NEXT PLAYER</span>
@@ -781,7 +781,7 @@ export default function CrocodilePage() {
                   <button
                     type="button"
                     onClick={finishRound}
-                    className="bg-white text-ink border-[3px] border-ink rounded-xl py-3 px-4 shadow-b4 active:translate-y-0.5 active:shadow-b2 transition-all flex items-center justify-center gap-2 font-extrabold uppercase text-sm sm:text-base cursor-pointer"
+                    className="bg-white dark:bg-[#232732] text-ink dark:text-fg border-[3px] border-ink rounded-xl py-3 px-4 shadow-b4 active:translate-y-0.5 active:shadow-b2 transition-all flex items-center justify-center gap-2 font-extrabold uppercase text-sm sm:text-base cursor-pointer"
                   >
                     <img src={CROCODILE_STICKERS.clapping} alt="" className="w-6 h-6 object-contain" draggable={false} />
                     <span>FINISH</span>
@@ -796,16 +796,16 @@ export default function CrocodilePage() {
         {phase === 'summary' && (
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="border-[3px] border-ink rounded-xl bg-white px-3 py-1.5 shadow-b4 font-mono text-xs font-extrabold uppercase">
+              <div className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] px-3 py-1.5 shadow-b4 font-mono text-xs font-extrabold uppercase">
                 GAME COMPLETE // {roundNumber} ROUND{roundNumber === 1 ? '' : 'S'}
               </div>
-              <div className="border-2 border-ink rounded-xl bg-[#00E676] px-3 py-1 font-mono text-xs font-extrabold uppercase">
+              <div className="border-2 border-ink rounded-xl bg-[#00E676] text-ink px-3 py-1 font-mono text-xs font-extrabold uppercase">
                 No Timer
               </div>
             </div>
 
             {/* Hero Summary Card */}
-            <section className="border-[4px] border-ink rounded-2xl bg-white shadow-b8 p-5 flex items-center justify-between gap-4">
+            <section className="border-[4px] border-ink rounded-2xl bg-white dark:bg-[#1B1E26] shadow-b8 p-5 flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <img src={HUB_STICKERS.badgeTrophy} alt="" className="w-7 h-7 object-contain shrink-0" draggable={false} />
@@ -815,7 +815,7 @@ export default function CrocodilePage() {
                   GREAT GAME!
                 </h2>
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  <span className="tag bg-paper text-ink !text-[11px]">
+                  <span className="tag bg-paper text-ink dark:text-fg !text-[11px]">
                     {selectedCat === 'all' ? 'All Categories' : CROCODILE_CAT_MAP.get(selectedCat)?.title}
                   </span>
                   {teamMembers.length > 0 && (
@@ -825,14 +825,14 @@ export default function CrocodilePage() {
                   )}
                 </div>
                 {teamMembers.length > 0 && (
-                  <div className="font-mono text-[11px] font-bold text-ink/80 mt-2">
+                  <div className="font-mono text-[11px] font-bold text-ink/80 dark:text-mute mt-2">
                     Team: {teamMembers.map((m) => m.name).join(', ')}
                   </div>
                 )}
               </div>
               <div className="flex flex-col items-center shrink-0">
                 <img src={kawaiiDragon} alt="Dragon Mouse" className="w-20 h-20 object-contain" draggable={false} />
-                <div className="bg-[#FFE600] border-[3px] border-ink rounded-xl px-3 py-1 shadow-b2 text-center -mt-2">
+                <div className="bg-[#FFE600] text-ink border-[3px] border-ink rounded-xl px-3 py-1 shadow-b2 text-center -mt-2">
                   <div className="font-mono text-[10px] font-extrabold uppercase">Played</div>
                   <div className="text-2xl font-extrabold tabular-nums leading-none">{history.length}</div>
                 </div>
@@ -841,7 +841,7 @@ export default function CrocodilePage() {
 
             {/* Quick 3-column Stats */}
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-              <div className="border-[3px] border-ink rounded-xl bg-[#00E676] p-3 text-center shadow-b4">
+              <div className="border-[3px] border-ink rounded-xl bg-[#00E676] text-ink p-3 text-center shadow-b4">
                 <div className="font-mono text-[11px] font-extrabold uppercase">Guessed</div>
                 <div className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5">{guessedCount}</div>
               </div>
@@ -849,7 +849,7 @@ export default function CrocodilePage() {
                 <div className="font-mono text-[11px] font-extrabold uppercase">Passed</div>
                 <div className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5">{passedCount}</div>
               </div>
-              <div className="border-[3px] border-ink rounded-xl bg-white p-3 text-center shadow-b4">
+              <div className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 text-center shadow-b4">
                 <div className="font-mono text-[11px] font-extrabold uppercase">Rounds</div>
                 <div className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-0.5">{roundNumber}</div>
               </div>
@@ -862,7 +862,7 @@ export default function CrocodilePage() {
                 <span className="font-mono text-[11px] font-bold text-mute">Tap any card to toggle</span>
               </div>
               {history.length === 0 ? (
-                <div className="box p-4 bg-white font-mono text-xs text-mute">
+                <div className="box p-4 bg-white dark:bg-[#1B1E26] font-mono text-xs text-mute">
                   No cards were completed this session.
                 </div>
               ) : (
@@ -874,7 +874,7 @@ export default function CrocodilePage() {
                         key={`${item.text}-${idx}`}
                         type="button"
                         onClick={() => toggleHistoryItem(idx)}
-                        className="w-full text-left flex items-center justify-between gap-3 p-3 bg-white border-[3px] border-ink rounded-xl shadow-b4 cursor-pointer"
+                        className="w-full text-left flex items-center justify-between gap-3 p-3 bg-white dark:bg-[#1B1E26] border-[3px] border-ink rounded-xl shadow-b4 cursor-pointer"
                       >
                         <div className="min-w-0">
                           <div className="font-extrabold uppercase text-sm sm:text-base truncate">{item.text}</div>
@@ -919,7 +919,7 @@ export default function CrocodilePage() {
                 <button
                   type="button"
                   onClick={startRound}
-                  className="btn bg-white text-ink justify-center py-3 text-xs sm:text-sm"
+                  className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg justify-center py-3 text-xs sm:text-sm"
                 >
                   <img src={CROCODILE_STICKERS.btnRefresh} alt="" className="w-5 h-5 object-contain" draggable={false} />
                   <span>Play Again</span>
@@ -927,7 +927,7 @@ export default function CrocodilePage() {
                 <button
                   type="button"
                   onClick={() => setPhase('setup')}
-                  className="btn bg-white text-ink justify-center py-3 text-xs sm:text-sm"
+                  className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg justify-center py-3 text-xs sm:text-sm"
                 >
                   <span>Change Category</span>
                 </button>
@@ -945,7 +945,7 @@ export default function CrocodilePage() {
           onClick={() => setShowRules(false)}
         >
           <div
-            className="max-w-md w-full border-[4px] border-ink rounded-2xl bg-white shadow-b8 p-5 sm:p-6 flex flex-col gap-3"
+            className="max-w-md w-full border-[4px] border-ink rounded-2xl bg-white dark:bg-[#1B1E26] shadow-b8 p-5 sm:p-6 flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">

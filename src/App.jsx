@@ -38,9 +38,9 @@ const SecretDealPage = lazy(() => import('./pages/SecretDealPage.jsx'));
 function RouteLoader() {
   return (
     <div className="max-w-md mx-auto my-10 px-4">
-      <div className="box p-5 bg-white text-center flex flex-col items-center gap-2.5 shadow-b6">
+      <div className="box p-5 text-center flex flex-col items-center gap-2.5 shadow-b6">
         <img src={SPRITES.watch1.src} alt="" draggable={false} className="w-14 h-14 object-contain mascot-breathe" />
-        <p className="font-mono text-xs font-extrabold uppercase text-ink">Loading page…</p>
+        <p className="font-mono text-xs font-extrabold uppercase text-fg">Loading page…</p>
       </div>
     </div>
   );
@@ -194,7 +194,7 @@ export default function App() {
       {isAdmin && (helpTicketAlert || missionAlert || passwordResetAlert || reflectionAlert || secretDealAlert) && (
         <div className="fixed top-3 right-3 left-3 sm:left-auto sm:w-96 z-50 flex flex-col gap-2">
           {helpTicketAlert && (
-            <div className="border-[3px] border-ink rounded-2xl bg-[#FFE600] shadow-b8 p-3.5 flex items-start justify-between gap-3">
+            <div className="border-[3px] border-ink rounded-2xl bg-[#FFE600] text-ink shadow-b8 p-3.5 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-[11px] font-extrabold uppercase text-hot">
                   {helpTicketAlert.category === 'facilitator'
@@ -229,7 +229,7 @@ export default function App() {
             </div>
           )}
           {missionAlert && (
-            <div className="border-[3px] border-ink rounded-2xl bg-neon shadow-b8 p-3.5 flex items-start justify-between gap-3">
+            <div className="border-[3px] border-ink rounded-2xl bg-neon text-ink shadow-b8 p-3.5 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-[11px] font-extrabold uppercase text-ink">
                   🎯 New Mission Submission · +{missionAlert.points} PTS
@@ -260,7 +260,7 @@ export default function App() {
             </div>
           )}
           {passwordResetAlert && (
-            <div className="border-[3px] border-ink rounded-2xl bg-[#FF94B8] shadow-b8 p-3.5 flex items-start justify-between gap-3">
+            <div className="border-[3px] border-ink rounded-2xl bg-[#FF94B8] text-ink shadow-b8 p-3.5 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-[11px] font-extrabold uppercase text-ink">
                   🔑 Password Reset Help Needed
@@ -290,7 +290,7 @@ export default function App() {
             </div>
           )}
           {reflectionAlert && (
-            <div className="border-[3px] border-ink rounded-2xl bg-[#5CE1E6] shadow-b8 p-3.5 flex items-start justify-between gap-3">
+            <div className="border-[3px] border-ink rounded-2xl bg-[#5CE1E6] text-ink shadow-b8 p-3.5 flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <div className="font-mono text-[11px] font-extrabold uppercase text-ink">
                   🪞 Group Reflection Submitted

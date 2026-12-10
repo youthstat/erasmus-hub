@@ -51,8 +51,8 @@ export default function MediaLinkAdminPanel() {
   };
 
   return (
-    <section className="box overflow-hidden bg-white">
-      <div className="bg-neon border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+    <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+      <div className="bg-neon text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
         <span>📷 Photo &amp; Video upload folder link</span>
         <span className={`tag ${hubSettings?.mediaUploadUrl ? 'bg-ink text-white' : 'bg-white text-ink'}`}>
           {hubSettings?.mediaUploadUrl ? 'ACTIVE LINK' : 'NOT SET YET'}
@@ -76,7 +76,7 @@ export default function MediaLinkAdminPanel() {
         </label>
 
         {msg && <p className="font-mono text-xs font-bold text-hot">{msg}</p>}
-        {ok && <p className="border-2 border-ink rounded-xl bg-neon px-3 py-2 font-mono text-xs font-bold">{ok}</p>}
+        {ok && <p className="border-2 border-ink rounded-xl bg-neon text-ink px-3 py-2 font-mono text-xs font-bold">{ok}</p>}
 
         <div className="flex flex-wrap items-center gap-2">
           <button type="submit" disabled={busy} className="btn bg-sun text-ink text-xs disabled:opacity-50">
@@ -87,7 +87,7 @@ export default function MediaLinkAdminPanel() {
               href={cleanHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn bg-white text-ink text-xs"
+              className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg text-xs"
             >
               Test link ↗
             </a>

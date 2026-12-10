@@ -364,7 +364,7 @@ export default function Game2048({ signedIn, serverBest, onSignIn, onSaveScore }
   return (
     <div className="box shadow-b8 overflow-hidden max-w-md w-full mx-auto select-none">
       {/* Top Neo-Brutalist bar */}
-      <div className="bg-ink text-white px-4 py-2.5 flex items-center justify-between gap-2">
+      <div className="bg-ink dark:bg-[#0D0F14] text-white px-4 py-2.5 flex items-center justify-between gap-2 border-b-[3px] border-ink dark:border-line">
         <div className="flex items-center gap-2 min-w-0">
           <img src={mascot.src} alt="" draggable={false} className="w-8 h-8 object-contain shrink-0 mascot-breathe" />
           <div className="min-w-0">
@@ -377,14 +377,14 @@ export default function Game2048({ signedIn, serverBest, onSignIn, onSaveScore }
         )}
       </div>
 
-      <div className="p-3.5 sm:p-5 bg-white flex flex-col gap-3">
+      <div className="p-3.5 sm:p-5 bg-white dark:bg-[#1B1E26] flex flex-col gap-3">
         {/* Score & My Best row */}
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="border-[3px] border-ink rounded-xl bg-ink text-white px-3 py-2 text-center shadow-b2">
+          <div className="border-[3px] border-ink dark:border-line rounded-xl bg-ink dark:bg-[#0D0F14] text-white px-3 py-2 text-center shadow-b2">
             <div className="font-mono text-[10px] font-extrabold uppercase text-white/80">Current score</div>
             <div className="font-mono text-xl sm:text-2xl font-extrabold leading-tight tabular-nums text-white">{score.toLocaleString('en-US')}</div>
           </div>
-          <div className="border-[3px] border-ink rounded-xl bg-[#B89CFF] text-ink px-3 py-2 text-center shadow-b2">
+          <div className="border-[3px] border-ink dark:border-line rounded-xl bg-[#B89CFF] text-ink px-3 py-2 text-center shadow-b2">
             <div className="font-mono text-[10px] font-extrabold uppercase">My best</div>
             <div className="font-mono text-xl sm:text-2xl font-extrabold leading-tight tabular-nums">{best.toLocaleString('en-US')}</div>
           </div>
@@ -416,7 +416,7 @@ export default function Game2048({ signedIn, serverBest, onSignIn, onSaveScore }
                   ▶ Play again
                 </button>
               )}
-              <button type="button" onClick={startGame} className="btn bg-white text-ink text-xs !px-3 !py-2">
+              <button type="button" onClick={startGame} className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg text-xs !px-3 !py-2">
                 ↻ Restart
               </button>
             </>
@@ -424,13 +424,13 @@ export default function Game2048({ signedIn, serverBest, onSignIn, onSaveScore }
         </div>
 
         {(savedMsg || saving) && (
-          <div className="border-2 border-ink rounded-xl bg-paper px-3 py-1.5 font-mono text-[11px] font-bold text-center">
+          <div className="border-2 border-ink dark:border-line rounded-xl bg-paper px-3 py-1.5 font-mono text-[11px] font-bold text-center">
             {saving ? 'Saving your score…' : savedMsg}
           </div>
         )}
 
         {/* 4x4 Sliding Board — exact 25% × 25% slots so tiles never clip or fall outside */}
-        <div className="border-[3px] border-ink rounded-2xl bg-[#E6E1D3] p-1.5 sm:p-2 shadow-b4">
+        <div className="border-[3px] border-ink dark:border-line rounded-2xl bg-[#E6E1D3] dark:bg-[#242834] p-1.5 sm:p-2 shadow-b4">
           <div
             ref={boardRef}
             onPointerDown={onPointerDown}
@@ -442,7 +442,7 @@ export default function Game2048({ signedIn, serverBest, onSignIn, onSaveScore }
             <div className="grid grid-cols-4 grid-rows-4 w-full h-full">
               {Array.from({ length: SIZE * SIZE }).map((_, idx) => (
                 <div key={idx} className="p-1">
-                  <div className="w-full h-full rounded-xl bg-[#F7F5EE] border-2 border-ink/25" />
+                  <div className="w-full h-full rounded-xl bg-[#F7F5EE] dark:bg-[#161922] border-2 border-ink/25 dark:border-line/35" />
                 </div>
               ))}
             </div>
@@ -473,7 +473,7 @@ export default function Game2048({ signedIn, serverBest, onSignIn, onSaveScore }
             {/* Start game overlay before first run */}
             {!started && (
               <div className="absolute inset-0 z-40 bg-ink/60 backdrop-blur-[1px] flex items-center justify-center p-4">
-                <div className="bg-white border-[3px] border-ink rounded-2xl shadow-b6 p-5 text-center max-w-[260px] w-full flex flex-col items-center gap-3">
+                <div className="bg-white dark:bg-[#1B1E26] text-ink dark:text-fg border-[3px] border-ink dark:border-line rounded-2xl shadow-b6 p-5 text-center max-w-[260px] w-full flex flex-col items-center gap-3">
                   <img src={SPRITES.play2048_1.src} alt="" draggable={false} className="w-16 h-16 object-contain mascot-breathe" />
                   <div>
                     <h3 className="text-xl font-extrabold uppercase leading-tight">Ready to play?</h3>
@@ -491,7 +491,7 @@ export default function Game2048({ signedIn, serverBest, onSignIn, onSaveScore }
             {/* Game over / Finished / 2048 overlay */}
             {started && (over || won) && (
               <div className="absolute inset-0 z-40 bg-ink/75 flex items-center justify-center p-4">
-                <div className="bg-white border-4 border-ink rounded-2xl shadow-b6 p-5 text-center max-w-xs w-full flex flex-col gap-3">
+                <div className="bg-white dark:bg-[#1B1E26] text-ink dark:text-fg border-4 border-ink dark:border-line rounded-2xl shadow-b6 p-5 text-center max-w-xs w-full flex flex-col gap-3">
                   <div className="text-3xl">{won ? '🏆' : finishedManually ? '✅' : '🐭'}</div>
                   <h3 className="text-2xl font-extrabold uppercase">
                     {won ? 'You reached 2048!' : finishedManually ? 'Run finished!' : 'Game over!'}

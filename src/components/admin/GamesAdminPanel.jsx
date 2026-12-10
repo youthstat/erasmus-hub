@@ -60,7 +60,7 @@ function WhoPlays({ mode = 'all' }) {
 
   return (
     <section className="box overflow-hidden">
-      <div className="bg-sun border-b-[3px] border-ink px-2.5 py-2 sm:px-4 sm:py-3 font-mono text-[11px] sm:text-sm font-bold uppercase flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+      <div className="bg-sun text-ink border-b-[3px] border-ink px-2.5 py-2 sm:px-4 sm:py-3 font-mono text-[11px] sm:text-sm font-bold uppercase flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
         <span>Who plays {mode === 'sf' ? 'Secret Friend' : mode === 'kg' ? 'Killer Game' : 'which game'}</span>
         <div className="flex flex-wrap gap-1 sm:gap-1.5">
           {showSf && (
@@ -99,14 +99,14 @@ function WhoPlays({ mode = 'all' }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs sm:text-sm">
           <thead>
-            <tr className="bg-[#ebe7e7] border-b-[2.5px] sm:border-b-[3px] border-ink font-mono text-[10px] sm:text-xs uppercase">
+            <tr className="bg-[#ebe7e7] dark:bg-[#232732] border-b-[2.5px] sm:border-b-[3px] border-ink font-mono text-[10px] sm:text-xs uppercase">
               <th className="p-2 sm:p-3">Participant</th>
               <th className="p-2 sm:p-3">Country</th>
               {showSf && <th className="p-2 sm:p-3 text-center">Secret friend</th>}
               {showKg && <th className="p-2 sm:p-3 text-center">Killer game</th>}
             </tr>
           </thead>
-          <tbody className="divide-y-2 divide-ink">
+          <tbody className="divide-y-2 divide-ink dark:divide-line/30">
             {realUsers.map((u) => (
               <tr key={u.id}>
                 <td className="p-2 sm:p-3 font-bold">{u.name}</td>
@@ -423,7 +423,7 @@ function SecretFriendLinks() {
 
       {/* Password gate dialog when trying to reveal one name or manage Secret Friend */}
       {!sfUnlocked && unlockPromptOpen && (
-        <form onSubmit={submitUnlock} className="border-[3px] border-ink rounded-xl bg-[#FFF4B8] p-3 sm:p-4 shadow-b4 flex flex-col gap-2.5 sm:gap-3">
+        <form onSubmit={submitUnlock} className="border-[3px] border-ink rounded-xl bg-[#FFF4B8] text-ink p-3 sm:p-4 shadow-b4 flex flex-col gap-2.5 sm:gap-3">
           <div className="flex items-start justify-between gap-2">
             <div>
               <div className="font-mono text-[11px] sm:text-xs font-extrabold uppercase text-ink">
@@ -456,7 +456,7 @@ function SecretFriendLinks() {
       )}
 
       <section className="box overflow-hidden">
-        <div className="bg-neon border-b-[3px] border-ink px-2.5 py-2 sm:px-4 sm:py-3 font-mono text-[11px] sm:text-sm font-bold uppercase flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+        <div className="bg-neon text-ink border-b-[3px] border-ink px-2.5 py-2 sm:px-4 sm:py-3 font-mono text-[11px] sm:text-sm font-bold uppercase flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
           <span>
             Secret friend pairings · {realPlayers.filter(isJoined).length} joined · {assignedCount} assigned · {revealedCount} revealed
             {unregisteredCount > 0 && ` · ${unregisteredCount} not registered`}
@@ -574,7 +574,7 @@ function SecretFriendLinks() {
             <p className="text-xs sm:text-sm font-bold text-ink leading-snug">
               You are about to erase all <b>{assignedCount}</b> Secret Friend assignment(s), including <b>{revealedCount}</b> where participants have <b>already revealed</b> their match. All current pairings will be archived in <b>Saved History</b> below before clearing so you can view or clean them up later and start a fresh round or new project.
             </p>
-            <label className="flex items-start gap-2 text-xs font-bold cursor-pointer select-none">
+            <label className="flex items-start gap-2 text-xs font-bold text-ink cursor-pointer select-none">
               <input
                 type="checkbox"
                 className="w-4 h-4 mt-0.5 accent-ink cursor-pointer shrink-0"
@@ -606,13 +606,13 @@ function SecretFriendLinks() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
-              <tr className="bg-[#ebe7e7] border-b-[2.5px] sm:border-b-[3px] border-ink font-mono text-[10px] sm:text-xs uppercase">
+              <tr className="bg-[#ebe7e7] dark:bg-[#232732] border-b-[2.5px] sm:border-b-[3px] border-ink font-mono text-[10px] sm:text-xs uppercase">
                 <th className="p-2 sm:p-3">Giver (Participant)</th>
                 <th className="p-2 sm:p-3">→ Secret friend of</th>
                 <th className="p-2 sm:p-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-ink">
+            <tbody className="divide-y-2 divide-ink dark:divide-line/30">
               {rows.map(({ user, player }) => {
                 const targetId = player?.targetId || '';
                 const revealed = !!(targetId && player?.revealed !== false);
@@ -634,7 +634,7 @@ function SecretFriendLinks() {
                           {targetId ? (
                             <span className="inline-flex flex-wrap items-center gap-1 px-1.5 py-0.5 rounded border-[1.5px] border-ink bg-[#FFF4B8] text-ink leading-tight">
                               <span>→ {nameOf(targetId)}</span>
-                              {countryOfId(targetId) && <span className="font-normal text-mute">({countryOfId(targetId)})</span>}
+                              {countryOfId(targetId) && <span className="font-normal text-ink/65">({countryOfId(targetId)})</span>}
                             </span>
                           ) : (
                             <span className="text-mute font-normal">→ Not assigned yet</span>
@@ -647,14 +647,14 @@ function SecretFriendLinks() {
                         <button
                           type="button"
                           onClick={() => openUnlockGate(user)}
-                          className="tag !text-[9px] sm:!text-[11px] bg-paper hover:bg-sun text-ink cursor-pointer border-2 border-ink"
+                          className="tag !text-[9px] sm:!text-[11px] bg-paper hover:bg-sun text-ink dark:text-fg hover:text-ink cursor-pointer border-2 border-ink"
                         >
                           🔒 Hidden — tap
                         </button>
                       ) : rowSingleUnlocked ? (
                         <div className="inline-flex flex-wrap items-center gap-1 font-mono text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg border-2 border-ink bg-[#FFF4B8] text-ink">
                           <span>{targetId ? nameOf(targetId) : '— Not assigned yet'}</span>
-                          {targetId && countryOfId(targetId) && <span className="text-mute font-normal">({countryOfId(targetId)})</span>}
+                          {targetId && countryOfId(targetId) && <span className="text-ink/65 font-normal">({countryOfId(targetId)})</span>}
                           <button
                             type="button"
                             onClick={() => hideSingleRow(user.id)}
@@ -667,15 +667,15 @@ function SecretFriendLinks() {
                         <div className="inline-flex flex-wrap items-center gap-1 font-mono text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg border-2 border-ink bg-[#ebe7e7] text-ink">
                           <span>🔒</span>
                           <span>{nameOf(targetId)}</span>
-                          {countryOfId(targetId) && <span className="text-mute font-normal">({countryOfId(targetId)})</span>}
-                          <span className="text-[9px] sm:text-[10px] uppercase text-mute">(locked)</span>
+                          {countryOfId(targetId) && <span className="text-ink/65 font-normal">({countryOfId(targetId)})</span>}
+                          <span className="text-[9px] sm:text-[10px] uppercase text-ink/65">(locked)</span>
                         </div>
                       ) : (
                         <select
                           disabled={busy}
                           value={targetId}
                           onChange={(e) => changeTarget(user.id, e.target.value)}
-                          className="border-2 border-ink rounded-lg px-1.5 sm:px-2 py-1 font-mono text-[10px] sm:text-xs font-bold bg-white min-w-[110px] max-w-[140px] sm:min-w-[210px] sm:max-w-none"
+                          className="border-2 border-ink rounded-lg px-1.5 sm:px-2 py-1 font-mono text-[10px] sm:text-xs font-bold bg-white dark:bg-[#14171F] text-ink dark:text-fg min-w-[110px] max-w-[140px] sm:min-w-[210px] sm:max-w-none"
                         >
                           <option value="">— Not assigned —</option>
                           {realPlaying
@@ -704,7 +704,7 @@ function SecretFriendLinks() {
                       ) : targetId ? (
                         <span className="tag !text-[9px] sm:!text-[11px] bg-sun text-ink">PRE-ASSIGNED</span>
                       ) : isJoined(player) ? (
-                        <span className="tag !text-[9px] sm:!text-[11px] bg-white">JOINED</span>
+                        <span className="tag !text-[9px] sm:!text-[11px] bg-white dark:bg-[#232732] text-ink dark:text-fg">JOINED</span>
                       ) : (
                         <span className="font-mono text-[10px] sm:text-xs text-mute">Waiting</span>
                       )}
@@ -725,8 +725,8 @@ function SecretFriendLinks() {
 
       {/* Saved pairing history archive (visible only when unlocked, for future projects) */}
       {sfUnlocked && (
-        <section className="box overflow-hidden bg-white">
-          <div className="bg-[#ECEBE4] border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+        <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+          <div className="bg-[#ECEBE4] dark:bg-[#232732] text-ink dark:text-fg border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
             <span>🕘 Saved Secret Friend History · {pairingHistory.length} saved</span>
             {pairingHistory.length > 0 && (
               confirmClearHistory ? (
@@ -743,7 +743,7 @@ function SecretFriendLinks() {
                     type="button"
                     disabled={busy}
                     onClick={() => setConfirmClearHistory(false)}
-                    className="tag bg-white text-ink cursor-pointer"
+                    className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg cursor-pointer"
                   >
                     Cancel
                   </button>
@@ -753,7 +753,7 @@ function SecretFriendLinks() {
                   type="button"
                   disabled={busy}
                   onClick={() => setConfirmClearHistory(true)}
-                  className="tag bg-white hover:bg-hot hover:text-white text-ink cursor-pointer"
+                  className="tag bg-white dark:bg-[#232732] hover:bg-hot hover:text-white text-ink dark:text-fg cursor-pointer"
                 >
                   Clear all history
                 </button>
@@ -773,9 +773,9 @@ function SecretFriendLinks() {
                   : `Saved round #${pairingHistory.length - idx}`;
                 return (
                   <div key={snap.id} className="border-2 border-ink rounded-xl overflow-hidden bg-paper">
-                    <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-white">
+                    <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#1B1E26]">
                       <div className="min-w-0">
-                        <div className="font-mono text-xs font-extrabold uppercase text-ink">
+                        <div className="font-mono text-xs font-extrabold uppercase text-ink dark:text-fg">
                           {when}
                         </div>
                         <div className="font-mono text-[11px] text-mute">
@@ -794,7 +794,7 @@ function SecretFriendLinks() {
                           type="button"
                           disabled={busy}
                           onClick={() => handleDeleteSnapshot(snap.id)}
-                          className="tag bg-white hover:bg-hot hover:text-white text-ink cursor-pointer"
+                          className="tag bg-white dark:bg-[#232732] hover:bg-hot hover:text-white text-ink dark:text-fg cursor-pointer"
                           title="Delete this archived round from memory"
                         >
                           ✕ Delete
@@ -802,7 +802,7 @@ function SecretFriendLinks() {
                       </div>
                     </div>
                     {expanded && (
-                      <div className="border-t-2 border-ink/20 divide-y divide-ink/15 max-h-72 overflow-y-auto bg-paper">
+                      <div className="border-t-2 border-ink/20 dark:border-line/20 divide-y divide-ink/15 dark:divide-line/20 max-h-72 overflow-y-auto bg-paper">
                         {(snap.pairs || []).map((pair, pIdx) => (
                           <div key={`${snap.id}-${pair.giverId || pIdx}`} className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                             <span className="min-w-0">
@@ -812,7 +812,7 @@ function SecretFriendLinks() {
                               <b>{pair.targetName}</b>
                               {pair.targetCountry ? <span className="text-mute"> ({pair.targetCountry})</span> : null}
                             </span>
-                            <span className={`tag !text-[9px] ${pair.revealed ? 'bg-neon text-ink' : 'bg-white text-mute'}`}>
+                            <span className={`tag !text-[9px] ${pair.revealed ? 'bg-neon text-ink' : 'bg-white dark:bg-[#232732] text-mute'}`}>
                               {pair.revealed ? 'REVEALED' : 'HIDDEN'}
                             </span>
                           </div>
@@ -828,14 +828,14 @@ function SecretFriendLinks() {
       )}
 
       {sfUnlocked && demoPairs.length > 0 && (
-        <div className="border-[3px] border-ink rounded-xl bg-[#B89CFF]/30 p-4 flex flex-col gap-2">
+        <div className="border-[3px] border-ink rounded-xl bg-[#B89CFF]/30 dark:bg-[#B89CFF]/20 p-4 flex flex-col gap-2">
           <div className="font-mono text-xs font-extrabold uppercase">🐭 Demo showcase pairing (isolated from participants)</div>
           <div className="flex flex-wrap gap-2 text-xs font-mono">
             {demoPairs.map((p) => {
               const uName = users.find((u) => u.id === p.id)?.name || p.id;
               const tName = users.find((u) => u.id === p.targetId)?.name || p.targetName || '—';
               return (
-                <span key={p.id} className="tag bg-white text-ink">
+                <span key={p.id} className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg">
                   <b>{uName}</b> → <b>{tName}</b> (pw: 1234)
                 </span>
               );
@@ -1001,7 +1001,7 @@ function KillerLinks() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
-              <tr className="bg-[#ebe7e7] border-b-[2.5px] sm:border-b-[3px] border-ink font-mono text-[10px] sm:text-xs uppercase">
+              <tr className="bg-[#ebe7e7] dark:bg-[#232732] border-b-[2.5px] sm:border-b-[3px] border-ink font-mono text-[10px] sm:text-xs uppercase">
                 <th className="p-1.5 sm:p-3">Player</th>
                 <th className="p-1.5 sm:p-3">→ Hunts</th>
                 <th className="p-1.5 sm:p-3">Weapon</th>
@@ -1010,7 +1010,7 @@ function KillerLinks() {
                 <th className="p-1.5 sm:p-3" />
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-ink">
+            <tbody className="divide-y-2 divide-ink dark:divide-line/30">
               {rows.map((p) => {
                 const isPreAssignedHidden = !p.dead && p.targetId && p.revealed === false;
                 return (
@@ -1024,7 +1024,7 @@ function KillerLinks() {
                         <span className={`tag !text-[9px] sm:!text-[11px] ${p.dead ? 'bg-hot text-white' : 'bg-neon text-ink'}`}>{p.dead ? 'KILLED' : 'ALIVE'}</span>
                         {isPreAssignedHidden && <span className="tag !text-[9px] sm:!text-[11px] bg-sun text-ink">PRE-ASSIGNED</span>}
                       </div>
-                      {p.dead && p.killStory && <div className="mt-1 text-[11px] sm:text-xs text-ink max-w-xs whitespace-normal">{KILL_MOODS.find((m) => m.id === p.killStory.difficulty)?.label}{p.killStory.text ? ` “${p.killStory.text}”` : ''}</div>}
+                      {p.dead && p.killStory && <div className="mt-1 text-[11px] sm:text-xs text-ink dark:text-fg max-w-xs whitespace-normal">{KILL_MOODS.find((m) => m.id === p.killStory.difficulty)?.label}{p.killStory.text ? ` “${p.killStory.text}”` : ''}</div>}
                       {p.dead && p.killSecret && <div className="mt-1 text-[11px] sm:text-xs text-mute">story kept secret</div>}
                     </td>
                     <td className="p-1.5 sm:p-3">
@@ -1036,7 +1036,7 @@ function KillerLinks() {
                           <button type="button" disabled={busy} className="tag !text-[9px] sm:!text-[11px] bg-white text-ink cursor-pointer" onClick={() => setConfirmEliminateId(null)}>Cancel</button>
                         </div>
                       ) : (
-                        <button type="button" disabled={busy} className="tag !text-[9px] sm:!text-[11px] bg-white cursor-pointer" onClick={() => setConfirmEliminateId(p.id)}>ELIMINATE</button>
+                        <button type="button" disabled={busy} className="tag !text-[9px] sm:!text-[11px] bg-white dark:bg-[#232732] text-ink dark:text-fg cursor-pointer" onClick={() => setConfirmEliminateId(p.id)}>ELIMINATE</button>
                       )}
                     </td>
                   </tr>
@@ -1049,11 +1049,11 @@ function KillerLinks() {
       </section>
 
       {demoPairs.length > 0 && (
-        <div className="border-[3px] border-ink rounded-xl bg-[#B89CFF]/30 p-3 sm:p-4 flex flex-col gap-2">
+        <div className="border-[3px] border-ink rounded-xl bg-[#B89CFF]/30 dark:bg-[#B89CFF]/20 p-3 sm:p-4 flex flex-col gap-2">
           <div className="font-mono text-xs font-extrabold uppercase">🐭 Demo Killer Game pairing (isolated from participants)</div>
           <div className="flex flex-wrap gap-2 text-xs font-mono">
             {demoPairs.map((p) => (
-              <span key={p.id} className="tag bg-white text-ink">
+              <span key={p.id} className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg">
                 <b>{nameOf(p.id)}</b> → hunts <b>{p.targetId ? nameOf(p.targetId) : '—'}</b> · item: <b>{p.itemText || '—'}</b>
               </span>
             ))}

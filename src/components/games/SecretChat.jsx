@@ -14,10 +14,10 @@ const Bubble = ({ side = 'left', who, children, dim }) => (
   <div className={`flex flex-col ${side === 'right' ? 'items-end' : 'items-start'}`}>
     <span className="font-mono text-[10px] font-bold uppercase text-mute mb-0.5 px-1.5">{who}</span>
     <div
-      className={`max-w-[85%] border-[2.5px] border-ink rounded-2xl ${
+      className={`max-w-[85%] border-[2.5px] border-ink dark:border-line rounded-2xl ${
         side === 'right'
           ? 'rounded-br-sm bg-[#FFE875] text-ink'
-          : 'rounded-bl-sm bg-white text-ink'
+          : 'rounded-bl-sm bg-white dark:bg-[#232732] text-ink dark:text-fg'
       } px-3.5 py-2 text-xs sm:text-sm font-medium break-words shadow-b2 ${dim ? 'opacity-65 italic' : ''}`}
     >
       {children}
@@ -45,7 +45,7 @@ function ReplyBox({ placeholder, btnLabel, onSend }) {
     <form onSubmit={send} className="flex items-end gap-2 w-full pl-1">
       <input
         type="text"
-        className="input !shadow-none flex-1 !py-1.5 !px-3 text-xs sm:text-sm bg-white"
+        className="input !shadow-none flex-1 !py-1.5 !px-3 text-xs sm:text-sm bg-white dark:bg-[#14171F]"
         maxLength={SF_ANSWER_MAX}
         value={text}
         placeholder={placeholder}
@@ -106,16 +106,16 @@ function SecretDmWindow({
   };
 
   return (
-    <section className="box shadow-b8 overflow-hidden flex flex-col bg-[#fbf8f1]">
-      <div className="bg-[#FFF6D6] border-b-[3px] border-ink px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center gap-2.5">
+    <section className="box shadow-b8 overflow-hidden flex flex-col bg-[#fbf8f1] dark:bg-[#1B1E26]">
+      <div className="bg-[#FFF6D6] dark:bg-[#232732] border-b-[3px] border-ink dark:border-line px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center gap-2.5">
         <img src={V2_STICKERS.mouseLovechat} alt="" className="w-9 h-9 object-contain shrink-0" draggable={false} />
         <div className="min-w-0 flex-1">
           <div className="font-extrabold uppercase leading-tight break-words text-sm sm:text-base">{title}</div>
-          <div className="font-mono text-[10px] sm:text-[11px] text-[#4b4731]">{sub}</div>
+          <div className="font-mono text-[10px] sm:text-[11px] text-[#4b4731] dark:text-mute">{sub}</div>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 justify-end shrink-0">
           {unreadBadge > 0 && <span className="tag bg-hot text-white">{unreadBadge} new</span>}
-          <span className="tag bg-white text-ink">{leftCount} / {limit} today</span>
+          <span className="tag bg-white dark:bg-[#1B1E26] text-ink dark:text-fg">{leftCount} / {limit} today</span>
           {messageCount > 0 && onClearHistory && (
             confirmClear ? (
               <div className="inline-flex items-center gap-1">
@@ -131,7 +131,7 @@ function SecretDmWindow({
                   type="button"
                   disabled={clearing}
                   onClick={() => setConfirmClear(false)}
-                  className="tag bg-white text-ink cursor-pointer"
+                  className="tag bg-white dark:bg-[#1B1E26] text-ink dark:text-fg cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -141,7 +141,7 @@ function SecretDmWindow({
                 type="button"
                 onClick={() => setConfirmClear(true)}
                 title="Clear chat history"
-                className="tag bg-white text-ink hover:bg-hot hover:text-white cursor-pointer inline-flex items-center gap-1"
+                className="tag bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-hot hover:text-white cursor-pointer inline-flex items-center gap-1"
               >
                 <img src={V2_STICKERS.uiTrashOpen} alt="" className="w-3.5 h-3.5 object-contain shrink-0" draggable={false} />
                 <span>Clear history</span>
@@ -153,16 +153,16 @@ function SecretDmWindow({
 
       <div
         ref={scrollRef}
-        className="bg-[#fbf8f1] px-3.5 py-4 flex flex-col gap-3 min-h-[280px] sm:min-h-[340px] max-h-[54vh] overflow-y-auto"
+        className="bg-[#fbf8f1] dark:bg-[#14171F] px-3.5 py-4 flex flex-col gap-3 min-h-[280px] sm:min-h-[340px] max-h-[54vh] overflow-y-auto"
       >
         {children}
       </div>
 
-      <form onSubmit={onComposerSubmit} className="border-t-[3px] border-ink bg-white p-3 flex flex-col gap-1.5">
+      <form onSubmit={onComposerSubmit} className="border-t-[3px] border-ink dark:border-line bg-white dark:bg-[#1B1E26] p-3 flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <input
             type="text"
-            className="input !shadow-none flex-1 !py-2 !px-3.5 text-xs sm:text-sm rounded-full bg-[#fbf8f1]"
+            className="input !shadow-none flex-1 !py-2 !px-3.5 text-xs sm:text-sm rounded-full bg-[#fbf8f1] dark:bg-[#14171F]"
             maxLength={SF_QUESTION_MAX}
             disabled={composerDisabled}
             value={composerValue}
@@ -378,14 +378,14 @@ export function ChatFromFriend() {
 export function ChatRules() {
   return (
     <div className="grid grid-cols-1 gap-3">
-      <Card title="Chat rules" cls="bg-white">
+      <Card title="Chat rules" cls="bg-white dark:bg-[#1B1E26]">
         <List mark="•" items={[
           `Both you and your secret friend can start up to ${SF_DAILY_QUESTIONS} messages a day.`,
           'The chat is anonymous: you see “Your secret friend”, never their name.',
           'Nobody is forced to reply — you can answer whenever you want.',
         ]} />
       </Card>
-      <Card title="✓ Good messages · ✕ Never" cls="bg-[#FFF6D6]">
+      <Card title="✓ Good messages · ✕ Never" cls="bg-[#FFF6D6] text-ink">
         <List mark="✓" items={['Ask about tastes, snacks, hobbies, music, allergies.', 'Be kind and a little playful.']} />
         <List mark="✕" items={['Do not ask “who are you?” and do not give hints about yourself.', 'No rude, personal or hurtful questions.']} />
       </Card>

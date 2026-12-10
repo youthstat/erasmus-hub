@@ -13,7 +13,7 @@ Official link: ${APP_URL}
 ──────────────────────────
 🤖 ANDROID (Google Chrome)
 ──────────────────────────
-1. Open ${APP_URL} in Google Chrome (if you opened it inside Telegram, WhatsApp, or Instagram, tap ⋮ → "Open in Chrome" first).
+1. Open ${APP_URL} directly in Google Chrome (if you opened it inside another app's built-in browser, tap ⋮ → "Open in Chrome" first).
 2. Tap the yellow ↓ Install button at the top bar of the site (or tap Chrome's ⋮ menu in the top-right corner).
 3. Tap "Install app" or "Add to Home screen".
 4. Tap "Install" to confirm — the Hub Youth icon will appear on your Home Screen and work even on weak Wi-Fi!
@@ -21,7 +21,7 @@ Official link: ${APP_URL}
 ──────────────────────────
 🍎 IPHONE / IPAD (Safari)
 ──────────────────────────
-1. Open ${APP_URL} in Safari (Apple requires Safari — not Chrome or Telegram/Instagram in-app browsers).
+1. Open ${APP_URL} directly in Safari (Apple requires Safari — not Chrome or another app's built-in browser).
 2. Tap the Share icon (square with an upward arrow ↑) at the bottom of Safari.
 3. Scroll down and tap "Add to Home Screen".
 4. Tap "Add" in the top-right corner — the Hub Youth icon will appear on your Home Screen!`;
@@ -99,7 +99,7 @@ export default function PWAInstallButton() {
     {
       n: '01',
       title: 'Open in Google Chrome',
-      text: 'Open the Hub link in Google Chrome (not inside Telegram, Instagram, or WhatsApp).',
+      text: 'Open the Hub link directly in Google Chrome (not inside another app’s built-in browser).',
       visual: (
         <span className="w-9 h-9 rounded-lg border-2 border-ink bg-[#E8F4FF] text-cobalt flex items-center justify-center font-mono text-xs font-extrabold shrink-0">
           🌐
@@ -130,7 +130,7 @@ export default function PWAInstallButton() {
     {
       n: '01',
       title: 'Open in Safari',
-      text: 'Open the Hub link in Safari (iPhone requires Safari — Chrome or Telegram in-app browsers do not show this option).',
+      text: 'Open the Hub link in Safari (iPhone requires Safari — Chrome or in-app browsers do not show this option).',
       visual: (
         <span className="w-9 h-9 rounded-lg border-2 border-ink bg-[#E8F4FF] text-cobalt flex items-center justify-center font-mono text-sm font-extrabold shrink-0">
           🧭
@@ -194,10 +194,7 @@ export default function PWAInstallButton() {
                 </span>
               </div>
               <div className="min-w-0 flex-1">
-                <span className="inline-block bg-white border-[1.5px] border-ink rounded px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold uppercase tracking-wider text-ink">
-                  Home Screen App · Offline Cache
-                </span>
-                <h3 className="text-base sm:text-lg font-extrabold uppercase leading-tight mt-1">
+                <h3 className="text-base sm:text-lg font-extrabold uppercase leading-tight">
                   Install Hub for Youth
                 </h3>
                 <p className="text-[11px] sm:text-xs font-semibold text-ink/85 leading-snug mt-0.5">
@@ -213,14 +210,14 @@ export default function PWAInstallButton() {
             </div>
 
             {/* Official URL Bar with Copy */}
-            <div className="border-2 border-ink rounded-xl bg-paper p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="border-2 border-ink dark:border-line rounded-xl bg-paper p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-mono text-[10px] font-extrabold uppercase text-mute">Official Hub Link</div>
                 <a
                   href={APP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-mono text-[11px] sm:text-xs font-bold text-cobalt underline break-all"
+                  className="font-mono text-[11px] sm:text-xs font-bold text-cobalt dark:text-[#7AA2FF] underline break-all"
                 >
                   {APP_URL}
                 </a>
@@ -229,7 +226,7 @@ export default function PWAInstallButton() {
                 type="button"
                 onClick={() => handleCopy(APP_URL, setCopiedLink)}
                 className={`btn !px-3 !py-1.5 min-h-[40px] text-[11px] shrink-0 ${
-                  copiedLink ? 'bg-neon text-ink' : 'bg-white text-ink'
+                  copiedLink ? 'bg-neon text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                 }`}
               >
                 {copiedLink ? '✓ Copied Link' : 'Copy Link'}
@@ -238,7 +235,7 @@ export default function PWAInstallButton() {
 
             {isInAppBrowser && (
               <div className="border-2 border-ink rounded-xl bg-[#FFF3B0] px-3 py-2 text-xs font-semibold text-ink">
-                <b>Tip:</b> You are inside an in-app browser (e.g. Telegram or Instagram). Tap the menu button and choose <b>Open in Chrome</b> (Android) or <b>Open in Safari</b> (iPhone) before installing.
+                <b>Tip:</b> You are inside an in-app browser. Tap the menu button and choose <b>Open in Chrome</b> (Android) or <b>Open in Safari</b> (iPhone) before installing.
               </div>
             )}
 
@@ -252,7 +249,7 @@ export default function PWAInstallButton() {
                 className={`border-[2.5px] border-ink rounded-xl px-3 py-2.5 min-h-[44px] font-mono text-xs font-extrabold uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
                   platform === 'android'
                     ? 'bg-neon text-ink shadow-b4 -translate-y-0.5'
-                    : 'bg-white text-ink/80 hover:bg-paper'
+                    : 'bg-white dark:bg-[#232732] text-ink/80 dark:text-fg/85 hover:bg-paper'
                 }`}
               >
                 <span aria-hidden="true">🤖</span>
@@ -266,7 +263,7 @@ export default function PWAInstallButton() {
                 className={`border-[2.5px] border-ink rounded-xl px-3 py-2.5 min-h-[44px] font-mono text-xs font-extrabold uppercase flex items-center justify-center gap-2 transition cursor-pointer ${
                   platform === 'ios'
                     ? 'bg-[#FFE200] text-ink shadow-b4 -translate-y-0.5'
-                    : 'bg-white text-ink/80 hover:bg-paper'
+                    : 'bg-white dark:bg-[#232732] text-ink/80 dark:text-fg/85 hover:bg-paper'
                 }`}
               >
                 <span aria-hidden="true">🍎</span>
@@ -277,23 +274,23 @@ export default function PWAInstallButton() {
             {/* Active Platform Instructions Panel */}
             <div
               role="tabpanel"
-              className={`border-[2.5px] border-ink rounded-2xl p-3 sm:p-4 flex flex-col gap-3 ${
-                platform === 'ios' ? 'bg-[#FFFDF2]' : 'bg-[#F3FFF7]'
+              className={`border-[2.5px] border-ink dark:border-line rounded-2xl p-3 sm:p-4 flex flex-col gap-3 ${
+                platform === 'ios' ? 'bg-[#FFFDF2] dark:bg-[#232732]' : 'bg-[#F3FFF7] dark:bg-[#1E2623]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-extrabold uppercase text-ink">
+                <span className="font-mono text-[11px] font-extrabold uppercase text-ink dark:text-fg">
                   {platform === 'ios' ? 'Safari on iOS Instructions' : 'Google Chrome on Android'}
                 </span>
-                <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-ink bg-white text-ink">
+                <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded border border-ink dark:border-line bg-white dark:bg-[#1B1E26] text-ink dark:text-fg">
                   {platform === 'ios' ? 'Safari Required' : 'Chrome Browser'}
                 </span>
               </div>
 
               {/* 1-Tap Native Install CTA when ready on Android / Desktop */}
               {platform === 'android' && isInstallable && (
-                <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-b2">
-                  <div className="text-xs font-bold text-ink">
+                <div className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-b2">
+                  <div className="text-xs font-bold text-ink dark:text-fg">
                     Your browser is ready for 1-tap installation!
                   </div>
                   <button
@@ -309,24 +306,24 @@ export default function PWAInstallButton() {
               )}
 
               {installMsg && (
-                <p className="font-mono text-[11px] font-bold text-cobalt">{installMsg}</p>
+                <p className="font-mono text-[11px] font-bold text-cobalt dark:text-[#7AA2FF]">{installMsg}</p>
               )}
 
               <div className="flex flex-col gap-2.5">
                 {steps.map((s) => (
                   <div
                     key={s.n}
-                    className="border-2 border-ink rounded-xl bg-white p-2.5 sm:p-3 flex items-center gap-3 shadow-[2px_2px_0_#111]"
+                    className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-2.5 sm:p-3 flex items-center gap-3 shadow-b2"
                   >
                     {s.visual}
                     <div className="min-w-0 flex-1">
-                      <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
+                      <div className="font-mono text-[10px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
                         Step {s.n}
                       </div>
-                      <div className="text-xs sm:text-sm font-extrabold text-ink leading-tight">
+                      <div className="text-xs sm:text-sm font-extrabold text-ink dark:text-fg leading-tight">
                         {s.title}
                       </div>
-                      <p className="text-[11px] sm:text-xs font-medium text-ink/85 leading-snug mt-0.5">
+                      <p className="text-[11px] sm:text-xs font-medium text-ink/85 dark:text-mute leading-snug mt-0.5">
                         {s.text}
                       </p>
                     </div>
@@ -336,12 +333,12 @@ export default function PWAInstallButton() {
             </div>
 
             {/* Footer Actions: Copy Full English Guide + Close */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t-2 border-ink/15">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t-2 border-ink/15 dark:border-line/35">
               <button
                 type="button"
                 onClick={() => handleCopy(ENGLISH_PWA_INSTALL_GUIDE, setCopiedGuide)}
                 className={`btn !px-3 !py-2 min-h-[44px] text-[11px] ${
-                  copiedGuide ? 'bg-neon text-ink' : 'bg-white text-ink'
+                  copiedGuide ? 'bg-neon text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                 }`}
               >
                 {copiedGuide ? '✓ English Guide Copied' : 'Copy English Guide'}
@@ -349,7 +346,7 @@ export default function PWAInstallButton() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="btn bg-ink text-[#FFE600] !px-4 !py-2 min-h-[44px] text-xs"
+                className="btn bg-ink dark:bg-[#FFE600] text-[#FFE600] dark:text-ink !px-4 !py-2 min-h-[44px] text-xs"
               >
                 Got it
               </button>

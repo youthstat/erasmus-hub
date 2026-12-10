@@ -1,4 +1,4 @@
-const PALETTE = ['bg-sun', 'bg-cobalt text-white', 'bg-neon', 'bg-hot text-white'];
+const PALETTE = ['bg-sun text-ink', 'bg-cobalt text-white', 'bg-neon text-ink', 'bg-hot text-white'];
 export function categoryColor(name = '') {
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 997;

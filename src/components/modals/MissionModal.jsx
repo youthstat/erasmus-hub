@@ -6,6 +6,7 @@ import { PROOF_TYPES } from '../../data/categories.js';
 import { proofTypeOf, proofHintOf, normalizeUrl, deadlineText, isExpired } from '../../utils/mission.js';
 import { coinsForPoints } from '../../firebase/wallet.js';
 import ModalShell from './ModalShell.jsx';
+import ConfirmModal from './ConfirmModal.jsx';
 
 export default function MissionModal({ mission, returnToList = false }) {
   const {
@@ -35,6 +36,7 @@ export default function MissionModal({ mission, returnToList = false }) {
   const [comment, setComment] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [confirmState, setConfirmState] = useState(null);
 
   const handleBack = () => {
     if (returnToList) openMissions();
@@ -81,7 +83,7 @@ export default function MissionModal({ mission, returnToList = false }) {
 
   return (
     <ModalShell title="Mission briefing" onClose={closeModal} maxW="max-w-3xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink dark:border-line">
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
           <span className={`tag shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs ${categoryColor(mission.category)}`}>{mission.category}</span>
           <span className={`tag shadow-b2 !px-2 !py-0.5 !text-[10px] sm:!text-xs whitespace-nowrap ${pointsBadgeColor(mission.category, 'bg-sun')}`}>+{mission.points} PTS</span>
@@ -91,14 +93,14 @@ export default function MissionModal({ mission, returnToList = false }) {
             </span>
           )}
         </div>
-        <span className={`font-mono text-xs font-bold ${expired ? 'text-hot' : 'text-[#4b4731]'}`}>
+        <span className={`font-mono text-xs font-bold ${expired ? 'text-hot' : 'text-[#4b4731] dark:text-mute'}`}>
           {mission.recurrence}{deadlineText(mission) && ` // ${expired ? 'CLOSED' : 'UNTIL'} ${deadlineText(mission)}`}
         </span>
       </div>
 
       <h2 className="text-lg sm:text-xl font-bold uppercase leading-tight">{mission.title}</h2>
 
-      <div className="p-3.5 sm:p-4 bg-[#f6f3f2] border-[3px] border-ink rounded-xl shadow-b4 flex flex-col gap-2.5">
+      <div className="p-3.5 sm:p-4 bg-[#f6f3f2] dark:bg-[#232732] border-[3px] border-ink dark:border-line rounded-xl shadow-b4 flex flex-col gap-2.5">
         <div>
           <div className="font-mono text-[11px] font-bold uppercase mb-1">What to do</div>
           <p className="text-xs sm:text-sm leading-relaxed whitespace-pre-line">{mission.details}</p>
@@ -117,7 +119,7 @@ export default function MissionModal({ mission, returnToList = false }) {
         )}
       </div>
 
-      <div className="p-3 sm:p-3.5 bg-sun border-[3px] border-ink rounded-xl shadow-b4 flex flex-col gap-2">
+      <div className="p-3 sm:p-3.5 bg-sun text-ink border-[3px] border-ink rounded-xl shadow-b4 flex flex-col gap-2">
         <div>
           <div className="font-mono text-xs font-extrabold uppercase">Required proof: {PROOF_TYPES[type].short}</div>
           {hint && <p className="text-xs font-medium mt-0.5">{hint}</p>}
@@ -130,7 +132,7 @@ export default function MissionModal({ mission, returnToList = false }) {
 
         {!blocked && type === 'link' && (
           <input
-            className="input !py-2 text-xs sm:text-sm bg-white"
+            className="input !py-2 text-xs sm:text-sm bg-white dark:bg-[#14171F] dark:text-fg"
             placeholder="Paste proof link (https://…)"
             value={link}
             onChange={(e) => { setLink(e.target.value); setErr(''); }}
@@ -138,7 +140,7 @@ export default function MissionModal({ mission, returnToList = false }) {
         )}
         {!blocked && type === 'comment' && (
           <textarea
-            className="input !py-2 text-xs sm:text-sm bg-white"
+            className="input !py-2 text-xs sm:text-sm bg-white dark:bg-[#14171F] dark:text-fg"
             rows={3}
             placeholder="Write your short proof or answer…"
             value={comment}
@@ -159,14 +161,19 @@ export default function MissionModal({ mission, returnToList = false }) {
       {expired && <p className="font-mono text-xs font-bold text-hot">The deadline has passed.</p>}
 
       {isAdmin && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 border-ink bg-paper">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 border-ink dark:border-line bg-paper">
           <span className="font-mono text-[10px] font-extrabold uppercase text-mute">Organizer controls</span>
           <div className="flex flex-wrap gap-2">
             {doneCount > 0 && (
               <button
                 type="button"
-                className="btn bg-white !px-2.5 !py-1 text-[11px]"
-                onClick={() => confirm(`Clear everyone who completed this mission (${doneCount})? Points already paid stay.`) && clearSubmissions(mission.id)}
+                className="btn bg-white dark:bg-[#232732] dark:text-fg !px-2.5 !py-1 text-[11px]"
+                onClick={() => setConfirmState({
+                  title: 'Clear completions',
+                  message: `Clear everyone who completed this mission (${doneCount})? Points already paid stay.`,
+                  confirmLabel: 'Clear done',
+                  onConfirm: () => clearSubmissions(mission.id),
+                })}
               >
                 Clear done ({doneCount})
               </button>
@@ -174,13 +181,21 @@ export default function MissionModal({ mission, returnToList = false }) {
             <button
               type="button"
               className="btn bg-hot text-white !px-2.5 !py-1 text-[11px]"
-              onClick={() => { if (confirm('Delete this mission?')) { deleteMission(mission.id); closeModal(); } }}
+              onClick={() => setConfirmState({
+                title: 'Delete mission',
+                message: `Delete "${mission.title}"?`,
+                confirmLabel: 'Delete',
+                onConfirm: () => {
+                  deleteMission(mission.id);
+                  closeModal();
+                },
+              })}
             >
               Delete
             </button>
             <button
               type="button"
-              className="btn bg-sun !px-2.5 !py-1 text-[11px]"
+              className="btn bg-sun text-ink !px-2.5 !py-1 text-[11px]"
               onClick={() => openEditor(mission)}
             >
               Edit
@@ -189,8 +204,8 @@ export default function MissionModal({ mission, returnToList = false }) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2.5 pt-2 border-t-2 border-ink">
-        <button type="button" className="btn bg-white text-ink !py-2 text-xs sm:text-sm" onClick={handleBack}>
+      <div className="grid grid-cols-2 gap-2.5 pt-2 border-t-2 border-ink dark:border-line">
+        <button type="button" className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !py-2 text-xs sm:text-sm" onClick={handleBack}>
           ← Back
         </button>
         <button
@@ -202,6 +217,20 @@ export default function MissionModal({ mission, returnToList = false }) {
           {doneBtnLabel}
         </button>
       </div>
+      {confirmState && (
+        <ConfirmModal
+          title={confirmState.title}
+          message={confirmState.message}
+          confirmLabel={confirmState.confirmLabel}
+          zClass="z-[70]"
+          onCancel={() => setConfirmState(null)}
+          onConfirm={() => {
+            const fn = confirmState.onConfirm;
+            setConfirmState(null);
+            fn?.();
+          }}
+        />
+      )}
     </ModalShell>
   );
 }

@@ -281,31 +281,31 @@ export default function MouseRunGame({ signedIn, onSignIn, onExchange }) {
 
   return (
     <div className="flex flex-col gap-4 select-none">
-      <div className="relative border-[3px] border-ink rounded-xl shadow-b8 overflow-hidden bg-paper">
+      <div className="relative border-[3px] border-ink dark:border-line rounded-xl shadow-b8 overflow-hidden bg-paper">
         <canvas ref={canvasRef} width={W} height={H} className="block w-full h-auto" />
         {screen !== 'play' && (
           <div className="absolute inset-0 bg-ink/70 flex items-center justify-center p-3 overflow-y-auto">
-            <div className="w-full max-w-md bg-white border-4 border-ink rounded-2xl shadow-[8px_8px_0_#111] overflow-hidden">
-              <div className={`${screen === 'win' ? 'bg-neon' : screen === 'over' ? 'bg-hot text-white' : 'bg-sun'} px-4 py-2 border-b-[3px] border-ink font-mono font-bold uppercase`}>
+            <div className="w-full max-w-md bg-white dark:bg-[#1B1E26] text-ink dark:text-fg border-4 border-ink dark:border-line rounded-2xl shadow-[8px_8px_0_#111] overflow-hidden">
+              <div className={`${screen === 'win' ? 'bg-neon text-ink' : screen === 'over' ? 'bg-hot text-white' : 'bg-sun text-ink'} px-4 py-2 border-b-[3px] border-ink dark:border-line font-mono font-bold uppercase`}>
                 ■ {screen === 'menu' ? 'Rattie Run' : screen === 'win' ? `Level ${level} clear!` : 'Game over'}
               </div>
               <div className="p-5 flex flex-col gap-3">
                 {screen === 'menu' && (<>
                   <p className="font-bold">Help Rattie Patty run to the flag. Jump over pits, grab ⭐ and dodge everything that wants to bite.</p>
                   <p className="font-mono text-xs">← → speed · ↑ / SPACE jump · or use the on-screen buttons</p>
-                  <button className="btn bg-neon" onClick={() => startLevel(1)}>▶ Play</button>
+                  <button className="btn bg-neon text-ink" onClick={() => startLevel(1)}>▶ Play</button>
                 </>)}
                 {screen !== 'menu' && (<>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="border-[3px] border-ink rounded-xl bg-sun p-2 text-center"><div className="font-mono text-[11px] font-bold uppercase">Stars</div><div className="text-3xl font-extrabold">{sum.stars}</div></div>
-                    <div className="border-[3px] border-ink rounded-xl bg-neon p-2 text-center"><div className="font-mono text-[11px] font-bold uppercase">Worth</div><div className="text-3xl font-extrabold">{sum.points} PT</div></div>
+                    <div className="border-[3px] border-ink dark:border-line rounded-xl bg-sun text-ink p-2 text-center"><div className="font-mono text-[11px] font-bold uppercase">Stars</div><div className="text-3xl font-extrabold">{sum.stars}</div></div>
+                    <div className="border-[3px] border-ink dark:border-line rounded-xl bg-neon text-ink p-2 text-center"><div className="font-mono text-[11px] font-bold uppercase">Worth</div><div className="text-3xl font-extrabold">{sum.points} PT</div></div>
                   </div>
                   <p className="font-mono text-xs">{screen === 'win' ? `${sum.lives} ${sum.lives === 1 ? 'life' : 'lives'} left. Full rate: 1 star = ${MOUSERUN_POINTS_PER_STAR} pt.` : `No lives left — stars are worth ${MOUSERUN_GAMEOVER_RATE * 100}% this time.`}</p>
-                  {state.msg && <p className={`border-[3px] border-ink rounded-xl px-3 py-2 font-bold shadow-b4 ${state.ok ? 'bg-neon' : 'bg-hot text-white'}`}>{state.ok ? '✓ ' : ''}{state.msg}</p>}
+                  {state.msg && <p className={`border-[3px] border-ink dark:border-line rounded-xl px-3 py-2 font-bold shadow-b4 ${state.ok ? 'bg-neon text-ink' : 'bg-hot text-white'}`}>{state.ok ? '✓ ' : ''}{state.msg}</p>}
                   {!signedIn && <p className="font-mono text-xs font-bold text-hot">Sign in to exchange stars for points.</p>}
                   <div className="flex flex-wrap gap-3">
-                    <button className="btn bg-neon" disabled={state.busy || state.done || sum.points === 0} onClick={exchange} style={state.done || sum.points === 0 ? { opacity: 0.5 } : {}}>⭐ Exchange for points</button>
-                    <button className="btn bg-sun" onClick={() => startLevel(screen === 'win' ? level + 1 : level)}>{screen === 'win' ? 'Next level →' : 'Try again'}</button>
+                    <button className="btn bg-neon text-ink" disabled={state.busy || state.done || sum.points === 0} onClick={exchange} style={state.done || sum.points === 0 ? { opacity: 0.5 } : {}}>⭐ Exchange for points</button>
+                    <button className="btn bg-sun text-ink" onClick={() => startLevel(screen === 'win' ? level + 1 : level)}>{screen === 'win' ? 'Next level →' : 'Try again'}</button>
                   </div>
                 </>)}
               </div>
@@ -315,10 +315,10 @@ export default function MouseRunGame({ signedIn, onSignIn, onExchange }) {
       </div>
       <div className="flex justify-between items-center">
         <div className="flex gap-3">
-          <button aria-label="Slow down" className={`${padBtn} bg-white`} {...hold('left')}>◀</button>
-          <button aria-label="Speed up" className={`${padBtn} bg-white`} {...hold('right')}>▶</button>
+          <button aria-label="Slow down" className={`${padBtn} bg-white dark:bg-[#232732] dark:text-fg dark:border-line`} {...hold('left')}>◀</button>
+          <button aria-label="Speed up" className={`${padBtn} bg-white dark:bg-[#232732] dark:text-fg dark:border-line`} {...hold('right')}>▶</button>
         </div>
-        <button aria-label="Jump" className={`${padBtn} bg-sun`} {...hold('up')}>▲</button>
+        <button aria-label="Jump" className={`${padBtn} bg-sun text-ink`} {...hold('up')}>▲</button>
       </div>
     </div>
   );

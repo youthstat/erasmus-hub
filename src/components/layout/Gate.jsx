@@ -16,7 +16,7 @@ export default function Gate({ id, children }) {
   }
   return (
     <>
-      {hidden && isAdmin && <div className="bg-sun border-b-[3px] border-ink px-4 py-2 font-mono text-xs font-bold text-center">Admin view — this section is hidden from participants (Admin panel → Home screen).</div>}
+      {hidden && isAdmin && <div className="bg-sun text-ink border-b-[3px] border-ink px-4 py-2 font-mono text-xs font-bold text-center">Admin view — this section is hidden from participants (Admin panel → Home screen).</div>}
       {children}
     </>
   );

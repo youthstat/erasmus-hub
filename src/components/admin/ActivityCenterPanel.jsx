@@ -7,6 +7,7 @@ import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetAction
 import SubmissionsPanel from './SubmissionsPanel.jsx';
 import HeistAdminPanel from './HeistAdminPanel.jsx';
 import SecretDealAdminPanel from './SecretDealAdminPanel.jsx';
+import ConfirmModal from '../modals/ConfirmModal.jsx';
 
 const TABS = [
   ['all', '📋 Everything'],
@@ -51,6 +52,7 @@ export default function ActivityCenterPanel() {
   const [mailMsg, setMailMsg] = useState('');
   const [reflBusyId, setReflBusyId] = useState(null);
   const [reflMsg, setReflMsg] = useState('');
+  const [confirmResetLog, setConfirmResetLog] = useState(null);
 
   useEffect(() => {
     if (typeof hubSettings?.resetEmailWebhookUrl === 'string' && hubSettings.resetEmailWebhookUrl.trim()) {
@@ -139,8 +141,14 @@ export default function ActivityCenterPanel() {
     }
   };
 
-  const handleResetReflection = async (l) => {
-    if (!confirm(`Return ${l.teamName}'s reflection (${l.day}) so they can finish Padlet and resubmit?`)) return;
+  const handleResetReflection = (l) => {
+    setConfirmResetLog(l);
+  };
+
+  const confirmResetReflectionAction = async () => {
+    const l = confirmResetLog;
+    if (!l) return;
+    setConfirmResetLog(null);
     setReflBusyId(l.id);
     setReflMsg('');
     try {
@@ -171,7 +179,7 @@ export default function ActivityCenterPanel() {
           </div>
           <div className="flex flex-wrap gap-1.5 mt-1.5">
             {(l.memberIds || []).map((uid) => (
-              <span key={uid} className="tag !text-[10px] bg-paper">{nameOf(uid)}</span>
+              <span key={uid} className="tag !text-[10px] bg-paper text-ink dark:text-fg">{nameOf(uid)}</span>
             ))}
           </div>
         </div>
@@ -225,7 +233,7 @@ export default function ActivityCenterPanel() {
               type="button"
               key={id}
               onClick={() => setTab(id)}
-              className={`relative btn !px-3 !py-1.5 text-xs ${active ? 'bg-sun text-ink' : 'bg-white text-ink'}`}
+              className={`relative btn !px-3 !py-1.5 text-xs ${active ? 'bg-sun text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'}`}
             >
               <span>{label}</span>
               {badge !== null && (
@@ -239,7 +247,7 @@ export default function ActivityCenterPanel() {
       </div>
 
       {reflMsg && (
-        <div className="border-[2.5px] border-ink rounded-xl bg-sun/80 px-3.5 py-2 font-mono text-xs font-bold flex items-center justify-between gap-2">
+        <div className="border-[2.5px] border-ink rounded-xl bg-sun/80 text-ink px-3.5 py-2 font-mono text-xs font-bold flex items-center justify-between gap-2">
           <span>{reflMsg}</span>
           <button type="button" onClick={() => setReflMsg('')} className="tag bg-white text-ink !text-[10px]">✕</button>
         </div>
@@ -249,7 +257,7 @@ export default function ActivityCenterPanel() {
         <div className="flex flex-col gap-5">
           {/* Quick stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="border-[3px] border-ink rounded-xl bg-sun p-3 shadow-b4">
+            <div className="border-[3px] border-ink rounded-xl bg-sun text-ink p-3 shadow-b4">
               <div className="font-mono text-[10px] font-bold uppercase">Missions</div>
               <div className="text-2xl font-extrabold">{submissions.length}</div>
               <div className="font-mono text-xs">{pendingMissions.length} waiting</div>
@@ -264,7 +272,7 @@ export default function ActivityCenterPanel() {
               <div className="text-2xl font-extrabold">{reflectionLogs.length}</div>
               <div className="font-mono text-xs">{pendingReflections.length} awaiting review</div>
             </div>
-            <div className="border-[3px] border-ink rounded-xl bg-[#FF94B8] p-3 shadow-b4">
+            <div className="border-[3px] border-ink rounded-xl bg-[#FF94B8] text-ink p-3 shadow-b4">
               <div className="font-mono text-[10px] font-bold uppercase">Password Help</div>
               <div className="text-2xl font-extrabold">{pendingPwResets.length}</div>
               <div className="font-mono text-xs">waiting approval</div>
@@ -277,7 +285,7 @@ export default function ActivityCenterPanel() {
               <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-2.5 font-mono font-bold uppercase flex items-center justify-between gap-2">
                 <span>🔑 Password reset requests ({pendingPwResets.length})</span>
               </div>
-              <div className="divide-y-2 divide-ink bg-white">
+              <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
                 {pendingPwResets.map((r) => (
                   <div key={r.id} className="p-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="text-sm">
@@ -308,7 +316,7 @@ export default function ActivityCenterPanel() {
                   </a>
                 )}
               </div>
-              <div className="divide-y-2 divide-ink bg-white">
+              <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
                 {pendingReflections.map(renderReflectionRow)}
               </div>
             </section>
@@ -323,7 +331,7 @@ export default function ActivityCenterPanel() {
                 <span>🕵️ Pending heist requests ({pendingHeists.length})</span>
                 <button type="button" className="tag bg-white text-ink" onClick={() => setTab('heists')}>Open Heist details →</button>
               </div>
-              <div className="divide-y-2 divide-ink bg-white">
+              <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
                 {pendingHeists.map((r) => {
                   const targetsSummary = Array.isArray(r.targets) && r.targets.length > 1
                     ? r.targets.map((t) => `${t.victimName} (-${t.amount})`).join(', ')
@@ -350,7 +358,7 @@ export default function ActivityCenterPanel() {
             <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-2.5 font-mono font-bold uppercase">
               🪞 Recent daily reflections ({reflectionLogs.length})
             </div>
-            <div className="divide-y-2 divide-ink bg-white">
+            <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
               {reflectionLogs.slice(0, 15).map(renderReflectionRow)}
               {reflectionLogs.length === 0 && <p className="p-3 font-mono text-xs text-mute">No reflection submissions yet.</p>}
             </div>
@@ -374,7 +382,7 @@ export default function ActivityCenterPanel() {
               </a>
             )}
           </div>
-          <div className="divide-y-2 divide-ink bg-white">
+          <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
             {reflectionLogs.map(renderReflectionRow)}
             {reflectionLogs.length === 0 && <p className="p-4 font-mono text-sm text-mute">No daily reflections logged yet.</p>}
           </div>
@@ -383,8 +391,8 @@ export default function ActivityCenterPanel() {
 
       {tab === 'passwords' && (
         <div className="flex flex-col gap-5">
-          <section className="box overflow-hidden bg-white">
-            <div className="bg-ink text-white border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs font-bold uppercase">
+          <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+            <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-4 py-2.5 font-mono text-xs font-bold uppercase">
               ✉️ Password reset email script URL
             </div>
             <form onSubmit={saveMailerUrl} className="p-4 bg-paper flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
@@ -414,7 +422,7 @@ export default function ActivityCenterPanel() {
             <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">
               🔑 Password recovery requests ({passwordResets.length})
             </div>
-            <div className="divide-y-2 divide-ink bg-white">
+            <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
               {passwordResets.map((r) => (
                 <div key={r.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div className="text-sm">
@@ -448,10 +456,10 @@ export default function ActivityCenterPanel() {
 
       {tab === 'punishments' && (
         <section className="box overflow-hidden">
-          <div className="bg-[#FF94B8] border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">
+          <div className="bg-[#FF94B8] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">
             📦 Punishment box activity ({punishments.length})
           </div>
-          <div className="divide-y-2 divide-ink bg-white">
+          <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
             {[...punishments]
               .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
               .map((p) => (
@@ -459,11 +467,11 @@ export default function ActivityCenterPanel() {
                   <div className="min-w-0 flex-1">
                     <p className="font-bold">“{p.text}”</p>
                     <div className="font-mono text-xs text-mute mt-0.5">
-                      Written by <b className="text-ink">{p.userName}</b>
-                      {p.drawn && <> · Drawn by <b className="text-ink">{p.drawnByName}</b></>}
+                      Written by <b className="text-ink dark:text-fg">{p.userName}</b>
+                      {p.drawn && <> · Drawn by <b className="text-ink dark:text-fg">{p.drawnByName}</b></>}
                     </div>
                   </div>
-                  <span className={`tag self-start ${p.drawn ? 'bg-sun' : 'bg-neon'}`}>
+                  <span className={`tag text-ink self-start ${p.drawn ? 'bg-sun' : 'bg-neon'}`}>
                     {p.drawn ? 'DRAWN' : 'IN BOX'}
                   </span>
                 </div>
@@ -475,21 +483,21 @@ export default function ActivityCenterPanel() {
 
       {tab === 'points' && (
         <section className="box overflow-hidden">
-          <div className="bg-ink text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap justify-between gap-2">
+          <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-4 py-3 font-mono font-bold uppercase flex flex-wrap justify-between gap-2">
             <span>⚡ Full points &amp; activity log ({filteredPoints.length})</span>
             <input
               type="text"
               value={filterName}
               onChange={(e) => setFilterName(e.target.value)}
               placeholder="Filter by name or activity…"
-              className="border-2 border-white rounded-lg px-2.5 py-1 text-xs font-mono text-ink bg-white"
+              className="border-2 border-white rounded-lg px-2.5 py-1 text-xs font-mono text-ink dark:text-fg bg-white dark:bg-[#14171F]"
             />
           </div>
-          <div className="divide-y-2 divide-ink bg-white">
+          <div className="divide-y-2 divide-ink dark:divide-line/30 bg-white dark:bg-[#1B1E26]">
             {filteredPoints.map((l) => (
               <div key={l.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="min-w-0">
-                  <b>{nameOf(l.userId)}</b> — <span className="text-[#3b3728]">{l.reason}</span>
+                  <b>{nameOf(l.userId)}</b> — <span className="text-[#3b3728] dark:text-fg/80">{l.reason}</span>
                   <div className="font-mono text-[10px] text-mute">{fmtTime(l.createdAt)}</div>
                 </div>
                 <span className={`tag shrink-0 ${l.delta >= 0 ? 'bg-neon text-ink' : 'bg-hot text-white'}`}>
@@ -500,6 +508,18 @@ export default function ActivityCenterPanel() {
             {filteredPoints.length === 0 && <p className="p-4 font-mono text-sm text-mute">No activity matching filter.</p>}
           </div>
         </section>
+      )}
+
+      {confirmResetLog && (
+        <ConfirmModal
+          title="Return reflection?"
+          message={`Return ${confirmResetLog.teamName}'s reflection (${confirmResetLog.day}) so they can finish Padlet and resubmit?`}
+          confirmLabel="Return"
+          danger
+          zClass="z-[70]"
+          onConfirm={confirmResetReflectionAction}
+          onCancel={() => setConfirmResetLog(null)}
+        />
       )}
     </div>
   );

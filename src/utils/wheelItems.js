@@ -3,11 +3,13 @@ import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
+import { DEAL_STICKERS } from '../assets/deal_stickers/index.js';
 import { SPRITES } from '../components/mascot/sprites.js';
 import kawaiiDragon from '../assets/costumes/kawaii_dragon.webp';
 
 export const DEFAULT_HIDDEN_IDS = [
   'secret-friend',
+  'secret-deal',
   'killer-game',
   'crocodile',
   'mouse-run',
@@ -65,6 +67,7 @@ export const WHEEL_ITEM_CATALOG = [
   { id: 'reflection', label: 'Reflection', img: V2_STICKERS.mouseHeart, to: '/reflection', gate: 'reflection' },
   { id: 'daily-voting', label: 'Voting', img: CUSTOM_STICKERS.dailyVoting, to: '/daily-voting', gate: 'daily-voting' },
   { id: 'secret-friend', label: 'Secret Friend', img: V2_STICKERS.mouseGift, to: '/secret-friend', gate: 'secret-friend' },
+  { id: 'secret-deal', label: 'Secret Deal', img: DEAL_STICKERS.look, to: '/secret-deal', gate: 'secret-deal' },
   { id: 'killer-game', label: 'Killer', img: MOUSE_STICKERS.mouseSkull, to: '/killer-game', gate: 'killer-game' },
   { id: 'crocodile', label: 'Crocodile', img: kawaiiDragon, to: '/crocodile', gate: 'crocodile' },
   { id: 'mouse-run', label: '2048', img: SPRITES.play2048_1.src, to: '/mouse-run', gate: 'mouse-run' },

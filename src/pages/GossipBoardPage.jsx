@@ -32,11 +32,11 @@ function WhisperForm() {
     <div className="box shadow-b8 p-6 bg-[#FF6E2D] text-ink flex flex-col gap-3 items-start">
       <img src={ERASMUS_SPRITES.pattyHeart} alt="Rattie Patty" className="w-16 h-16 object-contain" draggable={false} />
       <h2 className="text-2xl font-extrabold uppercase">
-        {done.triggeredDigest ? 'Telegram report sent!' : 'Thank you for the gossip!'}
+        {done.triggeredDigest ? 'Organizer report sent!' : 'Thank you for the gossip!'}
       </h2>
       <p className="font-medium">
         {done.triggeredDigest
-          ? `Sent pending approvals (${done.pendingMissions || 0} missions · ${done.pendingHeists || 0} heists) and ${done.gossipsCount || 0} gossip(s) to Telegram.`
+          ? `Sent pending approvals (${done.pendingMissions || 0} missions · ${done.pendingHeists || 0} heists) and ${done.gossipsCount || 0} gossip(s) to the organizers.`
           : `+${GOSSIP_POINTS} ${GOSSIP_POINTS === 1 ? 'point' : 'points'} added to your rating. Rattie Patty keeps it safe — nobody will know it was you.`}
       </p>
       <button className="btn bg-white text-ink" onClick={() => setDone(null)}>Write another</button>
@@ -118,13 +118,13 @@ export default function GossipBoardPage() {
           </form>
         )}
 
-        {isAdmin && !access?.open && <div className="border-[3px] border-ink rounded-xl bg-sun px-4 py-3 font-mono text-sm font-bold">Admin preview — the board is closed for participants. Open it in Admin panel → Gossips.</div>}
+        {isAdmin && !access?.open && <div className="border-[3px] border-ink rounded-xl bg-sun text-ink px-4 py-3 font-mono text-sm font-bold">Admin preview — the board is closed for participants. Open it in Admin panel → Gossips.</div>}
 
         {canRead && (
           <section className="flex flex-col gap-3">
             <div className="font-mono text-xs font-bold uppercase">{list.length} gossips · read-only</div>
             {list.map((g) => (
-              <article key={g.id} className="border-[3px] border-ink rounded-xl bg-white shadow-b4 p-4">
+              <article key={g.id} className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] shadow-b4 p-4">
                 <p className="whitespace-pre-line break-words">“{g.text}”</p>
                 <div className="mt-2 font-mono text-xs text-mute">{when(g)}</div>
               </article>

@@ -13,7 +13,7 @@ import { V2_STICKERS } from '../assets/v2_stickers/index.js';
 function Note({ text }) {
   const size = text.length > 120 ? 'text-sm sm:text-lg' : text.length > 60 ? 'text-base sm:text-xl' : 'text-lg sm:text-3xl';
   return (
-    <div className="note-unfold relative w-full max-w-lg mx-auto bg-[#fbf8f1] border-[3px] border-ink rounded-md shadow-b6">
+    <div className="note-unfold relative w-full max-w-lg mx-auto bg-[#fbf8f1] text-ink border-[3px] border-ink rounded-md shadow-b6">
       <div className="absolute inset-2 border-2 border-ink/40 rounded-sm pointer-events-none" />
       <div className="absolute inset-y-2 left-1/2 border-l-2 border-ink/15 pointer-events-none" />
       <div className="absolute inset-x-2 top-1/2 border-t-2 border-ink/10 pointer-events-none" />
@@ -109,15 +109,15 @@ export default function PunishmentPage() {
         </Banner>
 
         <section className="grid grid-cols-3 gap-2 sm:gap-3">
-          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-neon p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Write one</div><div className="text-sm sm:text-xl font-extrabold my-0.5">+{PUNISHMENT_REWARD} PTS</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">max {PUNISHMENT_DAILY_LIMIT}/day</div></div>
+          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-neon text-ink p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Write one</div><div className="text-sm sm:text-xl font-extrabold my-0.5">+{PUNISHMENT_REWARD} PTS</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">max {PUNISHMENT_DAILY_LIMIT}/day</div></div>
           <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-hot text-white p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Draw one</div><div className="text-sm sm:text-xl font-extrabold my-0.5">−{PUNISHMENT_COST} PTS</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">per paper</div></div>
-          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-white p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Anonymous</div><div className="text-sm sm:text-xl font-extrabold my-0.5">Secret</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">hidden author</div></div>
+          <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 bg-white dark:bg-[#1B1E26] p-2 sm:p-3"><div className="font-mono text-[9px] sm:text-[11px] font-bold uppercase">Anonymous</div><div className="text-sm sm:text-xl font-extrabold my-0.5">Secret</div><div className="font-mono text-[9px] sm:text-[11px] leading-tight">hidden author</div></div>
         </section>
 
         {!profile && (
           <div className="box p-3.5 sm:p-4 flex flex-col gap-2.5 items-start">
             <p className="text-xs sm:text-sm font-medium">Sign in to write punishments and to draw them — your rating is changed automatically.</p>
-            <button className="btn bg-neon !px-3 !py-1.5 text-xs" onClick={() => openAccount(null)}>Sign in / Register</button>
+            <button className="btn bg-neon text-ink !px-3 !py-1.5 text-xs" onClick={() => openAccount(null)}>Sign in / Register</button>
           </div>
         )}
 
@@ -125,18 +125,18 @@ export default function PunishmentPage() {
           {/* write */}
           <form onSubmit={write} className="flex flex-col gap-2.5">
             <h2 className="text-sm sm:text-base font-extrabold uppercase">1 · Write a punishment</h2>
-            <div className={`relative bg-[#fbf8f1] border-[2.5px] sm:border-[3px] border-ink rounded-md shadow-b4 p-2.5 sm:p-3.5 -rotate-1 origin-center ${fold ? 'note-fold' : ''}`}>
+            <div className={`relative bg-[#fbf8f1] text-ink border-[2.5px] sm:border-[3px] border-ink rounded-md shadow-b4 p-2.5 sm:p-3.5 -rotate-1 origin-center ${fold ? 'note-fold' : ''}`}>
               <div className="absolute inset-1.5 border-2 border-ink/30 rounded-sm pointer-events-none" />
-              <textarea className="relative w-full bg-transparent font-extrabold uppercase text-xs sm:text-sm leading-snug resize-none focus:outline-none placeholder:text-[11px] placeholder:font-semibold placeholder:normal-case placeholder:text-ink/40 p-1.5 sm:p-2"
+              <textarea className="relative w-full bg-transparent text-ink font-extrabold uppercase text-xs sm:text-sm leading-snug resize-none focus:outline-none placeholder:text-[11px] placeholder:font-semibold placeholder:normal-case placeholder:text-ink/40 p-1.5 sm:p-2"
                 rows={3} maxLength={PUNISHMENT_MAX_LENGTH} disabled={busy || !profile} value={text}
                 placeholder="e.g. Sing the chorus of any song in the middle of the room"
                 onChange={(e) => { setText(e.target.value); setMsg(''); setOkMsg(''); }} />
-              <div className="relative text-right font-mono text-[10px] text-mute px-2">{text.length} / {PUNISHMENT_MAX_LENGTH}</div>
+              <div className="relative text-right font-mono text-[10px] text-ink/60 px-2">{text.length} / {PUNISHMENT_MAX_LENGTH}</div>
             </div>
             <p className="text-[11px] sm:text-xs font-medium">Keep it funny and kind: something that can be done right here, in front of everybody. No humiliation, nothing dangerous.</p>
             {msg && <p className="font-mono text-xs font-bold text-hot">{msg}</p>}
-            {okMsg && <p className="border-[2.5px] border-ink rounded-xl bg-neon px-3 py-2 text-xs font-bold shadow-b4">✓ {okMsg}</p>}
-            <button type="submit" disabled={busy || !profile || !text.trim() || today >= PUNISHMENT_DAILY_LIMIT} className="btn bg-neon !px-3 !py-1.5 text-xs self-start disabled:opacity-50 inline-flex items-center gap-1.5">
+            {okMsg && <p className="border-[2.5px] border-ink rounded-xl bg-neon text-ink px-3 py-2 text-xs font-bold shadow-b4">✓ {okMsg}</p>}
+            <button type="submit" disabled={busy || !profile || !text.trim() || today >= PUNISHMENT_DAILY_LIMIT} className="btn bg-neon text-ink !px-3 !py-1.5 text-xs self-start disabled:opacity-50 inline-flex items-center gap-1.5">
               <img src={CUSTOM_STICKERS.badgeEnvelope} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
               <span>Fold &amp; throw into the box (+{PUNISHMENT_REWARD} PTS)</span>
             </button>
@@ -164,7 +164,7 @@ export default function PunishmentPage() {
             <div className="font-mono text-xs font-bold uppercase text-hot">Your punishment</div>
             <Note text={note.text} />
             <div className="flex flex-wrap justify-center gap-2.5">
-              <button className="btn bg-white !px-3.5 !py-1.5 text-xs sm:text-sm" disabled={busy} onClick={() => closeNote()}>Close the paper</button>
+              <button className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-3.5 !py-1.5 text-xs sm:text-sm" disabled={busy} onClick={() => closeNote()}>Close the paper</button>
               <button className="btn bg-hot text-white !px-3.5 !py-1.5 text-xs sm:text-sm" disabled={busy} onClick={() => closeNote(() => setWarn(true))}>Take another (−{PUNISHMENT_COST} PTS)</button>
             </div>
           </section>
@@ -172,8 +172,8 @@ export default function PunishmentPage() {
 
         {profile && taken.length > 0 && (
           <section className="box overflow-hidden">
-            <div className="bg-paper border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase">Punishments you have drawn · {taken.length}</div>
-            <ul className="divide-y-2 divide-ink/15">
+            <div className="bg-paper border-b-[3px] border-ink dark:border-line px-4 py-3 font-mono font-bold uppercase">Punishments you have drawn · {taken.length}</div>
+            <ul className="divide-y-2 divide-ink/15 dark:divide-line/20">
               {taken.map((p) => <li key={p.id} className="px-4 py-3 font-bold uppercase text-xs sm:text-sm leading-snug">{p.text}</li>)}
             </ul>
           </section>

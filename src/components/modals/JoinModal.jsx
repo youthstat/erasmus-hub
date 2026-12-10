@@ -16,10 +16,10 @@ export default function JoinModal({ next }) {
   return (
     <ModalShell title="Join the game" onClose={closeModal} maxW="max-w-md">
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <p className="text-sm text-[#4b4731]">Enter your name so we can credit points to you. You start with 0.</p>
+        <p className="text-sm text-[#4b4731] dark:text-mute">Enter your name so we can credit points to you. You start with 0.</p>
         <input className="input" required maxLength={40} placeholder="Your name or callsign" value={name} onChange={(e) => setName(e.target.value)} />
         <input className="input" required maxLength={30} placeholder="Country" value={country} onChange={(e) => setCountry(e.target.value)} />
-        <button type="submit" className="btn bg-neon w-full">Start playing</button>
+        <button type="submit" className="btn bg-neon text-ink w-full">Start playing</button>
       </form>
     </ModalShell>
   );

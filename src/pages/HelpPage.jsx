@@ -101,13 +101,13 @@ export default function HelpPage() {
 
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6 items-start">
           <div className="lg:col-span-2 box shadow-b8 overflow-hidden">
-            <div className={`px-4 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-bold uppercase flex items-center justify-between gap-2 ${
-              isFacilitator ? 'bg-hot text-white' : 'bg-ink text-white'
+            <div className={`px-4 py-2.5 sm:py-3 font-mono text-xs sm:text-sm font-bold uppercase flex items-center justify-between gap-2 border-b-[3px] border-ink dark:border-line ${
+              isFacilitator ? 'bg-hot text-white' : 'bg-ink dark:bg-[#0D0F14] text-white'
             }`}>
               <span>{isFacilitator ? '🙋 Facilitator Help — Tell Us Where You Are' : 'Message to the organizers'}</span>
             </div>
             {sent ? (
-              <div className="p-5 sm:p-6 bg-neon flex flex-col gap-3 items-start">
+              <div className="p-5 sm:p-6 bg-neon text-ink flex flex-col gap-3 items-start">
                 <img
                   src={sent.isFacilitator ? SPRITES.rescue4.src : SPRITES.rescue10.src}
                   alt=""
@@ -120,11 +120,11 @@ export default function HelpPage() {
                 <p className="text-sm font-medium">
                   {sent.isFacilitator
                     ? (sent.telegramSent
-                      ? 'Your location was sent to the facilitators in Telegram — stay put, someone is on the way!'
+                      ? 'Your location was sent to the facilitators — stay put, someone is on the way!'
                       : 'The organizers received your request in the live Help Desk and will send a facilitator to you shortly.')
                     : 'The on-duty team has received your message and will react as soon as possible.'}
                 </p>
-                <button className="btn bg-white text-xs" onClick={() => setSent(null)}>Send another message</button>
+                <button className="btn bg-white text-ink text-xs" onClick={() => setSent(null)}>Send another message</button>
               </div>
             ) : (
               <form onSubmit={submit} className="p-3.5 sm:p-6 bg-paper flex flex-col gap-4 sm:gap-5">
@@ -141,7 +141,7 @@ export default function HelpPage() {
                           aria-label={c.title}
                           onClick={() => selectCategory(c.id)}
                           className={`border-2 border-ink rounded-xl px-1 py-1.5 flex flex-col items-center justify-start text-center gap-1 min-w-0 transition-all cursor-pointer ${
-                            active ? 'bg-sun shadow-b4 -translate-y-0.5 ring-2 ring-ink ring-offset-1' : 'bg-white hover:bg-paper'
+                            active ? 'bg-sun text-ink shadow-b4 -translate-y-0.5 ring-2 ring-ink dark:ring-sun ring-offset-1 dark:ring-offset-[#14171F]' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-paper'
                           }`}
                         >
                           {c.sticker ? (
@@ -151,7 +151,7 @@ export default function HelpPage() {
                           )}
                           <span
                             lang="en"
-                            className="font-sans text-[10px] font-bold leading-[1.12] tracking-tight text-ink whitespace-normal break-words hyphens-auto w-full"
+                            className="font-sans text-[10px] font-bold leading-[1.12] tracking-tight text-inherit whitespace-normal break-words hyphens-auto w-full"
                           >
                             {c.title}
                           </span>
@@ -160,8 +160,8 @@ export default function HelpPage() {
                     })}
                   </div>
                   {cat?.hint && (
-                    <div className={`border-2 border-ink rounded-xl px-3 py-2 text-xs font-medium text-ink flex items-center gap-2 ${
-                      isFacilitator ? 'bg-[#FFE600]' : 'bg-white'
+                    <div className={`border-2 border-ink rounded-xl px-3 py-2 text-xs font-medium flex items-center gap-2 ${
+                      isFacilitator ? 'bg-[#FFE600] text-ink' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg'
                     }`}>
                       {cat.sticker ? (
                         <img src={cat.sticker} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
@@ -177,13 +177,13 @@ export default function HelpPage() {
                 </div>
 
                 {/* name / anonymous */}
-                <div className="border-[3px] border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
+                <div className="border-[3px] border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-col gap-2">
                   {mustName ? (
                     <p className="font-mono text-xs font-bold">For absence notices your name is required — the organizers need to know who is missing.</p>
                   ) : (
                     <div className="flex gap-2 font-mono text-xs font-bold uppercase">
-                      <button type="button" onClick={() => setAnon(true)} className={`flex-1 border-[3px] border-ink rounded-lg px-2 py-2 ${anon ? 'bg-ink text-white' : 'bg-white'}`}>🔒 Anonymous</button>
-                      <button type="button" onClick={() => setAnon(false)} className={`flex-1 border-[3px] border-ink rounded-lg px-2 py-2 ${!anon ? 'bg-ink text-white' : 'bg-white'}`}>👤 With my name</button>
+                      <button type="button" onClick={() => setAnon(true)} className={`flex-1 border-[3px] border-ink rounded-lg px-2 py-2 cursor-pointer ${anon ? 'bg-ink dark:bg-sun text-white dark:text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'}`}>🔒 Anonymous</button>
+                      <button type="button" onClick={() => setAnon(false)} className={`flex-1 border-[3px] border-ink rounded-lg px-2 py-2 cursor-pointer ${!anon ? 'bg-ink dark:bg-sun text-white dark:text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'}`}>👤 With my name</button>
                     </div>
                   )}
                   {!anonymous && (profile
@@ -202,7 +202,7 @@ export default function HelpPage() {
                   <div className="flex flex-col gap-4">
                     <L t="Where are you right now? (Room / Hall / Zone) *">
                       <input
-                        className="input bg-white"
+                        className="input"
                         required
                         maxLength={80}
                         placeholder="e.g. Main hall by the stage, Room 204, Outside terrace…"
@@ -212,7 +212,7 @@ export default function HelpPage() {
                     </L>
                     <L t="Which activity / task do you need help with? (optional)">
                       <textarea
-                        className="input bg-white"
+                        className="input"
                         rows={3}
                         maxLength={500}
                         placeholder="e.g. Don't understand the rules of Rattie's Secret Deal, or need help with today's session task"
@@ -220,27 +220,27 @@ export default function HelpPage() {
                         onChange={set('text')}
                       />
                     </L>
-                    {!anonymous && <L t="Contact (Telegram / WhatsApp) — optional"><input className="input" maxLength={60} placeholder="e.g. @username" value={f.contact} onChange={set('contact')} /></L>}
+                    {!anonymous && <L t="Contact (phone or handle) — optional"><input className="input" maxLength={60} placeholder="e.g. phone or @handle" value={f.contact} onChange={set('contact')} /></L>}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4">
                     <L t="Priority *"><select className="input" value={f.priority} onChange={set('priority')}>{PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></L>
                     <L t="Current location / room number (optional)"><input className="input" maxLength={60} value={f.location} onChange={set('location')} /></L>
                     <L t="Describe the situation *"><textarea className="input" rows={5} required maxLength={1000} value={f.text} onChange={set('text')} /></L>
-                    {!anonymous && <L t="Contact (Telegram / WhatsApp) — optional"><input className="input" maxLength={60} value={f.contact} onChange={set('contact')} /></L>}
+                    {!anonymous && <L t="Contact (phone or handle) — optional"><input className="input" maxLength={60} value={f.contact} onChange={set('contact')} /></L>}
                   </div>
                 )}
 
                 {msg && <p className="font-mono text-sm font-bold text-hot">{msg}</p>}
                 <button type="submit" disabled={busy} className="btn bg-hot text-white self-start !px-3.5 !py-2 text-xs sm:text-sm disabled:opacity-50">
-                  {busy ? '…' : isFacilitator ? '🙋 Call a Facilitator (Send to Telegram)' : 'Send to the organizers'}
+                  {busy ? '…' : isFacilitator ? '🙋 Call a Facilitator' : 'Send to the organizers'}
                 </button>
               </form>
             )}
           </div>
 
           <aside className="flex flex-col gap-4">
-            <Card title="Emergency & on-duty contacts" cls="bg-white">
+            <Card title="Emergency & on-duty contacts" cls="bg-white dark:bg-[#1B1E26]">
               <div className="flex items-center gap-3 pb-1">
                 <AnimatedMouse
                   frames={['rescue7', 'rescue8', 'rescue9', 'rescue10', 'rescue3', 'rescue4']}
@@ -255,7 +255,7 @@ export default function HelpPage() {
                   <>
                     <br />
                     {/[0-9]/.test(contacts.dutyPhone) && !contacts.dutyPhone.includes('XX') ? (
-                      <a href={`tel:${contacts.dutyPhone.replace(/\s+/g, '')}`} className="underline font-bold text-ink">
+                      <a href={`tel:${contacts.dutyPhone.replace(/\s+/g, '')}`} className="underline font-bold text-ink dark:text-fg">
                         {contacts.dutyPhone}
                       </a>
                     ) : (
@@ -266,7 +266,7 @@ export default function HelpPage() {
                 {contacts.telegram && (
                   <>
                     <br />
-                    Telegram: {contacts.telegram}
+                    Contact: {contacts.telegram}
                   </>
                 )}
               </div>
@@ -280,7 +280,7 @@ export default function HelpPage() {
                 <div className="text-3xl font-extrabold text-hot">{contacts.emergencyNumber}</div>
               )}
             </Card>
-            <Card title="Common requests" cls="bg-sun"><List mark="✓" items={COMMON_RESOLUTIONS} /></Card>
+            <Card title="Common requests" cls="bg-sun text-ink"><List mark="✓" items={COMMON_RESOLUTIONS} /></Card>
           </aside>
         </section>
       </div>

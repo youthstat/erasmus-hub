@@ -760,8 +760,8 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
   return (
     <div className="flex flex-col gap-5">
       {/* Privacy & Safe Practice Header */}
-      <section className="border-[3px] border-ink rounded-2xl shadow-b6 overflow-hidden bg-white">
-        <div className="bg-[#1D1A17] text-[#F4EDE1] border-b-[3px] border-ink px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <section className="border-[3px] border-ink dark:border-line rounded-2xl shadow-b6 overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-[#1D1A17] dark:bg-[#0D0F14] text-[#F4EDE1] border-b-[3px] border-ink dark:border-line px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <img src={DIARY_MOUSE_STICKERS[0].src} alt="Journal mouse" className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0" draggable={false} />
             <div className="min-w-0">
@@ -779,7 +779,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
             <button
               type="button"
               onClick={() => setShowGrounding((v) => !v)}
-              className="btn bg-white text-ink !px-3 !py-1.5 text-xs text-center leading-tight flex-1 sm:flex-none"
+              className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-3 !py-1.5 text-xs text-center leading-tight flex-1 sm:flex-none"
             >
               STOP &amp; 5-4-3-2-1 Grounding
             </button>
@@ -795,28 +795,28 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
         </div>
 
         {/* Practice Notes: Mobile = 1 card per row with pure arrow buttons; Desktop/Tablet = 2 cards per row */}
-        <div className="sm:hidden p-3 bg-[#FAF6EE] flex flex-col gap-2">
+        <div className="sm:hidden p-3 bg-[#FAF6EE] dark:bg-[#232732] flex flex-col gap-2">
           <div className="flex items-stretch gap-2">
             <button
               type="button"
               onClick={() => setRuleIdx((i) => (i - 1 + practiceCards.length) % practiceCards.length)}
               aria-label="Previous tip"
-              className="w-8 shrink-0 border-2 border-ink rounded-xl bg-white hover:bg-sun font-extrabold text-base flex items-center justify-center cursor-pointer active:scale-95"
+              className="w-8 shrink-0 border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-sun hover:text-ink font-extrabold text-base flex items-center justify-center cursor-pointer active:scale-95"
             >
               ‹
             </button>
-            <div className="flex-1 min-w-0 border-2 border-ink/80 rounded-xl bg-white p-2.5 flex items-start gap-2 text-xs">
+            <div className="flex-1 min-w-0 border-2 border-ink/80 dark:border-line/70 rounded-xl bg-white dark:bg-[#1B1E26] p-2.5 flex items-start gap-2 text-xs">
               <img src={currentRule.icon} alt="" className="w-7 h-7 object-contain shrink-0 mt-0.5" draggable={false} />
               <div className="min-w-0">
-                <div className="font-bold text-ink mb-0.5 leading-tight">{currentRule.title}</div>
-                <p className="text-ink/80 leading-snug text-[11px]">{currentRule.body}</p>
+                <div className="font-bold text-ink dark:text-fg mb-0.5 leading-tight">{currentRule.title}</div>
+                <p className="text-ink/80 dark:text-mute leading-snug text-[11px]">{currentRule.body}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setRuleIdx((i) => (i + 1) % practiceCards.length)}
               aria-label="Next tip"
-              className="w-8 shrink-0 border-2 border-ink rounded-xl bg-white hover:bg-sun font-extrabold text-base flex items-center justify-center cursor-pointer active:scale-95"
+              className="w-8 shrink-0 border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-sun hover:text-ink font-extrabold text-base flex items-center justify-center cursor-pointer active:scale-95"
             >
               ›
             </button>
@@ -829,40 +829,40 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                 aria-label={c.title}
                 onClick={() => setRuleIdx(idx)}
                 className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                  idx === ruleIdx % practiceCards.length ? 'w-4 bg-[#1D1A17]' : 'w-1.5 bg-ink/25'
+                  idx === ruleIdx % practiceCards.length ? 'w-4 bg-[#1D1A17] dark:bg-sun' : 'w-1.5 bg-ink/25 dark:bg-white/25'
                 }`}
               />
             ))}
           </div>
         </div>
 
-        <div className="hidden sm:grid sm:grid-cols-2 gap-3 p-4 sm:p-5 bg-[#FAF6EE] text-xs sm:text-sm">
+        <div className="hidden sm:grid sm:grid-cols-2 gap-3 p-4 sm:p-5 bg-[#FAF6EE] dark:bg-[#232732] text-xs sm:text-sm">
           {practiceCards.map((c) => (
-            <div key={c.title} className="border-2 border-ink/80 rounded-xl bg-white p-3 flex items-start gap-2.5">
+            <div key={c.title} className="border-2 border-ink/80 dark:border-line/70 rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex items-start gap-2.5">
               <img src={c.icon} alt="" className="w-8 h-8 object-contain shrink-0 mt-0.5" draggable={false} />
               <div>
-                <div className="font-bold text-ink mb-0.5">{c.title}</div>
-                <p className="text-ink/80 leading-snug">{c.body}</p>
+                <div className="font-bold text-ink dark:text-fg mb-0.5">{c.title}</div>
+                <p className="text-ink/80 dark:text-mute leading-snug">{c.body}</p>
               </div>
             </div>
           ))}
         </div>
 
         {showGrounding && (
-          <div className="border-t-[3px] border-ink bg-[#ECFDF5] p-4 sm:p-5 flex flex-col gap-2">
+          <div className="border-t-[3px] border-ink dark:border-line bg-[#ECFDF5] dark:bg-[#172820] p-4 sm:p-5 flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-extrabold text-sm sm:text-base">5-4-3-2-1 Grounding Pause</h3>
-              <button type="button" onClick={() => setShowGrounding(false)} className="border-2 border-ink rounded-lg bg-white px-2.5 py-1 text-xs font-bold cursor-pointer">
+              <button type="button" onClick={() => setShowGrounding(false)} className="border-2 border-ink dark:border-line rounded-lg bg-white dark:bg-[#1B1E26] text-ink dark:text-fg px-2.5 py-1 text-xs font-bold cursor-pointer">
                 Close
               </button>
             </div>
-            <p className="text-xs sm:text-sm text-ink/85">Breathe slowly and gently name around you:</p>
+            <p className="text-xs sm:text-sm text-ink/85 dark:text-mute">Breathe slowly and gently name around you:</p>
             <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
-              <div className="border-2 border-ink rounded-xl bg-white p-2.5"><b>5 things</b> you can see</div>
-              <div className="border-2 border-ink rounded-xl bg-white p-2.5"><b>4 things</b> you can hear</div>
-              <div className="border-2 border-ink rounded-xl bg-white p-2.5"><b>3 things</b> you can feel</div>
-              <div className="border-2 border-ink rounded-xl bg-white p-2.5"><b>2 things</b> you can smell</div>
-              <div className="border-2 border-ink rounded-xl bg-white p-2.5"><b>1 gentle breath</b> or taste</div>
+              <div className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-2.5"><b>5 things</b> you can see</div>
+              <div className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-2.5"><b>4 things</b> you can hear</div>
+              <div className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-2.5"><b>3 things</b> you can feel</div>
+              <div className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-2.5"><b>2 things</b> you can smell</div>
+              <div className="border-2 border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-2.5"><b>1 gentle breath</b> or taste</div>
             </div>
           </div>
         )}
@@ -1045,7 +1045,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                       value={day.moodNote || ''}
                       onChange={(e) => updateDay({ moodNote: e.target.value })}
                       placeholder="Optional word for your mood…"
-                      className="w-full border-2 border-ink/35 focus:border-ink rounded-xl px-3 py-2 text-sm bg-white/90 outline-none"
+                      className="w-full border-2 border-ink/35 focus:border-ink rounded-xl px-3 py-2 text-sm text-ink placeholder:text-ink/45 bg-white/90 outline-none"
                     />
                   </div>
                 </div>
@@ -1067,7 +1067,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                     value={day.q2Emotion || ''}
                     onChange={(e) => updateDay({ q2Emotion: e.target.value })}
                     placeholder="Write freely in your own words…"
-                    className="w-full flex-1 border-2 border-ink/25 focus:border-ink rounded-xl p-3 text-sm bg-white/65 focus:bg-white/95 outline-none resize-y min-h-[120px]"
+                    className="w-full flex-1 border-2 border-ink/25 focus:border-ink rounded-xl p-3 text-sm text-ink placeholder:text-ink/45 bg-white/65 focus:bg-white/95 outline-none resize-y min-h-[120px]"
                   />
                 </div>
               </div>
@@ -1093,7 +1093,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                       value={day.q3Energy || ''}
                       onChange={(e) => updateDay({ q3Energy: e.target.value })}
                       placeholder="Write freely in your own words…"
-                      className="w-full border-2 border-ink/25 focus:border-ink rounded-xl p-3 text-sm bg-white/75 focus:bg-white/95 outline-none resize-y min-h-[105px]"
+                      className="w-full border-2 border-ink/25 focus:border-ink rounded-xl p-3 text-sm text-ink placeholder:text-ink/45 bg-white/75 focus:bg-white/95 outline-none resize-y min-h-[105px]"
                     />
                   </div>
                 </div>
@@ -1111,7 +1111,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                     value={day.q4Gratitude || ''}
                     onChange={(e) => updateDay({ q4Gratitude: e.target.value })}
                     placeholder="Write freely in your own words…"
-                    className="w-full border-2 border-ink/25 focus:border-ink rounded-xl px-3 py-2 text-sm bg-white/75 focus:bg-white outline-none"
+                    className="w-full border-2 border-ink/25 focus:border-ink rounded-xl px-3 py-2 text-sm text-ink placeholder:text-ink/45 bg-white/75 focus:bg-white outline-none"
                   />
                 </div>
 
@@ -1127,7 +1127,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                       value={day.q5Tomorrow || ''}
                       onChange={(e) => updateDay({ q5Tomorrow: e.target.value })}
                       placeholder="Write freely in your own words…"
-                      className="w-full flex-1 border-2 border-ink/25 focus:border-ink rounded-xl p-3 text-sm bg-white/75 focus:bg-white outline-none resize-y min-h-[85px]"
+                      className="w-full flex-1 border-2 border-ink/25 focus:border-ink rounded-xl p-3 text-sm text-ink placeholder:text-ink/45 bg-white/75 focus:bg-white outline-none resize-y min-h-[85px]"
                     />
                   </div>
                 </div>
@@ -1235,7 +1235,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
 
           {/* Sticky / Clear Selected Sticker Controls Bar (with visible press flash + live size %) */}
           {selectedSticker && (
-            <div className="sticky bottom-20 xl:static z-30 mt-3 border-[3px] border-ink rounded-2xl bg-white px-3.5 py-2.5 shadow-b6 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="sticky bottom-20 xl:static z-30 mt-3 border-[3px] border-ink dark:border-line rounded-2xl bg-white dark:bg-[#1B1E26] text-ink dark:text-fg px-3.5 py-2.5 shadow-b6 flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 text-xs font-bold">
                 <img
                   src={DIARY_STICKER_BY_ID.get(selectedSticker.id)?.src}
@@ -1245,7 +1245,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                 />
                 <div className="flex flex-col leading-tight">
                   <span>{DIARY_STICKER_BY_ID.get(selectedSticker.id)?.label || 'Sticker'}</span>
-                  <span className="font-mono text-[11px] text-[#C85A32] font-extrabold">
+                  <span className="font-mono text-[11px] text-[#C85A32] dark:text-[#FF9E7A] font-extrabold">
                     Size: {Math.round((selectedSticker.scale || 1) * 100)}% · Tilt: {selectedSticker.rot || 0}°
                   </span>
                 </div>
@@ -1258,8 +1258,8 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                     flashButton('rotL');
                     updatePinnedSticker(selectedSticker.uid, { rot: (selectedSticker.rot || 0) - 15 });
                   }}
-                  className={`border-2 border-ink rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
-                    pressedBtn === 'rotL' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper hover:bg-sun/50'
+                  className={`border-2 border-ink dark:border-line rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                    pressedBtn === 'rotL' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper dark:bg-[#232732] hover:bg-sun/50 hover:text-ink'
                   }`}
                 >
                   ↺ Tilt
@@ -1270,8 +1270,8 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                     flashButton('rotR');
                     updatePinnedSticker(selectedSticker.uid, { rot: (selectedSticker.rot || 0) + 15 });
                   }}
-                  className={`border-2 border-ink rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
-                    pressedBtn === 'rotR' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper hover:bg-sun/50'
+                  className={`border-2 border-ink dark:border-line rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                    pressedBtn === 'rotR' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper dark:bg-[#232732] hover:bg-sun/50 hover:text-ink'
                   }`}
                 >
                   ↻ Tilt
@@ -1284,8 +1284,8 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                       scale: Math.max(0.45, Number(((selectedSticker.scale || 1) - 0.15).toFixed(2))),
                     });
                   }}
-                  className={`border-2 border-ink rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
-                    pressedBtn === 'smaller' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper hover:bg-sun/50'
+                  className={`border-2 border-ink dark:border-line rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                    pressedBtn === 'smaller' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper dark:bg-[#232732] hover:bg-sun/50 hover:text-ink'
                   }`}
                 >
                   − Smaller
@@ -1298,8 +1298,8 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                       scale: Math.min(2.4, Number(((selectedSticker.scale || 1) + 0.15).toFixed(2))),
                     });
                   }}
-                  className={`border-2 border-ink rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
-                    pressedBtn === 'larger' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper hover:bg-sun/50'
+                  className={`border-2 border-ink dark:border-line rounded-lg px-2.5 py-1.5 font-extrabold cursor-pointer transition-all shadow-[2px_2px_0_#111] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+                    pressedBtn === 'larger' ? 'bg-sun text-ink scale-95 ring-2 ring-[#C85A32]' : 'bg-paper dark:bg-[#232732] hover:bg-sun/50 hover:text-ink'
                   }`}
                 >
                   + Larger
@@ -1325,8 +1325,8 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
 
         {/* Right-Side Sticker Panel (Docked sticky on xl+, slide-out right drawer on mobile/tablet via glowing + button) */}
         {drawerOpen && (
-          <aside className="fixed top-20 right-2 sm:right-4 bottom-24 w-[248px] sm:w-[296px] z-40 xl:static xl:w-80 xl:sticky xl:top-4 border-[3px] border-ink rounded-2xl bg-white shadow-b8 overflow-hidden flex flex-col shrink-0">
-            <div className="bg-sun border-b-[3px] border-ink px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+          <aside className="fixed top-20 right-2 sm:right-4 bottom-24 w-[248px] sm:w-[296px] z-40 xl:static xl:w-80 xl:sticky xl:top-4 border-[3px] border-ink dark:border-line rounded-2xl bg-white dark:bg-[#1B1E26] shadow-b8 overflow-hidden flex flex-col shrink-0">
+            <div className="bg-sun text-ink border-b-[3px] border-ink px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
               <div className="min-w-0">
                 <h4 className="font-extrabold text-sm uppercase leading-tight">
                   Stickers ({pinnedStickers.length} on page)
@@ -1339,14 +1339,14 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="Close sticker box"
-                className="border-2 border-ink rounded-lg bg-white px-2 py-1 text-xs font-extrabold cursor-pointer shrink-0 active:scale-90"
+                className="border-2 border-ink rounded-lg bg-white text-ink px-2 py-1 text-xs font-extrabold cursor-pointer shrink-0 active:scale-90"
               >
                 ✕
               </button>
             </div>
 
             {/* 4 Swappable Sticker Packs */}
-            <div className="p-2 bg-[#FAF6EE] border-b-2 border-ink/15 grid grid-cols-2 gap-1.5 shrink-0">
+            <div className="p-2 bg-[#FAF6EE] dark:bg-[#232732] border-b-2 border-ink/15 dark:border-line/20 grid grid-cols-2 gap-1.5 shrink-0">
               {PACK_TABS.map((pack) => {
                 const active = stickerPack === pack.id;
                 return (
@@ -1354,8 +1354,8 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                     key={pack.id}
                     type="button"
                     onClick={() => setStickerPack(pack.id)}
-                    className={`border-2 border-ink rounded-xl px-2 py-1.5 text-left flex items-center gap-1.5 cursor-pointer transition ${
-                      active ? 'bg-sun/80 shadow-b2' : 'bg-white/70 hover:bg-white'
+                    className={`border-2 border-ink dark:border-line rounded-xl px-2 py-1.5 text-left flex items-center gap-1.5 cursor-pointer transition ${
+                      active ? 'bg-sun text-ink shadow-b2' : 'bg-white/70 dark:bg-[#1B1E26] dark:text-fg hover:bg-white dark:hover:bg-[#2B303E]'
                     }`}
                   >
                     <img src={pack.icon} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
@@ -1366,7 +1366,7 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
             </div>
 
             {/* Sticker Grid */}
-            <div className="p-2.5 grid grid-cols-3 gap-2 overflow-y-auto flex-1 xl:max-h-[520px] bg-white">
+            <div className="p-2.5 grid grid-cols-3 gap-2 overflow-y-auto flex-1 xl:max-h-[520px] bg-white dark:bg-[#1B1E26]">
               {activePackItems.map((st) => (
                 <button
                   key={st.id}
@@ -1375,10 +1375,10 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
                   onDragStart={(e) => handleTrayDragStart(e, st.id)}
                   onClick={() => handleQuickAddSticker(st.id)}
                   title={`Click or drag "${st.label}" onto the journal`}
-                  className="border-2 border-ink/25 hover:border-ink hover:bg-sun/25 active:scale-90 active:bg-sun rounded-xl p-1.5 flex flex-col items-center gap-1 cursor-pointer transition-all bg-[#FAF6EE]"
+                  className="border-2 border-ink/25 dark:border-line/40 hover:border-ink dark:hover:border-sun hover:bg-sun/25 active:scale-90 active:bg-sun rounded-xl p-1.5 flex flex-col items-center gap-1 cursor-pointer transition-all bg-[#FAF6EE] dark:bg-[#232732]"
                 >
                   <img src={st.src} alt={st.label} className="h-11 w-auto object-contain pointer-events-none" draggable={false} />
-                  <span className="font-mono text-[9px] font-bold leading-tight text-center truncate w-full text-ink/80">
+                  <span className="font-mono text-[9px] font-bold leading-tight text-center truncate w-full text-ink/80 dark:text-mute">
                     {st.label}
                   </span>
                 </button>
@@ -1393,9 +1393,9 @@ export default function SelfReflectionDiary({ userId = 'local' }) {
         type="button"
         onClick={() => setDrawerOpen((v) => !v)}
         aria-label={drawerOpen ? 'Hide sticker panel' : 'Add stickers'}
-        className={`fixed right-3 sm:right-5 bottom-24 sm:bottom-28 z-50 border-[3px] border-ink rounded-2xl px-3.5 py-2 font-mono font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all active:scale-95 ${
+        className={`fixed right-3 sm:right-5 bottom-24 sm:bottom-28 z-50 border-[3px] border-ink dark:border-line rounded-2xl px-3.5 py-2 font-mono font-extrabold text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all active:scale-95 ${
           drawerOpen
-            ? 'bg-white text-ink shadow-b4 xl:hidden'
+            ? 'bg-white dark:bg-[#232732] text-ink dark:text-fg shadow-b4 xl:hidden'
             : 'bg-sun text-ink shadow-[0_0_0_5px_rgba(255,230,0,0.55),4px_4px_0_#111] hover:brightness-105 animate-pulse'
         }`}
       >

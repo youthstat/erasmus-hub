@@ -125,8 +125,8 @@ export default function HeistAdminPanel() {
   return (
     <div className="flex flex-col gap-6">
       {/* 0. Heist Stealing Rules */}
-      <section className="box overflow-hidden bg-white">
-        <div className="border-b-[3px] border-ink px-4 py-3 bg-ink text-white font-mono font-bold uppercase text-xs sm:text-sm">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="border-b-[3px] border-ink dark:border-line px-4 py-3 bg-ink dark:bg-[#0D0F14] text-white font-mono font-bold uppercase text-xs sm:text-sm">
           Rattie Heist Cap · Max {dailyCap} PTS/day per participant
         </div>
         <div className="p-3.5 sm:p-4 bg-paper text-xs sm:text-sm">
@@ -139,7 +139,7 @@ export default function HeistAdminPanel() {
         <div className="bg-hot text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap justify-between gap-2">
           <span>Rattie Patty heist requests · {pending.length} waiting</span>
         </div>
-        <div className="divide-y-2 divide-ink">
+        <div className="divide-y-2 divide-ink dark:divide-line/30">
           {pending.map((r) => {
             const targets = Array.isArray(r.targets) && r.targets.length > 0
               ? r.targets
@@ -171,20 +171,20 @@ export default function HeistAdminPanel() {
                     {targets.length > 1 && (
                       <div className="flex flex-wrap gap-1.5 my-0.5">
                         {targets.map((t, idx) => (
-                          <span key={`${t.victimId}-${idx}`} className="tag bg-paper text-ink !text-[10px]">
+                          <span key={`${t.victimId}-${idx}`} className="tag bg-paper text-ink dark:text-fg !text-[10px]">
                             {t.victimName}: -{t.amount} PTS (has {formatScore(scoreOf(t.victimId))})
                           </span>
                         ))}
                       </div>
                     )}
-                    <div className="font-mono text-xs font-bold text-cobalt uppercase">
+                    <div className="font-mono text-xs font-bold text-cobalt dark:text-[#7AA2FF] uppercase">
                       Task: {r.taskTitle}
                     </div>
-                    <p className="text-sm bg-paper border-2 border-ink/20 rounded-lg px-3 py-2 whitespace-pre-line break-words">
+                    <p className="text-sm bg-paper border-2 border-ink/20 dark:border-line/30 rounded-lg px-3 py-2 whitespace-pre-line break-words">
                       {r.description}
                     </p>
                     {r.comment && (
-                      <p className="text-xs font-bold bg-sun/35 border-2 border-ink/30 rounded-lg px-3 py-1.5 whitespace-pre-line break-words">
+                      <p className="text-xs font-bold bg-sun/35 dark:bg-sun/20 border-2 border-ink/30 rounded-lg px-3 py-1.5 whitespace-pre-line break-words">
                         💬 Note to target(s): “{r.comment}”
                       </p>
                     )}
@@ -192,7 +192,7 @@ export default function HeistAdminPanel() {
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button className="btn bg-hot text-white text-xs" onClick={() => rejectStealRequest(r.id)}>✕ Reject</button>
-                  <button className="btn bg-neon text-xs" onClick={() => approveStealRequest(r)}>✓ Approve heist</button>
+                  <button className="btn bg-neon text-ink text-xs" onClick={() => approveStealRequest(r)}>✓ Approve heist</button>
                 </div>
               </div>
             );
@@ -211,7 +211,7 @@ export default function HeistAdminPanel() {
                   <b>{r.thiefName}</b> {r.status === 'approved' ? 'stole' : 'tried to steal'} <b>{r.grantedAmount ?? r.amount} PTS</b> from <b>{targetSummary}</b> · {r.taskTitle}
                   {r.comment && <span className="ml-2 italic">· “{r.comment}”</span>}
                 </span>
-                <span className={`font-mono font-bold shrink-0 ${r.status === 'approved' ? 'text-[#007a33]' : 'text-hot'}`}>
+                <span className={`font-mono font-bold shrink-0 ${r.status === 'approved' ? 'text-[#007a33] dark:text-[#7CFC00]' : 'text-hot'}`}>
                   {r.status === 'approved' ? '✓ APPROVED' : '✕ REJECTED'}
                 </span>
               </div>
@@ -222,7 +222,7 @@ export default function HeistAdminPanel() {
 
       {/* 2. Heist tasks written by admin */}
       <section className="box overflow-hidden">
-        <div className="bg-sun border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-sun text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span>Heist tasks (participants complete one to steal points) · {allHeistTasks.length}</span>
           {allHeistTasks.length === 0 && (
             <button className="tag bg-white text-ink" onClick={seedHeistTasks}>+ Load demo heist tasks</button>
@@ -241,22 +241,22 @@ export default function HeistAdminPanel() {
                 value={details} onChange={(e) => setDetails(e.target.value)} />
             </div>
             <div className="md:col-span-2">
-              <button type="submit" className="btn bg-neon w-full text-xs">+ Add task</button>
+              <button type="submit" className="btn bg-neon text-ink w-full text-xs">+ Add task</button>
             </div>
           </form>
 
-          <div className="divide-y-2 divide-ink/15 border-t-2 border-ink/15">
+          <div className="divide-y-2 divide-ink/15 dark:divide-line/20 border-t-2 border-ink/15 dark:border-line/20">
             {allHeistTasks.map((t) => (
               <div key={t.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className={`min-w-0 flex-1 ${t.active === false ? 'opacity-50' : ''}`}>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-bold uppercase">{t.title}</span>
-                    {t.active === false && <span className="tag bg-paper">HIDDEN</span>}
+                    {t.active === false && <span className="tag bg-paper text-ink dark:text-fg">HIDDEN</span>}
                   </div>
                   {t.details && <div className="text-sm text-mute mt-0.5">{t.details}</div>}
                 </div>
                 <div className="flex flex-wrap gap-1.5 shrink-0">
-                  <button className="tag bg-white" onClick={() => saveHeistTask({ active: t.active === false }, t.id)}>
+                  <button className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg" onClick={() => saveHeistTask({ active: t.active === false }, t.id)}>
                     {t.active === false ? 'SHOW' : 'HIDE'}
                   </button>
                   <button
@@ -285,7 +285,7 @@ export default function HeistAdminPanel() {
 
       {/* 3. Rattie Daily Mouse Challenges Pool */}
       <section className="box overflow-hidden">
-        <div className="bg-[#5CE1E6] border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-[#5CE1E6] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span>🐭 Rattie Daily Mouse Challenges Pool (+{mcRewardPts} PTS · {mcMaxDraws}/day) · {mcTasks.length}</span>
           <div className="flex items-center gap-2">
             {confirmResetMc && (
@@ -363,41 +363,41 @@ export default function HeistAdminPanel() {
             </div>
             <div className="md:col-span-3 flex gap-2">
               {mcEditId && (
-                <button type="button" onClick={resetMcForm} className="btn bg-white text-xs">
+                <button type="button" onClick={resetMcForm} className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg text-xs">
                   Cancel
                 </button>
               )}
-              <button type="submit" disabled={mcBusy} className="btn bg-neon text-xs flex-1 disabled:opacity-50">
+              <button type="submit" disabled={mcBusy} className="btn bg-neon text-ink text-xs flex-1 disabled:opacity-50">
                 {mcBusy ? 'Saving…' : mcEditId ? '✓ Save changes' : '+ Add to box'}
               </button>
             </div>
           </form>
 
           {mcMsg && (
-            <p className={`font-mono text-xs font-bold ${mcMsg.kind === 'ok' ? 'text-[#007a33]' : 'text-hot'}`}>
+            <p className={`font-mono text-xs font-bold ${mcMsg.kind === 'ok' ? 'text-[#007a33] dark:text-[#7CFC00]' : 'text-hot'}`}>
               {mcMsg.text}
             </p>
           )}
 
-          <div className="divide-y-2 divide-ink/15 border-t-2 border-ink/15">
+          <div className="divide-y-2 divide-ink/15 dark:divide-line/20 border-t-2 border-ink/15 dark:border-line/20">
             {mcTasks.map((t) => (
               <div key={t.id} className="py-3 flex flex-wrap items-start justify-between gap-3">
                 <div className={`min-w-0 flex-1 ${t.active === false ? 'opacity-50' : ''}`}>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="font-bold uppercase">{t.title}</span>
-                    {t.active === false && <span className="tag bg-paper text-[10px]">HIDDEN</span>}
-                    {t.needsDrive !== false && <span className="tag bg-[#E7FCFD] text-[10px]">Drive link</span>}
+                    {t.active === false && <span className="tag bg-paper text-ink dark:text-fg text-[10px]">HIDDEN</span>}
+                    {t.needsDrive !== false && <span className="tag bg-[#E7FCFD] text-ink text-[10px]">Drive link</span>}
                   </div>
                   {t.details && <div className="text-sm text-mute mt-0.5">{t.details}</div>}
                   {t.proofHint && (
-                    <div className="font-mono text-[11px] text-cobalt mt-0.5">Proof hint: {t.proofHint}</div>
+                    <div className="font-mono text-[11px] text-cobalt dark:text-[#7AA2FF] mt-0.5">Proof hint: {t.proofHint}</div>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5 shrink-0">
                   <button
                     type="button"
                     disabled={mcBusy}
-                    className="tag bg-white"
+                    className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg"
                     onClick={() => saveMouseChallengeTask({ ...t, active: t.active === false }, t.id)}
                   >
                     {t.active === false ? 'SHOW' : 'HIDE'}
@@ -405,7 +405,7 @@ export default function HeistAdminPanel() {
                   <button
                     type="button"
                     disabled={mcBusy}
-                    className="tag bg-sun"
+                    className="tag bg-sun text-ink"
                     onClick={() => startEditMc(t)}
                   >
                     Edit
@@ -439,8 +439,8 @@ export default function HeistAdminPanel() {
 
       {zoomPhoto && (
         <div className="fixed inset-0 z-[80] bg-ink/85 flex items-center justify-center p-4" onClick={() => setZoomPhoto(null)}>
-          <div className="relative max-w-2xl w-full bg-white border-4 border-ink rounded-2xl p-3 shadow-b8" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setZoomPhoto(null)} className="absolute right-3 top-3 w-8 h-8 border-2 border-ink bg-white font-bold">✕</button>
+          <div className="relative max-w-2xl w-full bg-white dark:bg-[#1B1E26] border-4 border-ink rounded-2xl p-3 shadow-b8" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setZoomPhoto(null)} className="absolute right-3 top-3 w-8 h-8 border-2 border-ink bg-white dark:bg-[#232732] text-ink dark:text-fg font-bold">✕</button>
             <img src={zoomPhoto} alt="Heist proof full size" className="w-full max-h-[80vh] object-contain rounded-lg" />
           </div>
         </div>

@@ -30,7 +30,7 @@ export default function MouseRunPage() {
     <div
       key={entry.userId}
       className={`px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs sm:text-sm ${
-        isMe ? 'bg-sun/45 font-extrabold' : 'bg-white'
+        isMe ? 'bg-sun/45 dark:bg-sun/20 font-extrabold' : 'bg-white dark:bg-[#1B1E26]'
       }`}
     >
       <div className="flex items-center gap-2 min-w-0">
@@ -38,7 +38,7 @@ export default function MouseRunPage() {
           {medal ? `${medal} #${rankNum}` : `#${rankNum}`}
         </span>
         <span className="font-bold uppercase truncate">{entry.userName}</span>
-        {isMe && <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt shrink-0">· You</span>}
+        {isMe && <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF] shrink-0">· You</span>}
       </div>
       <span className="font-mono font-extrabold tabular-nums shrink-0 text-xs sm:text-sm">
         {entry.bestScore.toLocaleString('en-US')}
@@ -64,7 +64,7 @@ export default function MouseRunPage() {
         )}
 
         {profile && (
-          <div className="box px-4 py-2 max-w-md w-full mx-auto flex items-center justify-between gap-2 bg-white">
+          <div className="box px-4 py-2 max-w-md w-full mx-auto flex items-center justify-between gap-2 bg-white dark:bg-[#1B1E26]">
             <span className="font-mono text-xs text-mute uppercase font-bold">Spendable Outfit Coins</span>
             <b className="font-mono text-sm font-extrabold tabular-nums">{wallet2048.toLocaleString('en-US')} Coins</b>
           </div>
@@ -92,7 +92,7 @@ export default function MouseRunPage() {
             )}
           </div>
 
-          <div className="divide-y-2 divide-ink/15 bg-white">
+          <div className="divide-y-2 divide-ink/15 dark:divide-line/20 bg-white dark:bg-[#1B1E26]">
             {top3.length === 0 && (
               <div className="px-3.5 py-2 font-mono text-xs text-mute">No scores yet — play to be #1!</div>
             )}
@@ -138,11 +138,11 @@ export default function MouseRunPage() {
                     •••
                   </div>
                 )}
-                <div className="px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs sm:text-sm bg-sun/35 font-extrabold">
+                <div className="px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs sm:text-sm bg-sun/35 dark:bg-sun/20 font-extrabold">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono font-extrabold text-xs shrink-0 w-9 text-mute">—</span>
                     <span className="font-bold uppercase truncate">{profile.name}</span>
-                    <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt shrink-0">· You</span>
+                    <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF] shrink-0">· You</span>
                   </div>
                   <span className="font-mono font-extrabold tabular-nums shrink-0 text-xs sm:text-sm text-mute">0</span>
                 </div>

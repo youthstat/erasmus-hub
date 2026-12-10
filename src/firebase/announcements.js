@@ -73,6 +73,7 @@ export const NOTIFICATION_ROUTE_OPTIONS = [
   { value: '', label: 'None (no navigation button)' },
   { value: '/schedule', label: 'Schedule & Timeline' },
   { value: '/secret-friend', label: 'Secret Friend' },
+  { value: '/secret-deal', label: 'Secret Deal (Rattie Patty)' },
   { value: '/killer-game', label: 'Killer Game' },
   { value: '/oscar', label: 'Oscar Night' },
   { value: '/punishment', label: 'Punishment Box' },

@@ -8,11 +8,10 @@ import {
   scheduleSlotKey,
 } from '../firebase/schedule.js';
 import { normalizeUrl } from '../utils/mission.js';
-import { V2_STICKERS } from '../assets/v2_stickers/index.js';
-import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
+import { SCHEDULE_STICKERS } from '../assets/schedule_stickers/index.js';
 
-function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccount, createCulturalGroup, joinCulturalGroup, leaveCulturalGroup, removeCulturalGroup, setError }) {
-  const [groupName, setGroupName] = useState('');
+function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccount, createCulturalGroup, removeCulturalGroup, setError }) {
+  const [countryName, setCountryName] = useState('');
   const [creating, setCreating] = useState(false);
   const [busyGroupId, setBusyGroupId] = useState(null);
 
@@ -27,50 +26,23 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
       await createCulturalGroup({
         dayId,
         slotId: slot.id,
-        groupName,
+        groupName: countryName,
         user: profile,
       });
-      setGroupName('');
+      setCountryName('');
     } catch (err) {
-      setError(err?.message || 'Could not create cultural evening group.');
+      setError(err?.message || 'Could not add country.');
     } finally {
       setCreating(false);
     }
   };
 
-  const handleJoin = async (groupId) => {
-    if (!profile) {
-      openAccount(null);
-      return;
-    }
-    setBusyGroupId(groupId);
-    try {
-      await joinCulturalGroup({ dayId, slotId: slot.id, groupId, user: profile });
-    } catch (err) {
-      setError(err?.message || 'Could not join team.');
-    } finally {
-      setBusyGroupId(null);
-    }
-  };
-
-  const handleLeave = async (groupId) => {
-    if (!profile) return;
-    setBusyGroupId(groupId);
-    try {
-      await leaveCulturalGroup({ dayId, slotId: slot.id, groupId, userId: profile.id });
-    } catch (err) {
-      setError(err?.message || 'Could not leave team.');
-    } finally {
-      setBusyGroupId(null);
-    }
-  };
-
-  const handleAdminRemove = async (groupId) => {
+  const handleRemove = async (groupId) => {
     setBusyGroupId(groupId);
     try {
       await removeCulturalGroup({ dayId, slotId: slot.id, groupId });
     } catch (err) {
-      setError(err?.message || 'Could not remove group.');
+      setError(err?.message || 'Could not remove country.');
     } finally {
       setBusyGroupId(null);
     }
@@ -78,18 +50,18 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
 
   return (
     <div
-      className="mt-1.5 border-2 border-ink rounded-lg bg-white p-2.5 flex flex-col gap-2"
+      className="mt-1.5 border-2 border-ink dark:border-line rounded-lg bg-white dark:bg-[#1B1E26] text-ink dark:text-fg p-2.5 flex flex-col gap-2"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <img src={CUSTOM_STICKERS.notifCultureNight} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
+          <img src={SCHEDULE_STICKERS.theatre} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
           <div className="min-w-0">
-            <div className="font-mono text-[10px] font-extrabold uppercase text-ink">
-              Cultural Night Teams · Participants Choose Together
+            <div className="font-mono text-[10px] font-extrabold uppercase text-ink dark:text-fg">
+              Cultural Night · Countries
             </div>
             <div className="text-[10px] text-mute">
-              Join a presenting pair or form your own crew for this evening.
+              Here you can write which country will present on this evening.
             </div>
           </div>
         </div>
@@ -99,81 +71,43 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
             onClick={() => openAccount(null)}
             className="btn bg-sun text-ink !px-2 !py-0.5 text-[10px] shrink-0"
           >
-            Sign in to join
+            Sign in to add
           </button>
         )}
       </div>
 
       {groups.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {groups.map((g) => {
-            const members = Array.isArray(g.members) ? g.members : [];
-            const isMember = Boolean(profile && members.some((m) => m.userId === profile.id));
+            const canRemove = isAdmin || (profile && g.createdBy === profile.id);
             const isBusy = busyGroupId === g.id;
             return (
               <div
                 key={g.id}
-                className={`border-2 border-ink rounded-lg p-2 flex flex-col justify-between gap-1.5 ${
-                  isMember ? 'bg-neon/35' : 'bg-paper'
-                }`}
+                className="border-2 border-ink rounded-lg px-2.5 py-1.5 bg-paper inline-flex items-center gap-2"
               >
-                <div className="flex items-start justify-between gap-1.5">
-                  <div className="min-w-0">
-                    <div className="font-extrabold text-[11px] sm:text-xs uppercase leading-tight break-words">
-                      {g.name}
-                    </div>
-                    <div className="font-mono text-[9px] text-mute mt-0.5">
-                      {members.length} {members.length === 1 ? 'participant' : 'participants'}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {profile && (
-                      isMember ? (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleLeave(g.id)}
-                          className="tag bg-white text-ink hover:bg-hot hover:text-white cursor-pointer !text-[9px] !py-0 !px-1.5 disabled:opacity-50"
-                        >
-                          {isBusy ? '…' : 'Leave'}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={isBusy}
-                          onClick={() => handleJoin(g.id)}
-                          className="tag bg-sun text-ink hover:bg-neon cursor-pointer !text-[9px] !py-0 !px-1.5 disabled:opacity-50"
-                        >
-                          {isBusy ? '…' : '+ Join'}
-                        </button>
-                      )
-                    )}
-                    {isAdmin && (
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleAdminRemove(g.id)}
-                        title="Remove group"
-                        aria-label={`Remove ${g.name}`}
-                        className="tag bg-white text-hot hover:bg-hot hover:text-white cursor-pointer !text-[9px] !py-0 !px-1.5"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
-                </div>
-                {members.length > 0 && (
-                  <div className="text-[10px] font-medium text-ink/90 leading-snug">
-                    {members.map((m) => (m.country ? `${m.userName} (${m.country})` : m.userName)).join(' · ')}
-                  </div>
+                <span className="font-extrabold text-[11px] sm:text-xs uppercase leading-tight break-words">
+                  {g.name}
+                </span>
+                {canRemove && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => handleRemove(g.id)}
+                    title="Remove country"
+                    aria-label={`Remove ${g.name}`}
+                    className="tag bg-white dark:bg-[#232732] text-hot hover:bg-hot hover:text-white cursor-pointer !text-[9px] !py-0 !px-1.5 disabled:opacity-50"
+                  >
+                    ✕
+                  </button>
                 )}
               </div>
             );
           })}
         </div>
       ) : (
-        <div className="border-2 border-dashed border-ink/35 rounded-lg px-2.5 py-1.5 text-[11px] text-mute font-mono">
-          No teams registered yet for this evening — be the first to form a pair or group below!
+        <div className="border-2 border-dashed border-ink/35 dark:border-line/35 rounded-lg px-2.5 py-1.5 text-[11px] text-mute font-mono">
+          No countries added yet — write which country will present below!
         </div>
       )}
 
@@ -182,17 +116,17 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
           <input
             type="text"
             maxLength={60}
-            value={groupName}
-            onChange={(e) => setGroupName(e.target.value)}
-            placeholder="New team or country pair (e.g. Ukraine & Spain)…"
-            className="input !shadow-none flex-1 !py-1 !px-2.5 text-[11px] bg-[#fbf8f1] min-w-0"
+            value={countryName}
+            onChange={(e) => setCountryName(e.target.value)}
+            placeholder="Write country name (e.g. Ukraine, Spain)…"
+            className="input !shadow-none flex-1 !py-1 !px-2.5 text-[11px] bg-[#fbf8f1] dark:bg-[#14171F] min-w-0"
           />
           <button
             type="submit"
-            disabled={creating || groupName.trim().length < 2}
+            disabled={creating || countryName.trim().length < 2}
             className="btn bg-sun text-ink !px-2.5 !py-1 text-[11px] shrink-0 disabled:opacity-50"
           >
-            {creating ? 'Creating…' : '+ Create group'}
+            {creating ? 'Adding…' : '+ Add country'}
           </button>
         </form>
       )}
@@ -210,8 +144,6 @@ function SlotCard({
   isAdmin,
   openAccount,
   createCulturalGroup,
-  joinCulturalGroup,
-  leaveCulturalGroup,
   removeCulturalGroup,
   scheduleAttendance,
   submissions,
@@ -337,7 +269,7 @@ function SlotCard({
           onToggle();
         }
       } : undefined}
-      className={`border-2 border-ink rounded-xl p-2 sm:p-2.5 transition-all ${cat.bg} ${
+      className={`border-2 border-ink rounded-xl p-2 sm:p-2.5 transition-all ${cat.bg} text-ink ${
         isInteractive ? 'cursor-pointer hover:-translate-y-0.5 shadow-b2 hover:shadow-b4' : 'shadow-b2'
       }`}
     >
@@ -403,8 +335,8 @@ function SlotCard({
               {slot.culturalNight && (
                 <span className="font-mono text-[9.5px] font-bold text-ink/80">
                   {groups.length > 0
-                    ? `${groups.length} team${groups.length === 1 ? '' : 's'} signed up — tap to join or form yours`
-                    : 'Open signup — tap to form a cultural evening team'}
+                    ? `${groups.length} ${groups.length === 1 ? 'country' : 'countries'}: ${groups.map((g) => g.name).join(', ')}`
+                    : 'Here you can write which country will present'}
                 </span>
               )}
               {hasNotes && !expanded && (
@@ -419,7 +351,7 @@ function SlotCard({
         {isInteractive && (
           <span
             aria-hidden="true"
-            className="w-6 h-6 rounded-md border-2 border-ink bg-white flex items-center justify-center font-mono text-[11px] font-black shrink-0"
+            className="w-6 h-6 rounded-md border-2 border-ink bg-white text-ink flex items-center justify-center font-mono text-[11px] font-black shrink-0"
           >
             {expanded ? '−' : '+'}
           </span>
@@ -428,11 +360,11 @@ function SlotCard({
 
       {expanded && (
         <div
-          className="mt-2 pt-2 border-t-2 border-ink/20 flex flex-col gap-1.5"
+          className="mt-2 pt-2 border-t-2 border-ink/20 flex flex-col gap-1.5 text-ink"
           onClick={(e) => e.stopPropagation()}
         >
           {hasNotes && (
-            <div className="bg-white/90 border-2 border-ink rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-medium text-ink whitespace-pre-line">
+            <div className="bg-white/90 text-ink border-2 border-ink rounded-lg px-2.5 py-1.5 text-[11px] sm:text-xs font-medium whitespace-pre-line">
               <div className="font-mono text-[9px] font-extrabold uppercase text-cobalt mb-0.5">
                 Organizer Note
               </div>
@@ -441,13 +373,13 @@ function SlotCard({
           )}
 
           {hasAttendance && (
-            <div className="bg-white border-2 border-ink rounded-lg p-2.5 flex flex-col gap-1.5">
+            <div className="bg-white text-ink border-2 border-ink rounded-lg p-2.5 flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
                   📋 Session Attendance (+{attPts} PTS)
                 </span>
                 {attRec?.status && (
-                  <span className={`tag !text-[9px] !py-0 ${attRec.status === 'present' ? 'bg-neon' : attRec.status === 'late' ? 'bg-sun' : 'bg-hot text-white'}`}>
+                  <span className={`tag !text-[9px] !py-0 ${attRec.status === 'present' ? 'bg-neon text-ink' : attRec.status === 'late' ? 'bg-sun text-ink' : 'bg-hot text-white'}`}>
                     {attRec.status === 'present' ? '✓ PRESENT' : attRec.status === 'late' ? '⏰ LATE' : '✕ ABSENT'}
                   </span>
                 )}
@@ -476,7 +408,7 @@ function SlotCard({
                     value={checkCode}
                     onChange={(e) => { setCheckCode(e.target.value.toUpperCase()); setCheckMsg(null); }}
                     placeholder="Enter organizer check-in code…"
-                    className="input !shadow-none !font-mono uppercase flex-1 !py-1 !px-2 text-[11px] bg-[#fbf8f1] min-w-0"
+                    className="input !shadow-none !font-mono uppercase flex-1 !py-1 !px-2 text-[11px] bg-[#fbf8f1] dark:bg-[#14171F] text-ink dark:text-fg min-w-0"
                   />
                   <button
                     type="submit"
@@ -506,7 +438,7 @@ function SlotCard({
                 <span className="font-mono text-[10px] font-extrabold uppercase text-[#15803D]">
                   ★ Bonus Activity Challenge: {chal.title}
                 </span>
-                <span className="tag bg-sun !text-[9px] !py-0">+{chalPts} PTS</span>
+                <span className="tag bg-sun text-ink !text-[9px] !py-0">+{chalPts} PTS</span>
               </div>
               {chal.prompt && (
                 <p className="text-[11px] font-medium text-ink leading-snug">{chal.prompt}</p>
@@ -514,7 +446,7 @@ function SlotCard({
 
               {!profile ? (
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-[11px] text-mute">Sign in to complete this bonus challenge.</span>
+                  <span className="text-[11px] text-ink/70">Sign in to complete this bonus challenge.</span>
                   <button
                     type="button"
                     onClick={() => openAccount(null)}
@@ -528,7 +460,7 @@ function SlotCard({
                   ✓ Completed! +{chalSub.points || chalPts} PTS added to your score.
                 </p>
               ) : chalSub?.status === 'pending' ? (
-                <div className="bg-white/90 border border-ink/30 rounded-lg px-2.5 py-1.5 text-[11px] font-mono">
+                <div className="bg-white/90 text-ink border border-ink/30 rounded-lg px-2.5 py-1.5 text-[11px] font-mono">
                   ⏳ Sent for organizer review{chalSub.proofValue ? `: ${chalSub.proofValue}` : '.'}
                 </div>
               ) : (
@@ -556,7 +488,7 @@ function SlotCard({
                         value={chalInput}
                         onChange={(e) => { setChalInput(e.target.value); setChalMsg(null); }}
                         placeholder={chal.proofType === 'link' ? 'https://drive.google.com/… or link' : 'Write your short answer…'}
-                        className="input !shadow-none flex-1 !py-1 !px-2 text-[11px] bg-white min-w-0"
+                        className="input !shadow-none flex-1 !py-1 !px-2 text-[11px] bg-white dark:bg-[#14171F] text-ink dark:text-fg min-w-0"
                       />
                       <button
                         type="submit"
@@ -587,8 +519,6 @@ function SlotCard({
               isAdmin={isAdmin}
               openAccount={openAccount}
               createCulturalGroup={createCulturalGroup}
-              joinCulturalGroup={joinCulturalGroup}
-              leaveCulturalGroup={leaveCulturalGroup}
               removeCulturalGroup={removeCulturalGroup}
               setError={setError}
             />
@@ -608,8 +538,6 @@ export default function SchedulePage() {
     isAdmin,
     openAccount,
     createCulturalGroup,
-    joinCulturalGroup,
-    leaveCulturalGroup,
     removeCulturalGroup,
     selfCheckInSlot,
     submitActivityChallenge,
@@ -624,7 +552,6 @@ export default function SchedulePage() {
   }, [days]);
 
   const [selectedDayId, setSelectedDayId] = useState(initialDayId);
-  const [categoryFilter, setCategoryFilter] = useState('all');
   const [viewMode, setViewMode] = useState('window'); // 'window' | 'deck'
   const [slideDir, setSlideDir] = useState('right');
   const [expandedSlots, setExpandedSlots] = useState(() => new Set());
@@ -692,22 +619,18 @@ export default function SchedulePage() {
     if (dx > 0 && prevDay) selectDayAt(activeIdx - 1);
   };
 
-  const filteredSlots = (day) => {
-    const slots = Array.isArray(day?.slots) ? day.slots : [];
-    if (categoryFilter === 'all') return slots;
-    return slots.filter((s) => s.category === categoryFilter);
-  };
+  const filteredSlots = (day) => (Array.isArray(day?.slots) ? day.slots : []);
 
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-5 lg:px-6 py-4 sm:py-6 flex flex-col gap-3.5">
       <Header back />
 
       {/* Top Banner */}
-      <section className="box shadow-b6 overflow-hidden bg-white">
-        <div className="bg-sun border-b-[3px] border-ink px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <section className="box shadow-b6 overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-sun text-ink px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src={V2_STICKERS.mouseCalendar}
+              src={SCHEDULE_STICKERS.calendarPalm}
               alt=""
               className="w-10 h-10 sm:w-11 sm:h-11 object-contain shrink-0"
               draggable={false}
@@ -723,12 +646,12 @@ export default function SchedulePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex border-2 border-ink rounded-xl bg-white p-0.5 shadow-b2">
+            <div className="inline-flex border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-0.5 shadow-b2">
               <button
                 type="button"
                 onClick={() => setViewMode('window')}
                 className={`px-2 py-0.5 rounded-lg font-mono text-[10px] font-extrabold uppercase cursor-pointer transition ${
-                  viewMode === 'window' ? 'bg-ink text-sun' : 'text-ink hover:bg-paper'
+                  viewMode === 'window' ? 'bg-ink dark:bg-sun text-sun dark:text-ink' : 'text-ink dark:text-fg hover:bg-paper'
                 }`}
               >
                 Moving Window
@@ -737,7 +660,7 @@ export default function SchedulePage() {
                 type="button"
                 onClick={() => setViewMode('deck')}
                 className={`px-2 py-0.5 rounded-lg font-mono text-[10px] font-extrabold uppercase cursor-pointer transition ${
-                  viewMode === 'deck' ? 'bg-ink text-sun' : 'text-ink hover:bg-paper'
+                  viewMode === 'deck' ? 'bg-ink dark:bg-sun text-sun dark:text-ink' : 'text-ink dark:text-fg hover:bg-paper'
                 }`}
               >
                 All Days Deck
@@ -754,40 +677,6 @@ export default function SchedulePage() {
             )}
           </div>
         </div>
-
-        {/* Category Filter Legend */}
-        <div className="px-3.5 sm:px-5 py-2.5 bg-paper flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('all')}
-            className={`border-2 border-ink rounded-lg px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition ${
-              categoryFilter === 'all' ? 'bg-ink text-white shadow-b2' : 'bg-white text-ink hover:bg-sun/35'
-            }`}
-          >
-            All blocks
-          </button>
-          {Object.values(SCHEDULE_CATEGORIES).map((cat) => {
-            const active = categoryFilter === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategoryFilter(active ? 'all' : cat.id)}
-                className={`border-2 border-ink rounded-lg px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase cursor-pointer transition inline-flex items-center gap-1 ${
-                  active ? `${cat.chip} shadow-b2 ring-2 ring-ink` : `${cat.bg} text-ink opacity-90 hover:opacity-100`
-                }`}
-              >
-                <img
-                  src={resolveScheduleSticker(cat.stickerKey, cat.id)}
-                  alt=""
-                  className="w-3.5 h-3.5 object-contain shrink-0"
-                  draggable={false}
-                />
-                <span className="whitespace-nowrap">{cat.label}</span>
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       {/* Horizontal Sliding Day Selector Strip */}
@@ -798,7 +687,7 @@ export default function SchedulePage() {
             onClick={() => selectDayAt(activeIdx - 1)}
             disabled={!prevDay}
             aria-label="Previous day"
-            className="btn bg-white text-ink !px-2 !py-1.5 text-xs shrink-0 disabled:opacity-35"
+            className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-2 !py-1.5 text-xs shrink-0 disabled:opacity-35"
           >
             ◀
           </button>
@@ -817,22 +706,22 @@ export default function SchedulePage() {
                   onClick={() => selectDayAt(idx)}
                   className={`min-w-[112px] sm:min-w-[132px] border-2 border-ink rounded-xl px-2.5 py-1.5 text-left transition-all cursor-pointer shrink-0 flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-[#FFE200] shadow-b4 -translate-y-0.5 ring-2 ring-ink'
-                      : 'bg-white hover:bg-sun/35 shadow-b2'
+                      ? 'bg-[#FFE200] text-ink shadow-b4 -translate-y-0.5 ring-2 ring-ink dark:ring-sun'
+                      : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-sun/35 dark:hover:bg-[#232732] shadow-b2'
                   }`}
                 >
                   <img src={dSticker} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase text-ink/75">
+                    <div className={`flex items-center gap-1 font-mono text-[9px] font-extrabold uppercase ${isSelected ? 'text-ink/75' : 'text-ink/75 dark:text-mute'}`}>
                       <span>{d.dayLabel}</span>
                       <span>·</span>
                       <span className="tabular-nums">{d.dateLabel}</span>
                     </div>
-                    <div className="font-extrabold text-[11px] uppercase truncate text-ink">
+                    <div className={`font-extrabold text-[11px] uppercase truncate ${isSelected ? 'text-ink' : 'text-ink dark:text-fg'}`}>
                       {d.title}
                     </div>
                     {d.isFeatured && (
-                      <div className="font-mono text-[8.5px] font-extrabold uppercase text-cobalt">
+                      <div className={`font-mono text-[8.5px] font-extrabold uppercase ${isSelected ? 'text-cobalt' : 'text-cobalt dark:text-[#7AA2FF]'}`}>
                         Active now
                       </div>
                     )}
@@ -847,7 +736,7 @@ export default function SchedulePage() {
             onClick={() => selectDayAt(activeIdx + 1)}
             disabled={!nextDay}
             aria-label="Next day"
-            className="btn bg-white text-ink !px-2 !py-1.5 text-xs shrink-0 disabled:opacity-35"
+            className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-2 !py-1.5 text-xs shrink-0 disabled:opacity-35"
           >
             ▶
           </button>
@@ -860,7 +749,7 @@ export default function SchedulePage() {
           key={activeDay.id}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className={`box shadow-b6 overflow-hidden bg-white ${
+          className={`box shadow-b6 overflow-hidden bg-white dark:bg-[#1B1E26] ${
             slideDir === 'right' ? 'schedule-slide-right' : 'schedule-slide-left'
           }`}
         >
@@ -918,7 +807,7 @@ export default function SchedulePage() {
           </div>
 
           {/* Hourly Activity Feed */}
-          <div className="p-2.5 sm:p-4 bg-[#fbf8f1] flex flex-col gap-2">
+          <div className="p-2.5 sm:p-4 bg-[#fbf8f1] dark:bg-[#14171F] flex flex-col gap-2">
             {filteredSlots(activeDay).length > 0 ? (
               filteredSlots(activeDay).map((slot) => {
                 const slotKey = `${activeDay.id}:${slot.id}`;
@@ -934,8 +823,6 @@ export default function SchedulePage() {
                     isAdmin={isAdmin}
                     openAccount={openAccount}
                     createCulturalGroup={createCulturalGroup}
-                    joinCulturalGroup={joinCulturalGroup}
-                    leaveCulturalGroup={leaveCulturalGroup}
                     removeCulturalGroup={removeCulturalGroup}
                     scheduleAttendance={scheduleAttendance}
                     submissions={submissions}
@@ -946,18 +833,18 @@ export default function SchedulePage() {
                 );
               })
             ) : (
-              <div className="border-2 border-dashed border-ink/30 rounded-xl bg-white p-4 text-center font-mono text-[11px] text-mute">
-                No activities match this filter on {activeDay.dayLabel} ({activeDay.dateLabel}).
+              <div className="border-2 border-dashed border-ink/30 dark:border-line/35 rounded-xl bg-white dark:bg-[#1B1E26] p-4 text-center font-mono text-[11px] text-mute">
+                No activities scheduled on {activeDay.dayLabel} ({activeDay.dateLabel}) yet.
               </div>
             )}
           </div>
 
           {/* Window Footer */}
-          <div className="border-t-[3px] border-ink bg-white px-3.5 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-mute">
+          <div className="border-t-[3px] border-ink dark:border-line bg-white dark:bg-[#1B1E26] px-3.5 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-mute">
             <span>
               Tip: tap any card for notes or Cultural Night signup · swipe or use ◀ ▶ to move between days
             </span>
-            <span className="tabular-nums font-bold text-ink">
+            <span className="tabular-nums font-bold text-ink dark:text-fg">
               Day {activeIdx + 1} of {days.length}
             </span>
           </div>
@@ -972,7 +859,7 @@ export default function SchedulePage() {
             return (
               <section
                 key={d.id}
-                className="snap-start shrink-0 w-[80vw] sm:w-[300px] box shadow-b6 overflow-hidden bg-white flex flex-col"
+                className="snap-start shrink-0 w-[80vw] sm:w-[300px] box shadow-b6 overflow-hidden bg-white dark:bg-[#1B1E26] flex flex-col"
               >
                 <div className="bg-[#FFE200] border-b-[3px] border-ink px-3 py-2 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
@@ -1003,12 +890,12 @@ export default function SchedulePage() {
                   </button>
                 </div>
 
-                <div className="p-2 bg-[#fbf8f1] flex-1 flex flex-col gap-1.5 max-h-[60vh] overflow-y-auto">
+                <div className="p-2 bg-[#fbf8f1] dark:bg-[#14171F] flex-1 flex flex-col gap-1.5 max-h-[60vh] overflow-y-auto">
                   {slots.length > 0 ? slots.map((s) => {
                     const cat = SCHEDULE_CATEGORIES[s.category] || SCHEDULE_CATEGORIES.session;
                     const groups = Array.isArray(s.culturalGroups) ? s.culturalGroups : [];
                     return (
-                      <div key={s.id} className={`border-2 border-ink rounded-lg p-2 ${cat.bg}`}>
+                      <div key={s.id} className={`border-2 border-ink rounded-lg p-2 ${cat.bg} text-ink`}>
                         <div className="flex items-center justify-between gap-1.5 font-mono text-[9px] font-extrabold text-ink/80">
                           <span className="bg-white border border-ink rounded px-1 py-0 tabular-nums text-ink">
                             {s.time}
@@ -1018,7 +905,7 @@ export default function SchedulePage() {
                             {s.challenge?.enabled && <span className="text-[#15803D]" title="Bonus challenge">★ +{s.challenge.points || 10}</span>}
                             {s.culturalNight && (
                               <span className="text-cobalt">
-                                {groups.length} team{groups.length === 1 ? '' : 's'}
+                                {groups.length} {groups.length === 1 ? 'country' : 'countries'}
                               </span>
                             )}
                           </span>
@@ -1035,7 +922,7 @@ export default function SchedulePage() {
                     );
                   }) : (
                     <div className="p-3 text-center font-mono text-[11px] text-mute">
-                      No matching slots.
+                      No activities yet.
                     </div>
                   )}
                 </div>

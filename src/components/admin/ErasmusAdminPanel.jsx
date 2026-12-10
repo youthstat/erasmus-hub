@@ -35,8 +35,8 @@ export default function ErasmusAdminPanel() {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="box overflow-hidden bg-white">
-        <div className="bg-[#FFE200] border-b-[3px] border-ink px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-[#FFE200] text-ink border-b-[3px] border-ink px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <img src={ERASMUS_STICKERS.cheese} alt="" className="w-7 h-7 object-contain" draggable={false} />
             <h3 className="font-mono font-extrabold uppercase text-sm sm:text-base">
@@ -48,14 +48,14 @@ export default function ErasmusAdminPanel() {
 
         <div className="p-4 sm:p-5 bg-paper flex items-center gap-4">
           <img src={ERASMUS_SPRITES.trioCheer} alt="Pretty Patty" className="w-16 h-16 object-contain shrink-0" draggable={false} />
-          <p className="text-xs sm:text-sm font-bold text-ink/90">
+          <p className="text-xs sm:text-sm font-bold text-ink/90 dark:text-fg/90">
             Points credit <b>automatically</b> to each participant’s Hub Rating as they progress through all 9 blocks (maximum <b>{MAX_STOP_ATTEMPTS} attempts</b> per block). On Stop 5, self-reflections &amp; quizzes also award <b>+500 Outfit Coins</b> for the Mouse Wardrobe!
           </p>
         </div>
       </section>
 
-      <section className="box overflow-hidden bg-white">
-        <div className="bg-ink text-white border-b-[3px] border-ink px-4 sm:px-5 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+        <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-4 sm:px-5 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <span>Participant Erasmus+ Progress ({startedCount} started)</span>
           <span className="text-sun">Max 100 PTS</span>
         </div>
@@ -63,7 +63,7 @@ export default function ErasmusAdminPanel() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-[#ebe7e7] border-b-[3px] border-ink font-mono text-xs uppercase">
+              <tr className="bg-[#ebe7e7] dark:bg-[#232732] border-b-[3px] border-ink font-mono text-xs uppercase">
                 <th className="p-3">Participant</th>
                 <th className="p-3">Country</th>
                 <th className="p-3">Stops started</th>
@@ -71,7 +71,7 @@ export default function ErasmusAdminPanel() {
                 <th className="p-3">Auto-Credited Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y-2 divide-ink">
+            <tbody className="divide-y-2 divide-ink dark:divide-line/30">
               {rows.map(({ user, playedStops, totalAttempts, totalEarned }) => (
                 <tr key={user.id} className={user.isDemo ? 'bg-[#B89CFF]/15' : ''}>
                   <td className="p-3 font-bold">

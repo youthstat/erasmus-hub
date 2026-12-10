@@ -18,11 +18,11 @@ export default function AdminAuthModal() {
   return (
     <ModalShell title="Admin access" onClose={closeModal} maxW="max-w-md">
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <p className="text-sm text-[#4b4731]">Enter the administrator password to unlock admin mode.</p>
+        <p className="text-sm text-[#4b4731] dark:text-mute">Enter the administrator password to unlock admin mode.</p>
         <input type="password" autoFocus className="input" placeholder="••••" value={pw}
           onChange={(e) => { setPw(e.target.value); setError(false); }} />
         {error && <p className="font-mono text-sm font-bold text-hot">Wrong password. Try again.</p>}
-        <button type="submit" className="btn bg-sun w-full">Confirm</button>
+        <button type="submit" className="btn bg-sun text-ink w-full">Confirm</button>
       </form>
     </ModalShell>
   );

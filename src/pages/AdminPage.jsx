@@ -142,7 +142,7 @@ export default function AdminPage() {
             <div className="flex flex-col gap-4">
               <MissionsSection />
               {allMissions.length === 0 && (
-                <button className="btn bg-white self-start" onClick={seedMissions}>Load onboarding missions</button>
+                <button className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg self-start" onClick={seedMissions}>Load onboarding missions</button>
               )}
             </div>
           ),
@@ -159,7 +159,7 @@ export default function AdminPage() {
       items: [
         { id: 'sf', icon: V2_STICKERS.mouseGift, label: 'Secret Friend', labelDesktop: 'Secret Friend', cls: 'bg-neon text-ink', node: <GamesAdminPanel mode="sf" /> },
         { id: 'kg', icon: MOUSE_STICKERS.mouseSkull, label: 'Killer Game', labelDesktop: 'Killer Game', cls: 'bg-hot text-white', node: <GamesAdminPanel mode="kg" /> },
-        { id: 'oscar', icon: V2_STICKERS.mouseClapper, label: 'Oscar Night', labelDesktop: 'Oscar Night', cls: 'bg-ink text-white', node: <OscarAdminPanel /> },
+        { id: 'oscar', icon: V2_STICKERS.mouseClapper, label: 'Oscar Night', labelDesktop: 'Oscar Night', cls: 'bg-ink dark:bg-[#232732] text-white', node: <OscarAdminPanel /> },
         { id: 'punishment', icon: V2_STICKERS.mouseBox, label: 'Punish Box', labelDesktop: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
         { id: 'game2048', icon: V2_STICKERS.mouseGamepad, label: 'Rattie 2048', labelDesktop: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
         { id: 'heists', icon: MOUSE_STICKERS.mouseThief, label: 'Heists', labelDesktop: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
@@ -196,8 +196,8 @@ export default function AdminPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 font-mono text-[10px] sm:text-sm font-bold">
-          <span className="tag bg-sun">{users.length} participants</span>
-          <span className="tag bg-neon">{allMissions.length} missions</span>
+          <span className="tag bg-sun text-ink">{users.length} participants</span>
+          <span className="tag bg-neon text-ink">{allMissions.length} missions</span>
           {totalPending > 0 && <span className="tag bg-hot text-white">{totalPending} waiting</span>}
           <button type="button" className="tag bg-sun text-ink cursor-pointer inline-flex items-center gap-1" onClick={() => openWindow('announcements')}>
             <img src={V2_STICKERS.mouseMegaphone} alt="" className="w-3.5 h-3.5 sm:w-4 sm:h-4 object-contain shrink-0" draggable={false} />
@@ -212,7 +212,7 @@ export default function AdminPage() {
       </div>
 
       {syncFlash && (
-        <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-neon px-3 py-2 font-mono text-[11px] sm:text-xs font-bold shadow-b4">
+        <div className="border-[2.5px] sm:border-[3px] border-ink rounded-xl bg-neon text-ink px-3 py-2 font-mono text-[11px] sm:text-xs font-bold shadow-b4">
           ✓ {syncFlash}
         </div>
       )}
@@ -225,7 +225,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={() => openWindow(null)}
-              className="btn bg-ink text-white !px-3 !py-1 sm:!px-3.5 sm:!py-1.5 text-[11px] sm:text-xs shrink-0"
+              className="btn bg-ink dark:bg-[#232732] text-white !px-3 !py-1 sm:!px-3.5 sm:!py-1.5 text-[11px] sm:text-xs shrink-0"
             >
               ← All windows
             </button>
@@ -233,8 +233,8 @@ export default function AdminPage() {
 
       <div className="admin-window">
         {/* Open Window Container */}
-        <section className="box shadow-b8 overflow-hidden bg-white">
-          <div className="bg-[#FFE200] px-2.5 sm:px-6 py-2 sm:py-3 border-b-[2.5px] sm:border-b-[3px] border-ink flex items-center justify-between gap-2 sm:gap-3">
+        <section className="box shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26]">
+          <div className="bg-[#FFE200] text-ink px-2.5 sm:px-6 py-2 sm:py-3 border-b-[2.5px] sm:border-b-[3px] border-ink flex items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
               <img src={current.icon} alt="" className="w-4 h-4 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
               <h2 className="font-mono font-extrabold text-xs sm:text-base tracking-wider uppercase truncate">
@@ -285,7 +285,7 @@ export default function AdminPage() {
           {/* Colored Window Launcher Buttons: sticker-first compact tiles on mobile, full sticker + title on desktop */}
           {SECTIONS.map((section) => (
             <section key={section.group} className="box shadow-b6 overflow-hidden">
-              <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-bold uppercase">
+              <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-4 py-2.5 font-mono text-xs font-bold uppercase">
                 {section.group}
               </div>
               <div className="p-3 sm:p-5 bg-paper grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -301,7 +301,7 @@ export default function AdminPage() {
                       key={item.id}
                       type="button"
                       onClick={() => openWindow(item.id)}
-                      className={`relative border-[2.5px] sm:border-[3px] border-ink rounded-2xl px-2 py-2 sm:px-4 sm:py-3.5 shadow-b4 hover:-translate-y-0.5 hover:brightness-105 hover:ring-2 hover:ring-ink hover:shadow-b6 active:translate-y-0 active:scale-[0.97] active:ring-[3px] active:ring-sun active:brightness-115 active:shadow-b2 transition-all flex flex-col sm:flex-row items-center sm:justify-start justify-center gap-1 sm:gap-2.5 text-center sm:text-left cursor-pointer ${item.cls}`}
+                      className={`relative border-[2.5px] sm:border-[3px] border-ink rounded-2xl px-2 py-2 sm:px-4 sm:py-3.5 shadow-b4 hover:-translate-y-0.5 hover:brightness-105 hover:ring-2 hover:ring-ink dark:hover:ring-sun hover:shadow-b6 active:translate-y-0 active:scale-[0.97] active:ring-[3px] active:ring-sun active:brightness-115 active:shadow-b2 transition-all flex flex-col sm:flex-row items-center sm:justify-start justify-center gap-1 sm:gap-2.5 text-center sm:text-left cursor-pointer ${item.cls}`}
                     >
                       {item.icon && (
                         <img
@@ -340,7 +340,7 @@ export default function AdminPage() {
           onClick={() => setPendingLeaveTarget(undefined)}
         >
           <div
-            className="w-full max-w-sm border-[3px] border-ink rounded-2xl bg-white shadow-b8 overflow-hidden"
+            className="w-full max-w-sm border-[3px] border-ink rounded-2xl bg-white dark:bg-[#1B1E26] shadow-b8 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="bg-[#FFE600] border-b-[3px] border-ink px-4 py-2.5 flex items-center justify-between gap-2">
@@ -357,7 +357,7 @@ export default function AdminPage() {
               </button>
             </div>
             <div className="p-4 flex flex-col gap-3">
-              <p className="text-xs sm:text-sm font-medium text-ink leading-snug">
+              <p className="text-xs sm:text-sm font-medium text-ink dark:text-fg leading-snug">
                 You have unsaved edits in <b>{current?.labelDesktop || current?.label || 'this window'}</b>. If you leave now, your changes will be lost.
               </p>
               <div className="flex flex-wrap items-center justify-end gap-2">

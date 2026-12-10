@@ -27,10 +27,10 @@ export default function MissionsModal() {
 
   return (
     <ModalShell title={`Missions (${missions.length})`} onClose={closeModal} maxW="max-w-5xl" zClass="z-50">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink dark:border-line">
         <div className="flex items-center gap-2">
           <img src={ERASMUS_STICKERS.coin} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
-          <span className="font-mono text-xs font-extrabold uppercase text-ink">
+          <span className="font-mono text-xs font-extrabold uppercase text-ink dark:text-fg">
             {isParticipant ? `${openCount} open · ${missions.length} total` : `${missions.length} available missions`}
           </span>
         </div>
@@ -48,7 +48,7 @@ export default function MissionsModal() {
                   type="button"
                   onClick={() => setFilter(id)}
                   className={`border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
-                    filter === id ? 'bg-sun text-ink shadow-b2' : 'bg-white text-ink'
+                    filter === id ? 'bg-sun text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                   }`}
                 >
                   {label}
@@ -75,7 +75,7 @@ export default function MissionsModal() {
           ))}
         </div>
       ) : (
-        <div className="border-[3px] border-ink rounded-xl bg-paper p-6 text-center font-mono text-sm text-mute">
+        <div className="border-[3px] border-ink dark:border-line rounded-xl bg-paper p-6 text-center font-mono text-sm text-mute">
           {filter === 'open'
             ? 'You have completed all available missions!'
             : filter === 'done'
@@ -84,8 +84,8 @@ export default function MissionsModal() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink">
-        <Link to="/" onClick={closeModal} className="font-mono text-xs font-bold underline text-cobalt">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t-2 border-ink dark:border-line">
+        <Link to="/" onClick={closeModal} className="font-mono text-xs font-bold underline text-cobalt dark:text-[#7AA2FF]">
           Go to Home screen →
         </Link>
         <button type="button" className="btn bg-sun text-ink text-xs" onClick={closeModal}>

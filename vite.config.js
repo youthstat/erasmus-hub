@@ -21,7 +21,7 @@ export default defineConfig({
         short_name: 'Hub Youth',
         description: 'Hub for Youth — daily missions, live leaderboard, Secret Friend, Killer Game, Oscar Night, Rattie 2048, and anonymous gossip board.',
         theme_color: '#FFE600',
-        background_color: '#1F172E',
+        background_color: '#FFFDF6',
         display: 'standalone',
         start_url: './',
         scope: './',

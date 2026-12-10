@@ -110,9 +110,9 @@ export function MythBustersGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFin
     <div className="flex flex-col gap-5">
       <SceneHero stop={stop} scoreLabel={`Card ${idx + 1}/${MYTH_BUSTERS_CARDS.length} · ${score} PTS`} onBack={onBack} />
 
-      <div className="box shadow-b8 p-5 sm:p-7 bg-white flex flex-col gap-5 max-w-2xl w-full mx-auto">
+      <div className="box shadow-b8 p-5 sm:p-7 bg-white dark:bg-[#1B1E26] flex flex-col gap-5 max-w-2xl w-full mx-auto">
         <div className="flex items-center justify-between gap-3">
-          <span className="font-mono text-xs font-extrabold uppercase text-cobalt">
+          <span className="font-mono text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
             Fact or Myth? (Arrow Left = Myth · Arrow Right = Fact)
           </span>
           <span className={`tag font-mono tabular-nums ${timeLeft <= 5 ? 'bg-hot text-white' : 'bg-sun text-ink'}`}>
@@ -120,15 +120,15 @@ export function MythBustersGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFin
           </span>
         </div>
 
-        <div className="h-2.5 w-full border-2 border-ink rounded-full bg-paper overflow-hidden">
+        <div className="h-2.5 w-full border-2 border-ink dark:border-line rounded-full bg-paper overflow-hidden">
           <div
             className="h-full bg-cobalt transition-all duration-300"
             style={{ width: `${(timeLeft / 20) * 100}%` }}
           />
         </div>
 
-        <div className="border-[3px] border-ink rounded-2xl bg-paper p-6 sm:p-8 text-center shadow-b4">
-          <p className="text-lg sm:text-2xl font-extrabold leading-snug text-ink">{card.statement}</p>
+        <div className="border-[3px] border-ink dark:border-line rounded-2xl bg-paper p-6 sm:p-8 text-center shadow-b4">
+          <p className="text-lg sm:text-2xl font-extrabold leading-snug text-ink dark:text-fg">{card.statement}</p>
         </div>
 
         {!feedback ? (
@@ -292,9 +292,9 @@ export function ErasmusMemoryGame({ stop, attemptsUsed = 0, maxAttempts = 3, onF
         onBack={onBack}
       />
 
-      <div className="box shadow-b8 p-4 sm:p-6 bg-white flex flex-col gap-4">
+      <div className="box shadow-b8 p-4 sm:p-6 bg-white dark:bg-[#1B1E26] flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-mono text-xs font-extrabold uppercase text-cobalt">
+          <p className="font-mono text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
             Match each color-coded Erasmus+ cheese card pair (≤15 moves &amp; on time = full 8 PTS)
           </p>
           <span className="font-mono text-xs font-bold tabular-nums">
@@ -504,22 +504,22 @@ export function GrantEscapeGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFin
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left: Training Rates & Route Clue + Calculator */}
         <div className="lg:col-span-5 flex flex-col gap-4">
-          <div className="box shadow-b6 overflow-hidden bg-white">
-            <div className="bg-sun border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between gap-2">
+          <div className="box shadow-b6 overflow-hidden bg-white dark:bg-[#1B1E26]">
+            <div className="bg-sun text-ink border-b-[3px] border-ink dark:border-line px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between gap-2">
               <span>Grant Reference Sheet</span>
               <img src={ERASMUS_PROPS.map} alt="" className="w-7 h-5 object-contain" />
             </div>
             <div className="p-4 flex flex-col gap-3">
-              <div className="border-2 border-ink rounded-lg bg-[#FFE200]/45 px-3 py-2 text-xs font-extrabold">
+              <div className="border-2 border-ink dark:border-line rounded-lg bg-[#FFE200]/45 dark:bg-sun/20 px-3 py-2 text-xs font-extrabold">
                 {GRANT_RATES.notice}
               </div>
               <div className="text-xs font-bold leading-snug">{GRANT_RATES.caseTitle}</div>
-              <div className="text-xs font-medium text-ink/85 bg-paper p-2.5 rounded-lg border-2 border-ink/20">
+              <div className="text-xs font-medium text-ink/85 dark:text-mute bg-paper p-2.5 rounded-lg border-2 border-ink/20 dark:border-line/30">
                 <b>Route Clue:</b> {GRANT_RATES.routeClue}
               </div>
-              <div className="divide-y divide-ink/15 border-2 border-ink rounded-xl overflow-hidden text-xs">
+              <div className="divide-y divide-ink/15 dark:divide-line/20 border-2 border-ink dark:border-line rounded-xl overflow-hidden text-xs">
                 {GRANT_RATES.rates.map((r) => (
-                  <div key={r.item} className="px-3 py-2 flex items-center justify-between gap-2 bg-white">
+                  <div key={r.item} className="px-3 py-2 flex items-center justify-between gap-2 bg-white dark:bg-[#1B1E26]">
                     <span className="font-medium">{r.item}</span>
                     <b className="font-mono tabular-nums shrink-0">{r.rate}</b>
                   </div>
@@ -531,7 +531,7 @@ export function GrantEscapeGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFin
           <button
             type="button"
             onClick={() => setShowCalc((s) => !s)}
-            className="btn bg-paper text-ink text-xs self-start"
+            className="btn bg-paper text-ink dark:text-fg text-xs self-start"
           >
             {showCalc ? 'Hide Pocket Calculator' : 'Open Pocket Calculator'}
           </button>
@@ -539,7 +539,7 @@ export function GrantEscapeGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFin
         </div>
 
         {/* Right: Active Lock Challenge */}
-        <div className="lg:col-span-7 box shadow-b8 p-5 sm:p-6 bg-white flex flex-col gap-4">
+        <div className="lg:col-span-7 box shadow-b8 p-5 sm:p-6 bg-white dark:bg-[#1B1E26] flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <img src={ERASMUS_PROPS.lock} alt="" className="w-8 h-8 object-contain" draggable={false} />
@@ -550,7 +550,7 @@ export function GrantEscapeGame({ stop, attemptsUsed = 0, maxAttempts = 3, onFin
               type="button"
               onClick={() => setUsedHint(true)}
               disabled={usedHint || feedback?.resolved}
-              className="btn bg-paper text-ink !px-3 !py-1.5 text-xs disabled:opacity-50"
+              className="btn bg-paper text-ink dark:text-fg !px-3 !py-1.5 text-xs disabled:opacity-50"
             >
               {usedHint ? 'Hint shown (−1 pt)' : 'Hint (−1 pt)'}
             </button>
@@ -725,8 +725,8 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Visible Immediately: Locked Safe Vault & 4-Digit Code Tracker */}
-        <div className="lg:col-span-4 box shadow-b8 overflow-hidden bg-ink text-white">
-          <div className="bg-[#B89CFF] text-ink border-b-[3px] border-ink px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between gap-2">
+        <div className="lg:col-span-4 box shadow-b8 overflow-hidden bg-ink dark:bg-[#0D0F14] text-white">
+          <div className="bg-[#B89CFF] text-ink border-b-[3px] border-ink dark:border-line px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between gap-2">
             <span>Locked Security Safe</span>
             <img src={ERASMUS_PROPS.lock} alt="" className="w-6 h-6 object-contain" draggable={false} />
           </div>
@@ -783,9 +783,9 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
         </div>
 
         {/* Right: Active Station OR Final Vault Safe Keypad */}
-        <div className="lg:col-span-8 box shadow-b8 p-5 sm:p-6 bg-white flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-3 border-b-2 border-ink/15 pb-3">
-            <div className="font-mono text-xs font-extrabold uppercase text-cobalt flex items-center gap-2">
+        <div className="lg:col-span-8 box shadow-b8 p-5 sm:p-6 bg-white dark:bg-[#1B1E26] flex flex-col gap-5">
+          <div className="flex items-center justify-between gap-3 border-b-2 border-ink/15 dark:border-line/20 pb-3">
+            <div className="font-mono text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF] flex items-center gap-2">
               <img src={ERASMUS_STICKERS.folderLock} alt="" className="w-5 h-5 object-contain" draggable={false} />
               <span>{room <= 4 ? `Station ${room} of 4 · Unlock Digit #${room}` : 'Final Step · Crack the Vault Safe'}</span>
             </div>
@@ -804,7 +804,7 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                 <h3 className="text-xl font-extrabold uppercase">{HACKED_ROOMS.room1.title}</h3>
                 <p className="text-sm font-medium mt-1">{HACKED_ROOMS.room1.instruction}</p>
               </div>
-              <div className="border-[3px] border-ink rounded-2xl bg-paper p-4 flex flex-col gap-2.5">
+              <div className="border-[3px] border-ink dark:border-line rounded-2xl bg-paper p-4 flex flex-col gap-2.5">
                 <div className="font-mono text-xs font-extrabold uppercase text-hot">
                   Subject: {HACKED_ROOMS.room1.subject}
                 </div>
@@ -818,8 +818,8 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                       onClick={() =>
                         setPickedFlags((p) => (p.includes(seg.id) ? p.filter((x) => x !== seg.id) : [...p, seg.id]))
                       }
-                      className={`text-left p-3 rounded-xl border-2 border-ink font-medium text-sm transition-colors cursor-pointer ${
-                        picked ? 'bg-[#FFB4A2] font-bold' : 'bg-white hover:bg-sun/30'
+                      className={`text-left p-3 rounded-xl border-2 border-ink dark:border-line font-medium text-sm transition-colors cursor-pointer ${
+                        picked ? 'bg-[#FFB4A2] text-ink font-bold' : 'bg-white dark:bg-[#1B1E26] text-ink dark:text-fg hover:bg-sun/30'
                       }`}
                     >
                       {picked ? '🚩 ' : '▫ '}
@@ -864,7 +864,7 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                   return (
                     <div
                       key={item.id}
-                      className="border-2 border-ink rounded-xl p-3 bg-paper flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="border-2 border-ink dark:border-line rounded-xl p-3 bg-paper flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <span className="text-sm font-bold flex-1">{item.label}</span>
                       <div className="flex gap-1.5 shrink-0">
@@ -878,8 +878,8 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                             type="button"
                             disabled={!!feedback}
                             onClick={() => setPhotoWall((w) => ({ ...w, [item.id]: b.k }))}
-                            className={`px-2.5 py-1.5 rounded-lg border-2 border-ink font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
-                              val === b.k ? `${b.cls} shadow-b2` : 'bg-white text-ink/70'
+                            className={`px-2.5 py-1.5 rounded-lg border-2 border-ink dark:border-line font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
+                              val === b.k ? `${b.cls} shadow-b2` : 'bg-white dark:bg-[#1B1E26] text-ink/70 dark:text-mute'
                             }`}
                           >
                             {b.label}
@@ -925,7 +925,7 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                     type="button"
                     disabled={!!feedback}
                     onClick={() => completeRoom(opt.ok ? 2 : 0, opt.ok, opt.feedback)}
-                    className="border-[3px] border-ink rounded-2xl p-4 bg-paper hover:bg-sun/35 text-left font-bold text-sm shadow-b4 cursor-pointer"
+                    className="border-[3px] border-ink dark:border-line rounded-2xl p-4 bg-paper hover:bg-sun/35 hover:text-ink text-left font-bold text-sm shadow-b4 cursor-pointer"
                   >
                     {opt.text}
                   </button>
@@ -941,7 +941,7 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                 <h3 className="text-xl font-extrabold uppercase">{HACKED_ROOMS.room4.title}</h3>
                 <p className="text-sm font-medium mt-1">{HACKED_ROOMS.room4.instruction}</p>
               </div>
-              <div className="border-[3px] border-ink rounded-2xl bg-[#FFE200]/35 p-4 font-extrabold text-sm sm:text-base">
+              <div className="border-[3px] border-ink dark:border-line rounded-2xl bg-[#FFE200]/35 dark:bg-sun/20 p-4 font-extrabold text-sm sm:text-base">
                 {HACKED_ROOMS.room4.postText}
               </div>
               {HACKED_ROOMS.room4.questions.map((qu) => (
@@ -954,8 +954,8 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                         type="button"
                         disabled={!!feedback}
                         onClick={() => setFakeChoice((prev) => ({ ...prev, [qu.id]: idx }))}
-                        className={`border-2 border-ink rounded-xl p-3 text-left text-sm font-bold cursor-pointer ${
-                          fakeChoice[qu.id] === idx ? 'bg-sun shadow-b2' : 'bg-paper'
+                        className={`border-2 border-ink dark:border-line rounded-xl p-3 text-left text-sm font-bold cursor-pointer ${
+                          fakeChoice[qu.id] === idx ? 'bg-sun text-ink shadow-b2' : 'bg-paper'
                         }`}
                       >
                         {o.text}
@@ -993,11 +993,11 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                 <img src={ERASMUS_STICKERS.key} alt="" className="w-8 h-8 object-contain" draggable={false} />
                 <h3 className="text-xl font-extrabold uppercase">Enter 4-Digit Safe Code</h3>
               </div>
-              <p className="text-xs sm:text-sm font-bold text-ink/80">
+              <p className="text-xs sm:text-sm font-bold text-ink/80 dark:text-mute">
                 Type the 4 digits you unlocked on the left panel ({pinDigits.join(' · ')}) to unlock the Erasmus+ Vault!
               </p>
 
-              <div className="w-full border-[3px] border-ink rounded-2xl bg-ink text-neon font-mono text-3xl font-extrabold tracking-[0.45em] py-3 px-4 tabular-nums shadow-b4">
+              <div className="w-full border-[3px] border-ink dark:border-line rounded-2xl bg-ink dark:bg-[#0D0F14] text-neon font-mono text-3xl font-extrabold tracking-[0.45em] py-3 px-4 tabular-nums shadow-b4">
                 {pinInput.padEnd(4, '•')}
               </div>
 
@@ -1013,8 +1013,8 @@ export function HackedExchangeGame({ stop, attemptsUsed = 0, maxAttempts = 3, on
                     key={k}
                     type="button"
                     onClick={() => pressKey(k)}
-                    className={`py-3 rounded-xl border-[3px] border-ink font-mono font-extrabold text-lg shadow-b2 cursor-pointer active:translate-y-0.5 ${
-                      k === 'C' || k === '⌫' ? 'bg-[#FFB4A2] text-ink' : 'bg-paper hover:bg-sun text-ink'
+                    className={`py-3 rounded-xl border-[3px] border-ink dark:border-line font-mono font-extrabold text-lg shadow-b2 cursor-pointer active:translate-y-0.5 ${
+                      k === 'C' || k === '⌫' ? 'bg-[#FFB4A2] text-ink' : 'bg-paper text-ink dark:text-fg hover:bg-sun hover:text-ink'
                     }`}
                   >
                     {k}

@@ -471,7 +471,7 @@ export const HACKED_ROOMS = {
   },
   room4: {
     title: 'Room 4 · Fake Post Inspector',
-    instruction: 'Verify this viral post before sharing it in the project Telegram group!',
+    instruction: 'Verify this viral post before sharing it in the project group chat!',
     postText: '"BREAKING: Starting Monday, the EU cancelled ALL Erasmus+ Youth Exchanges forever because trains are too slow! Share before deleted!!"',
     questions: [
       {
@@ -1009,7 +1009,7 @@ export const FINAL_TEST_QUESTIONS = [
       'Post it immediately on Instagram Stories',
       'NEVER post sensitive private/ID photos — protect dignity & data',
       'Print it as a meme poster',
-      'Share only in a public Telegram channel',
+      'Share only in a public group channel',
     ],
     correct: 1,
     explanation: 'Passport data and vulnerable private moments must NEVER be posted online; casual photos always need consent.',

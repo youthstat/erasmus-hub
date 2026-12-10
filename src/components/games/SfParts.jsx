@@ -24,8 +24,8 @@ export function Avatar({ user = null, costumeId = null, bgColor = null, photo, p
 // a window with a dark title bar
 export function Win({ title, children, right }) {
   return (
-    <div className="box shadow-b8 overflow-hidden bg-white">
-      <div className="bg-ink text-white px-4 py-2 flex items-center justify-between gap-3 font-mono text-xs font-bold uppercase">
+    <div className="box shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26]">
+      <div className="bg-ink dark:bg-[#0D0F14] text-white px-4 py-2 flex items-center justify-between gap-3 font-mono text-xs font-bold uppercase border-b-[3px] border-ink dark:border-line">
         <span className="truncate">{title}</span>{right}
       </div>
       {children}
@@ -34,7 +34,7 @@ export function Win({ title, children, right }) {
 }
 
 export const FieldCard = ({ f, value, empty }) => (
-  <div className={`border-[2.5px] sm:border-[3px] border-ink rounded-xl shadow-b4 p-3 sm:p-3.5 flex flex-col gap-1.5 ${f.danger ? 'bg-hot/12' : 'bg-white'}`}>
+  <div className={`border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl shadow-b4 p-3 sm:p-3.5 flex flex-col gap-1.5 ${f.danger ? 'bg-hot/12 dark:bg-hot/20' : 'bg-white dark:bg-[#1B1E26]'}`}>
     <div className="font-mono text-[11px] font-bold uppercase flex items-center gap-2 leading-tight">
       {f.sticker ? (
         <img src={f.sticker} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />

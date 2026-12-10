@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { subscribeTickets, setTicketStatus, removeTicket } from '../../firebase/help.js';
 import { PRIORITIES } from '../../config/settings.js';
 import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
+import ConfirmModal from '../modals/ConfirmModal.jsx';
 
 const when = (t) => t.createdAt?.toDate?.().toLocaleDateString([], { day: '2-digit', month: 'short' }) || 'just now';
 
@@ -12,6 +13,7 @@ export default function HelpAdminPanel() {
   const { setError, hubSettings, saveHubSettings } = useApp();
   const [tickets, setTickets] = useState([]);
   const [onlyNew, setOnlyNew] = useState(true);
+  const [confirmDeleteTicket, setConfirmDeleteTicket] = useState(null);
 
   const [contacts, setContacts] = useState(() => hubSettings?.contacts || {});
 
@@ -74,7 +76,7 @@ export default function HelpAdminPanel() {
   return (
     <div className="flex flex-col gap-6">
       {/* Live In-App & Browser Notifications + Link to Telegram Tab */}
-      <section className="box overflow-hidden bg-white">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
         <div className="bg-[#00E676] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-2">
             <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
@@ -82,7 +84,7 @@ export default function HelpAdminPanel() {
           </span>
         </div>
         <div className="p-4 bg-paper flex flex-col gap-3">
-          <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="font-mono text-xs font-extrabold uppercase">✈️ Telegram Alerts &amp; Screen Checkboxes</div>
               <p className="text-xs text-mute font-medium mt-0.5">
@@ -94,7 +96,7 @@ export default function HelpAdminPanel() {
             </Link>
           </div>
 
-          <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="font-mono text-xs font-extrabold uppercase">Live Browser Alerts</div>
               <p className="text-xs text-mute font-medium mt-0.5">
@@ -114,7 +116,7 @@ export default function HelpAdminPanel() {
       </section>
 
       {/* Editable Help Contacts */}
-      <section className="box overflow-hidden bg-white">
+      <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
         <div className="bg-cobalt text-white border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
           <span>📞 Help &amp; On-Duty Contacts (shown on Help page)</span>
         </div>
@@ -184,7 +186,7 @@ export default function HelpAdminPanel() {
             <button type="submit" disabled={cBusy} className="btn bg-neon text-ink text-xs disabled:opacity-50">
               {cBusy ? 'Saving…' : '💾 Save contacts'}
             </button>
-            {cOk && <span className="border-2 border-ink rounded-lg bg-neon px-3 py-1 font-mono text-xs font-bold">{cOk}</span>}
+            {cOk && <span className="border-2 border-ink rounded-lg bg-neon text-ink px-3 py-1 font-mono text-xs font-bold">{cOk}</span>}
             {cMsg && <span className="font-mono text-xs font-bold text-hot">{cMsg}</span>}
           </div>
         </form>
@@ -196,7 +198,7 @@ export default function HelpAdminPanel() {
           <span>🆘 Ask the Team · {fresh} new · {tickets.length} total</span>
           <button className="tag bg-white text-ink" onClick={() => setOnlyNew(!onlyNew)}>{onlyNew ? 'SHOW ALL' : 'SHOW NEW ONLY'}</button>
         </div>
-        <div className="divide-y-2 divide-ink">
+        <div className="divide-y-2 divide-ink dark:divide-line/30">
           {rows.map((t) => {
             const isFac = t.category === 'facilitator';
             return (
@@ -206,13 +208,13 @@ export default function HelpAdminPanel() {
                   t.priority === 'emergency' && t.status !== 'done'
                     ? 'bg-hot/15'
                     : isFac && t.status !== 'done'
-                      ? 'bg-[#FFF8DB]'
+                      ? 'bg-[#FFF8DB] dark:bg-sun/15'
                       : ''
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="tag bg-ink text-white">CASE #{t.caseNo}</span>
-                  <span className={`tag ${isFac ? 'bg-hot text-white' : 'bg-sun'}`}>
+                  <span className={`tag ${isFac ? 'bg-hot text-white' : 'bg-sun text-ink'}`}>
                     {isFac ? '🙋 FACILITATOR HELP' : t.categoryTitle}
                   </span>
                   {t.priority && t.priority !== 'normal' && <span className="tag bg-hot text-white">{PRIORITIES.find((p) => p.id === t.priority)?.id.toUpperCase()}</span>}
@@ -224,14 +226,14 @@ export default function HelpAdminPanel() {
                   {t.location && <> · <b className="text-hot">📍 {t.location}</b></>}
                 </div>
                 {t.absence ? (
-                  <div className="text-sm border-[3px] border-ink rounded-lg bg-white p-3 grid sm:grid-cols-2 gap-x-4 gap-y-1">
+                  <div className="text-sm border-[3px] border-ink rounded-lg bg-white dark:bg-[#232732] p-3 grid sm:grid-cols-2 gap-x-4 gap-y-1">
                     <div className="sm:col-span-2"><b>Reason:</b> {t.absence.reason}</div>
                     {t.absence.comment && <div className="sm:col-span-2"><b>Comment:</b> {t.absence.comment}</div>}
                   </div>
                 ) : <p className="whitespace-pre-line break-words text-sm">{t.text}</p>}
                 <div className="flex gap-2">
-                  <button className="tag bg-neon" onClick={() => run(() => setTicketStatus(t.id, t.status === 'done' ? 'new' : 'done'))}>{t.status === 'done' ? 'REOPEN' : '✓ DONE'}</button>
-                  <button className="tag bg-white" onClick={() => confirm('Delete this message?') && run(() => removeTicket(t.id))}>DELETE</button>
+                  <button className="tag bg-neon text-ink" onClick={() => run(() => setTicketStatus(t.id, t.status === 'done' ? 'new' : 'done'))}>{t.status === 'done' ? 'REOPEN' : '✓ DONE'}</button>
+                  <button className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg" onClick={() => setConfirmDeleteTicket(t)}>DELETE</button>
                 </div>
               </div>
             );
@@ -239,6 +241,20 @@ export default function HelpAdminPanel() {
           {rows.length === 0 && <p className="p-4 font-mono text-sm">{onlyNew ? 'No new messages.' : 'No messages yet.'}</p>}
         </div>
       </section>
+
+      {confirmDeleteTicket && (
+        <ConfirmModal
+          title="Delete help ticket"
+          message={`Delete Case #${confirmDeleteTicket.caseNo}?`}
+          confirmLabel="Delete"
+          onCancel={() => setConfirmDeleteTicket(null)}
+          onConfirm={() => {
+            const id = confirmDeleteTicket.id;
+            setConfirmDeleteTicket(null);
+            run(() => removeTicket(id));
+          }}
+        />
+      )}
     </div>
   );
 }

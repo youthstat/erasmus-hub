@@ -23,10 +23,10 @@ export default function KillerGamePage() {
             <span>How it works — 4 steps</span>
           </h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <Step n="01" tag="Join" title="Sign in + object" cls="bg-sun" nextArrow>
+            <Step n="01" tag="Join" title="Sign in + object" cls="bg-sun text-ink" nextArrow>
               <p>Sign in to your account — your name is used automatically. The only thing you write is one safe everyday object (pen, fork, apple, badge). Then press “Join the Killer game”.</p>
             </Step>
-            <Step n="02" tag="Draw" title="Victim + weapon" cls="bg-neon" nextArrow>
+            <Step n="02" tag="Draw" title="Victim + weapon" cls="bg-neon text-ink" nextArrow>
               <p>Press “Show me my victim and object”. You see the name and country of your victim and the object to use. Names and objects are shuffled; your own object is allowed, your own name never.</p>
             </Step>
             <Step n="03" tag="Attack" title="The touch" cls="bg-cobalt text-white" nextArrow>
@@ -47,7 +47,7 @@ export default function KillerGamePage() {
               'No accomplices: do not ask third parties to pass the weapon. Solo work only.',
             ]} />
           </Card>
-          <Card title="✓ Golden rules" cls="bg-neon/40">
+          <Card title="✓ Golden rules" cls="bg-neon/40 dark:bg-neon/20">
             <List mark="✓" items={[
               'Acting skills and a believable cover story.',
               'Fair play: if you touched the item, smile and admit defeat.',
@@ -57,7 +57,7 @@ export default function KillerGamePage() {
           </Card>
         </section>
 
-        <section className="box shadow-b8 p-5 bg-sun flex items-center justify-between gap-4">
+        <section className="box shadow-b8 p-5 bg-sun text-ink flex items-center justify-between gap-4">
           <div>
             <h2 className="text-lg sm:text-xl font-extrabold uppercase flex items-center gap-2">
               <img src={MOUSE_STICKERS.awardTrophy} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />

@@ -24,7 +24,7 @@ const STATUS_BADGE = {
   deal: 'bg-cobalt text-white',
   proof_pending: 'bg-[#B89CFF] text-ink',
   reported: 'bg-hot text-white',
-  no: 'bg-paper text-ink',
+  no: 'bg-paper text-ink dark:text-fg',
   fold: 'bg-paper text-mute',
   done: 'bg-ink text-white',
 };
@@ -396,7 +396,7 @@ export default function SecretDealPage() {
       </section>
 
       {!profile ? (
-        <section className="box p-6 bg-white text-center flex flex-col items-center gap-3">
+        <section className="box p-6 bg-white dark:bg-[#1B1E26] text-center flex flex-col items-center gap-3">
           <img src={DEAL_STICKERS.peek} alt="" className="w-20 h-20 object-contain" draggable={false} />
           <h2 className="text-xl font-extrabold uppercase">Sign in to negotiate a Secret Deal</h2>
           <p className="text-sm text-mute max-w-md">
@@ -409,7 +409,7 @@ export default function SecretDealPage() {
       ) : (
         <>
           {/* Professional Rules, Privacy & Conditions */}
-          <section className="box bg-white overflow-hidden">
+          <section className="box bg-white dark:bg-[#1B1E26] overflow-hidden">
             <button
               type="button"
               onClick={() => setShowRules((v) => !v)}
@@ -420,25 +420,25 @@ export default function SecretDealPage() {
             </button>
             {showRules && (
               <div className="p-4 grid sm:grid-cols-2 gap-3 text-xs leading-relaxed bg-paper">
-                <div className="border-2 border-ink rounded-xl bg-white p-3 space-y-1">
-                  <div className="font-mono font-extrabold uppercase text-cobalt">1 · Free to Send · 20–100 PTS</div>
-                  <p className="text-ink/85">
+                <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 space-y-1">
+                  <div className="font-mono font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">1 · Free to Send · 20–100 PTS</div>
+                  <p className="text-ink/85 dark:text-fg/85">
                     Sending proposals is <b>free</b> (up to <b>{SECRET_DEAL_DAILY_LIMIT} deals/day</b>). Stake/offer is between <b>{SECRET_DEAL_MIN_PRICE} and {SECRET_DEAL_MAX_PRICE} PTS</b> — nothing is deducted until both sides agree on the final deal.
                   </p>
                 </div>
-                <div className="border-2 border-ink rounded-xl bg-white p-3 space-y-1">
-                  <div className="font-mono font-extrabold uppercase text-[#15803D]">2 · Counteroffers &amp; Final Agreement</div>
-                  <p className="text-ink/85">
+                <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 space-y-1">
+                  <div className="font-mono font-extrabold uppercase text-[#15803D] dark:text-neon">2 · Counteroffers &amp; Final Agreement</div>
+                  <p className="text-ink/85 dark:text-fg/85">
                     Recipients can <b>Accept</b>, <b>Decline</b> (0 PTS lost), or <b>Counter / Raise Terms</b> (at <b>0 PTS cost</b> to them). Points transfer from the original sender&apos;s balance only once you agree on the final terms.
                   </p>
                 </div>
-                <div className="border-2 border-ink rounded-xl bg-white p-3 space-y-1">
-                  <div className="font-mono font-extrabold uppercase text-cobalt">3 · Deals &amp; Dares with Organizers</div>
-                  <p className="text-ink/85">
+                <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 space-y-1">
+                  <div className="font-mono font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">3 · Deals &amp; Dares with Organizers</div>
+                  <p className="text-ink/85 dark:text-fg/85">
                     Pitching something you can do for Organizers lets you earn <b>extra +PTS</b> depending on your stake — <b>not guaranteed, it depends on the deal</b>. For an <b>Organizer Dare</b>, your exact stake is deducted (<b>1×</b>) only if they fulfill it; if Organizers decline or cancel, <b>you receive nothing (0 PTS)</b>.
                   </p>
                 </div>
-                <div className="border-2 border-ink rounded-xl bg-[#FFE8EE] p-3 space-y-1">
+                <div className="border-2 border-ink rounded-xl bg-[#FFE8EE] text-ink p-3 space-y-1">
                   <div className="font-mono font-extrabold uppercase text-hot">4 · Privacy Notice &amp; Respectful Conduct</div>
                   <p className="text-ink/90">
                     <b>All Secret Deals are private</b> — nobody else can see them except you and the recipient. However, if a recipient reports a problem or inappropriate conduct, <b>your full message and details are sent directly to the Organizers</b>. Please be kind and respectful to others.
@@ -454,7 +454,7 @@ export default function SecretDealPage() {
               type="button"
               onClick={() => switchTab('propose')}
               className={`btn text-xs sm:text-sm py-2 ${
-                tab === 'propose' ? 'bg-[#FFB703] text-ink shadow-b6' : 'bg-white text-ink'
+                tab === 'propose' ? 'bg-[#FFB703] text-ink shadow-b6' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
               }`}
             >
               Propose Deal
@@ -463,7 +463,7 @@ export default function SecretDealPage() {
               type="button"
               onClick={() => switchTab('incoming')}
               className={`relative overflow-visible btn text-xs sm:text-sm py-2 ${
-                tab === 'incoming' ? 'bg-cobalt text-white shadow-b6' : 'bg-white text-ink'
+                tab === 'incoming' ? 'bg-cobalt text-white shadow-b6' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
               }`}
             >
               <span>Inbox</span>
@@ -480,7 +480,7 @@ export default function SecretDealPage() {
               type="button"
               onClick={() => switchTab('sent')}
               className={`btn text-xs sm:text-sm py-2 ${
-                tab === 'sent' || tab === 'detail' ? 'bg-ink text-white shadow-b6' : 'bg-white text-ink'
+                tab === 'sent' || tab === 'detail' ? 'bg-ink dark:bg-sun text-white dark:text-ink shadow-b6' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
               }`}
             >
               Sent
@@ -556,7 +556,7 @@ export default function SecretDealPage() {
                   </div>
 
                   {/* Block 1: Recipient Selector (Participants + Facilitators / Organizers) */}
-                  <div className="border-[2.5px] border-ink rounded-2xl bg-[#FBF6EE] text-ink p-3.5 sm:p-4 flex flex-col gap-3 shadow-b4">
+                  <div className="border-[2.5px] border-ink rounded-2xl bg-[#FBF6EE] dark:bg-[#1B1E26] text-ink dark:text-fg p-3.5 sm:p-4 flex flex-col gap-3 shadow-b4">
                     <div className="grid sm:grid-cols-2 gap-3">
                       <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
                         <span>Who Is This Deal For? *</span>
@@ -564,7 +564,7 @@ export default function SecretDealPage() {
                           required
                           value={recipientChoice}
                           onChange={(e) => handleRecipientChange(e.target.value)}
-                          className="input shadow-none bg-white font-sans font-semibold"
+                          className="input shadow-none bg-white dark:bg-[#14171F] font-sans font-semibold"
                         >
                           <option value="">-- Choose recipient --</option>
                           <option value={ADMIN_TARGET_VALUE}>
@@ -588,7 +588,7 @@ export default function SecretDealPage() {
                               type="button"
                               onClick={() => setAnonymous(false)}
                               className={`border-2 border-ink rounded-xl px-2.5 py-2 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
-                                !anonymous ? 'bg-neon text-ink shadow-b2' : 'bg-white text-ink'
+                                !anonymous ? 'bg-neon text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                               }`}
                             >
                               With My Name
@@ -597,7 +597,7 @@ export default function SecretDealPage() {
                               type="button"
                               onClick={() => setAnonymous(true)}
                               className={`border-2 border-ink rounded-xl px-2.5 py-2 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
-                                anonymous ? 'bg-[#1F172E] text-[#FFB703] shadow-b2' : 'bg-white text-ink'
+                                anonymous ? 'bg-[#1F172E] text-[#FFB703] shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                               }`}
                             >
                               🎭 Anonymous
@@ -607,14 +607,14 @@ export default function SecretDealPage() {
                       )}
                     </div>
                     {isAdminTarget && (
-                      <div className="text-[11px] font-bold text-cobalt">
+                      <div className="text-[11px] font-bold text-cobalt dark:text-[#7AA2FF]">
                         With Organizers you do not give away your points on proposals — you can only earn extra +PTS if they accept your deal (except an Organizer Dare, which uses your 1× stake only if fulfilled).
                       </div>
                     )}
                   </div>
 
                   {/* Block 2: Proposal Type */}
-                  <div className="border-[2.5px] border-ink rounded-2xl bg-white text-ink p-3.5 sm:p-4 flex flex-col gap-2.5 shadow-b4">
+                  <div className="border-[2.5px] border-ink rounded-2xl bg-white dark:bg-[#1B1E26] text-ink dark:text-fg p-3.5 sm:p-4 flex flex-col gap-2.5 shadow-b4">
                     <span className="font-mono text-xs font-extrabold uppercase">1 · Proposal Type</span>
                     <div className={`grid gap-2 ${isAdminTarget ? 'grid-cols-2 lg:grid-cols-4' : 'grid-cols-2'}`}>
                       {activeModeKeys.map((key) => {
@@ -626,7 +626,7 @@ export default function SecretDealPage() {
                             type="button"
                             onClick={() => switchMode(key)}
                             className={`border-[2.5px] border-ink rounded-xl p-2.5 text-left transition cursor-pointer ${
-                              active ? `${m.badgeCls} shadow-b4` : 'bg-paper text-ink hover:bg-sun/25'
+                              active ? `${m.badgeCls} shadow-b4` : 'bg-paper text-ink dark:text-fg hover:bg-sun/25'
                             }`}
                           >
                             <div className="font-extrabold uppercase text-xs leading-tight">{m.shortLabel}</div>
@@ -642,7 +642,7 @@ export default function SecretDealPage() {
                     </div>
 
                     {isAdminTarget && mode === 'earn' && (
-                      <div className="border-2 border-ink/30 rounded-xl bg-[#F4FBF6] px-3 py-2 text-xs text-ink">
+                      <div className="border-2 border-ink/30 rounded-xl bg-[#F4FBF6] dark:bg-[#18261E] px-3 py-2 text-xs text-ink dark:text-fg">
                         <b>Example ideas:</b> help set up or lead a session (~25–30 PTS), or film Stories / a project Reel (~50–85 PTS). Propose what you can do below — extra points are <b>not guaranteed</b> and depend on Organizer agreement.
                       </div>
                     )}
@@ -650,7 +650,7 @@ export default function SecretDealPage() {
 
                   {/* Block 3: Proposal Content */}
                   {isAdminTarget && mode === 'challenge' ? (
-                    <div className="border-[2.5px] border-ink rounded-2xl bg-[#FFF4F6] text-ink p-4 flex flex-col gap-3 shadow-b4">
+                    <div className="border-[2.5px] border-ink rounded-2xl bg-[#FFF4F6] dark:bg-[#281A20] text-ink dark:text-fg p-4 flex flex-col gap-3 shadow-b4">
                       <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
                         <span>Which Facilitator / Organizer Is This Dare For? *</span>
                         <input
@@ -660,7 +660,7 @@ export default function SecretDealPage() {
                           value={targetOrganizer}
                           onChange={(e) => setTargetOrganizer(e.target.value)}
                           placeholder="Enter facilitator or organizer name..."
-                          className="input shadow-none bg-white font-sans font-semibold"
+                          className="input shadow-none bg-white dark:bg-[#14171F] font-sans font-semibold"
                         />
                       </label>
                       <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
@@ -672,22 +672,22 @@ export default function SecretDealPage() {
                           value={want}
                           onChange={(e) => setWant(e.target.value)}
                           placeholder="Write what you dare this organizer to do..."
-                          className="input shadow-none bg-white font-sans font-medium text-sm"
+                          className="input shadow-none bg-white dark:bg-[#14171F] font-sans font-medium text-sm"
                         />
                       </label>
                       <div className="grid sm:grid-cols-2 gap-2 text-xs">
-                        <div className="border-2 border-ink rounded-xl bg-white p-2.5">
+                        <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-2.5">
                           <div className="font-mono text-[10px] font-extrabold uppercase text-hot">If Organizer Fulfills Dare</div>
-                          <div className="font-mono text-xs sm:text-sm font-extrabold tabular-nums text-ink">−{Math.max(20, Number(price) || 20)} PTS (exact stake)</div>
+                          <div className="font-mono text-xs sm:text-sm font-extrabold tabular-nums text-ink dark:text-fg">−{Math.max(20, Number(price) || 20)} PTS (exact stake)</div>
                         </div>
                         <div className="border-2 border-ink rounded-xl bg-paper p-2.5">
                           <div className="font-mono text-[10px] font-extrabold uppercase text-mute">If Declined or Cancelled</div>
-                          <div className="font-mono text-xs sm:text-sm font-extrabold tabular-nums text-ink">0 PTS (you get nothing)</div>
+                          <div className="font-mono text-xs sm:text-sm font-extrabold tabular-nums text-ink dark:text-fg">0 PTS (you get nothing)</div>
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <div className="border-[2.5px] border-ink rounded-2xl bg-white text-ink p-4 flex flex-col gap-3 shadow-b4">
+                    <div className="border-[2.5px] border-ink rounded-2xl bg-white dark:bg-[#1B1E26] text-ink dark:text-fg p-4 flex flex-col gap-3 shadow-b4">
                       {mode === 'barter' ? (
                         <div className="grid sm:grid-cols-2 gap-3">
                           <label className="flex flex-col gap-1 font-mono text-xs font-extrabold uppercase">
@@ -739,7 +739,7 @@ export default function SecretDealPage() {
                         <button
                           type="button"
                           onClick={() => setShowExtraDetails((v) => !v)}
-                          className="self-start tag bg-paper text-ink hover:bg-sun/50 cursor-pointer"
+                          className="self-start tag bg-paper text-ink dark:text-fg hover:bg-sun/50 hover:text-ink cursor-pointer"
                         >
                           {showExtraDetails ? '− Hide Details Field' : '+ Add Details / Extra Notes (Optional)'}
                         </button>
@@ -768,7 +768,7 @@ export default function SecretDealPage() {
                   )}
 
                   {/* Block 4: Proposed Points (20–100 PTS) */}
-                  <div className="border-[2.5px] border-ink rounded-2xl bg-[#FBF6EE] text-ink p-4 flex flex-col gap-3 shadow-b4">
+                  <div className="border-[2.5px] border-ink rounded-2xl bg-[#FBF6EE] dark:bg-[#1B1E26] text-ink dark:text-fg p-4 flex flex-col gap-3 shadow-b4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="font-mono text-xs font-extrabold uppercase block">
@@ -808,7 +808,7 @@ export default function SecretDealPage() {
                               else setPrice(SECRET_DEAL_MIN_PRICE);
                             }}
                             className={`tag cursor-pointer !text-[10px] ${
-                              pointsDirection === dirKey ? 'bg-[#FFB703] text-ink' : 'bg-white text-ink'
+                              pointsDirection === dirKey ? 'bg-[#FFB703] text-ink' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                             }`}
                           >
                             {dirLabel}
@@ -843,7 +843,7 @@ export default function SecretDealPage() {
                             )
                           }
                           aria-label="Exact price in points"
-                          className="w-24 border-2 border-ink rounded-lg px-2 py-1 bg-white text-ink font-mono font-black text-right tabular-nums"
+                          className="w-24 border-2 border-ink rounded-lg px-2 py-1 bg-white dark:bg-[#14171F] text-ink dark:text-fg font-mono font-black text-right tabular-nums"
                         />
                       </div>
                     )}
@@ -867,7 +867,7 @@ export default function SecretDealPage() {
 
           {/* TAB 2: INCOMING OFFERS FOR YOU (P2P + COUNTEROFFER + ADMIN OFFERS) */}
           {tab === 'incoming' && (
-            <section className="box bg-white overflow-hidden">
+            <section className="box bg-white dark:bg-[#1B1E26] overflow-hidden">
               <div className="bg-cobalt text-white px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between border-b-[3px] border-ink">
                 <span>Incoming Secret Deals For You ({incomingSecretDeals.length})</span>
                 <span className="text-sun">{pendingIncoming.length} active</span>
@@ -881,7 +881,7 @@ export default function SecretDealPage() {
                   </p>
                 </div>
               ) : (
-                <div className="divide-y-2 divide-ink/15">
+                <div className="divide-y-2 divide-ink/15 dark:divide-line/20">
                   {incomingSecretDeals.map((d) => {
                     const isPending = d.status === 'wait';
                     const isAdminAccepted = d.issuedByAdmin && d.status === 'deal';
@@ -894,10 +894,10 @@ export default function SecretDealPage() {
                     const counteringThis = counterOpenId === d.id;
 
                     return (
-                      <div key={d.id} className={`p-4 flex flex-col gap-3 ${isPending || isAdminAccepted ? 'bg-[#FFFBE6]' : 'bg-white'}`}>
+                      <div key={d.id} className={`p-4 flex flex-col gap-3 ${isPending || isAdminAccepted ? 'bg-[#FFFBE6] dark:bg-[#262318]' : 'bg-white dark:bg-[#1B1E26]'}`}>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className={`tag !text-[10px] ${STATUS_BADGE[d.status] || 'bg-paper text-ink'}`}>
+                            <span className={`tag !text-[10px] ${STATUS_BADGE[d.status] || 'bg-paper text-ink dark:text-fg'}`}>
                               {SECRET_DEAL_STATUS[d.status] || d.status}
                             </span>
                             {d.issuedByAdmin && (
@@ -916,7 +916,7 @@ export default function SecretDealPage() {
 
                         <div className={`grid gap-2.5 text-xs ${d.want ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
                           {d.give && (
-                            <div className="bg-white border-2 border-ink rounded-xl p-2.5">
+                            <div className="bg-white dark:bg-[#232732] border-2 border-ink rounded-xl p-2.5">
                               <div className="font-mono text-[10px] font-bold uppercase text-mute">
                                 {d.issuedByAdmin ? 'What To Do' : d.mode === 'barter' ? 'They Offer' : 'Proposal'}
                               </div>
@@ -924,7 +924,7 @@ export default function SecretDealPage() {
                             </div>
                           )}
                           {d.want && (
-                            <div className="bg-white border-2 border-ink rounded-xl p-2.5">
+                            <div className="bg-white dark:bg-[#232732] border-2 border-ink rounded-xl p-2.5">
                               <div className="font-mono text-[10px] font-bold uppercase text-mute">
                                 {d.issuedByAdmin ? 'Terms' : 'Asked In Return'}
                               </div>
@@ -941,7 +941,7 @@ export default function SecretDealPage() {
                         )}
 
                         {d.status === 'p2p_counter' && (
-                          <div className="border-2 border-ink rounded-xl bg-[#FFF3B0] px-3 py-2 text-xs">
+                          <div className="border-2 border-ink rounded-xl bg-[#FFF3B0] text-ink px-3 py-2 text-xs">
                             <div className="font-mono text-[10px] font-extrabold uppercase text-ink">
                               Waiting for reply ({d.counterPrice} PTS)
                             </div>
@@ -1006,7 +1006,7 @@ export default function SecretDealPage() {
                                     setReportOpenId(reportingThis ? null : d.id);
                                     setReportText('');
                                   }}
-                                  className="btn bg-white text-hot border-2 border-ink !px-2.5 !py-1.5 text-[11px] disabled:opacity-50"
+                                  className="btn bg-white dark:bg-[#232732] text-hot border-2 border-ink !px-2.5 !py-1.5 text-[11px] disabled:opacity-50"
                                 >
                                   Report
                                 </button>
@@ -1014,8 +1014,8 @@ export default function SecretDealPage() {
                             </div>
 
                             {!d.issuedByAdmin && counteringThis && (
-                              <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2.5">
-                                <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt">
+                              <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-col gap-2.5">
+                                <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
                                   Change Terms (0 PTS deducted from you)
                                 </div>
                                 <p className="text-[11px] text-mute">
@@ -1032,7 +1032,7 @@ export default function SecretDealPage() {
                                           Math.min(SECRET_DEAL_COUNTER_MAX_PRICE, (Number(d.price) || 20) + inc),
                                         )
                                       }
-                                      className="tag bg-paper text-ink hover:bg-sun cursor-pointer !text-[10px]"
+                                      className="tag bg-paper text-ink dark:text-fg hover:bg-sun hover:text-ink cursor-pointer !text-[10px]"
                                     >
                                       +{inc} ({Math.min(SECRET_DEAL_COUNTER_MAX_PRICE, (Number(d.price) || 20) + inc)})
                                     </button>
@@ -1043,7 +1043,7 @@ export default function SecretDealPage() {
                                     max={SECRET_DEAL_COUNTER_MAX_PRICE}
                                     value={counterPriceDraft}
                                     onChange={(e) => setCounterPriceDraft(e.target.value)}
-                                    className="w-24 border-2 border-ink rounded-lg px-2 py-1 font-mono text-xs font-extrabold text-right tabular-nums ml-auto"
+                                    className="w-24 border-2 border-ink rounded-lg px-2 py-1 bg-white dark:bg-[#14171F] text-ink dark:text-fg font-mono text-xs font-extrabold text-right tabular-nums ml-auto"
                                   />
                                 </div>
                                 <textarea
@@ -1058,7 +1058,7 @@ export default function SecretDealPage() {
                                   <button
                                     type="button"
                                     onClick={() => setCounterOpenId(null)}
-                                    className="tag bg-white text-ink cursor-pointer"
+                                    className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -1080,8 +1080,8 @@ export default function SecretDealPage() {
                             )}
 
                             {!d.issuedByAdmin && reportingThis && (
-                              <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
-                                <p className="text-xs font-bold text-ink">
+                              <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-col gap-2">
+                                <p className="text-xs font-bold text-ink dark:text-fg">
                                   Politely explain why this proposal felt rude, inappropriate, or made you uncomfortable. Organizers will see both identities, points, and your note.
                                 </p>
                                 <textarea
@@ -1096,7 +1096,7 @@ export default function SecretDealPage() {
                                   <button
                                     type="button"
                                     onClick={() => setReportOpenId(null)}
-                                    className="tag bg-white text-ink cursor-pointer"
+                                    className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg cursor-pointer"
                                   >
                                     Cancel
                                   </button>
@@ -1115,8 +1115,8 @@ export default function SecretDealPage() {
                         )}
 
                         {isAdminAccepted && (
-                          <div className="border-2 border-ink rounded-xl bg-white p-3 flex flex-col gap-2">
-                            <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt">
+                          <div className="border-2 border-ink rounded-xl bg-white dark:bg-[#1B1E26] p-3 flex flex-col gap-2">
+                            <div className="font-mono text-[11px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
                               Completed This Organizer Deal? Send Confirmation Note (+{d.price} PTS)
                             </div>
                             <input
@@ -1147,8 +1147,8 @@ export default function SecretDealPage() {
 
           {/* TAB 3: YOUR SENT DEALS */}
           {tab === 'sent' && (
-            <section className="box bg-white overflow-hidden">
-              <div className="bg-ink text-white px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between">
+            <section className="box bg-white dark:bg-[#1B1E26] overflow-hidden">
+              <div className="bg-ink dark:bg-[#0D0F14] border-b-[3px] border-ink dark:border-line text-white px-4 py-2.5 font-mono text-xs font-extrabold uppercase flex items-center justify-between">
                 <span>Your Sent Deals ({mySecretDeals.length})</span>
                 <span className="text-sun">Tap any deal to open</span>
               </div>
@@ -1167,7 +1167,7 @@ export default function SecretDealPage() {
                   </button>
                 </div>
               ) : (
-                <div className="divide-y-2 divide-ink/15">
+                <div className="divide-y-2 divide-ink/15 dark:divide-line/20">
                   {mySecretDeals.map((d) => {
                     const modeMeta = SECRET_DEAL_MODES[d.mode] || SECRET_DEAL_MODES.custom;
                     const needsAction =
@@ -1179,22 +1179,22 @@ export default function SecretDealPage() {
                         type="button"
                         onClick={() => openDeal(d)}
                         className={`w-full text-left p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 transition cursor-pointer ${
-                          needsAction ? 'bg-[#FFFBE6] hover:bg-sun/35' : 'bg-white hover:bg-paper'
+                          needsAction ? 'bg-[#FFFBE6] dark:bg-[#262318] hover:bg-sun/35 dark:hover:bg-[#302C1E]' : 'bg-white dark:bg-[#1B1E26] hover:bg-paper'
                         }`}
                       >
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className={`tag !text-[10px] ${STATUS_BADGE[d.status] || 'bg-paper text-ink'}`}>
+                            <span className={`tag !text-[10px] ${STATUS_BADGE[d.status] || 'bg-paper text-ink dark:text-fg'}`}>
                               {SECRET_DEAL_STATUS[d.status] || d.status}
                             </span>
-                            <span className="tag bg-white text-ink !text-[10px]">
+                            <span className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg !text-[10px]">
                               To: {d.targetUserName || 'Organizers'}
                             </span>
                             <span className={`tag !text-[10px] ${modeMeta.badgeCls}`}>
                               {modeMeta.shortLabel}
                             </span>
                             {d.price > 0 && (
-                              <span className="font-mono text-xs font-extrabold tabular-nums text-ink">
+                              <span className="font-mono text-xs font-extrabold tabular-nums text-ink dark:text-fg">
                                 {d.mode === 'challenge'
                                   ? `Dare Stake: −${d.price} PTS`
                                   : d.status === 'p2p_counter'
@@ -1211,12 +1211,12 @@ export default function SecretDealPage() {
                               : d.taskTitle || d.give || d.notes}
                           </div>
                           {(d.counterTerms || d.adminNote || d.reply || d.result) && (
-                            <div className="text-xs text-cobalt font-bold truncate">
+                            <div className="text-xs text-cobalt dark:text-[#7AA2FF] font-bold truncate">
                               {d.result || d.counterTerms || d.adminNote || d.reply}
                             </div>
                           )}
                         </div>
-                        <span className="btn bg-white text-ink !px-3 !py-1 text-xs shrink-0">
+                        <span className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-3 !py-1 text-xs shrink-0">
                           {needsAction ? 'Action Needed' : 'Open'}
                         </span>
                       </button>
@@ -1234,17 +1234,17 @@ export default function SecretDealPage() {
                 <button
                   type="button"
                   onClick={() => setTab('sent')}
-                  className="btn bg-white text-ink !px-3 !py-1 text-xs"
+                  className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-3 !py-1 text-xs"
                 >
                   ← Sent Deals
                 </button>
-                <span className={`tag ${STATUS_BADGE[activeDeal.status] || 'bg-paper text-ink'}`}>
+                <span className={`tag ${STATUS_BADGE[activeDeal.status] || 'bg-paper text-ink dark:text-fg'}`}>
                   {SECRET_DEAL_STATUS[activeDeal.status] || activeDeal.status}
                 </span>
               </div>
 
               <div className="box bg-[#241B33] text-white p-4 sm:p-5">
-                <div className="bg-white text-ink border-[2.5px] border-ink rounded-xl p-3.5 text-xs sm:text-sm font-bold shadow-b2 text-center sm:text-left">
+                <div className="bg-white dark:bg-[#1B1E26] text-ink dark:text-fg border-[2.5px] border-ink rounded-xl p-3.5 text-xs sm:text-sm font-bold shadow-b2 text-center sm:text-left">
                   {activeDeal.status === 'wait' && (
                     activeDeal.targetType === 'participant'
                       ? `Delivered privately to ${activeDeal.targetUserName || 'the participant'}! Nothing is deducted yet — ${activeDeal.price} PTS only transfer when you both agree on the final terms.`
@@ -1267,8 +1267,8 @@ export default function SecretDealPage() {
                 </div>
               </div>
 
-              <section className="box bg-[#FBF6EE] p-4 sm:p-5 flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink/20">
+              <section className="box bg-[#FBF6EE] dark:bg-[#1B1E26] p-4 sm:p-5 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink/20 dark:border-line/20">
                   <div>
                     <div className="font-mono text-[10px] font-bold uppercase text-mute">
                       To: {activeDeal.targetUserName || 'Facilitators / Organizers'} · {(SECRET_DEAL_MODES[activeDeal.mode] || SECRET_DEAL_MODES.custom).label}
@@ -1295,13 +1295,13 @@ export default function SecretDealPage() {
 
                 <div className={`grid gap-3 text-xs sm:text-sm ${activeDeal.want ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
                   {activeDeal.give && (
-                    <div className="bg-white border-2 border-ink rounded-xl p-3">
+                    <div className="bg-white dark:bg-[#232732] border-2 border-ink rounded-xl p-3">
                       <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">Proposal / Offer</div>
                       <p className="font-medium whitespace-pre-line break-words">{activeDeal.give}</p>
                     </div>
                   )}
                   {activeDeal.want && (
-                    <div className="bg-white border-2 border-ink rounded-xl p-3">
+                    <div className="bg-white dark:bg-[#232732] border-2 border-ink rounded-xl p-3">
                       <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">
                         {activeDeal.mode === 'challenge' ? `Dare for ${activeDeal.targetOrganizer || 'Organizer'}` : 'Asked In Return'}
                       </div>
@@ -1311,14 +1311,14 @@ export default function SecretDealPage() {
                 </div>
 
                 {activeDeal.notes && (
-                  <div className="bg-white border-2 border-ink rounded-xl p-3 text-xs sm:text-sm">
+                  <div className="bg-white dark:bg-[#232732] border-2 border-ink rounded-xl p-3 text-xs sm:text-sm">
                     <div className="font-mono text-[10px] font-extrabold uppercase text-mute mb-1">Extra Details</div>
                     <p className="font-medium whitespace-pre-line break-words">{activeDeal.notes}</p>
                   </div>
                 )}
 
                 {activeDeal.status === 'p2p_counter' && (
-                  <div className="bg-[#FFF3B0] border-2 border-ink rounded-xl p-3.5 text-xs sm:text-sm">
+                  <div className="bg-[#FFF3B0] text-ink border-2 border-ink rounded-xl p-3.5 text-xs sm:text-sm">
                     <div className="font-mono text-[10px] font-extrabold uppercase text-ink mb-1">
                       Changed Terms ({activeDeal.counterPrice} PTS)
                     </div>
@@ -1329,7 +1329,7 @@ export default function SecretDealPage() {
                 )}
 
                 {(activeDeal.adminNote || (activeDeal.reply && activeDeal.status !== 'p2p_counter')) && (
-                  <div className="bg-sun/65 border-2 border-ink rounded-xl p-3 text-xs sm:text-sm">
+                  <div className="bg-sun/80 text-ink border-2 border-ink rounded-xl p-3 text-xs sm:text-sm">
                     <span className="font-mono text-[10px] font-extrabold uppercase block mb-0.5">Reply Note</span>
                     <p className="font-bold whitespace-pre-line break-words">{activeDeal.adminNote || activeDeal.reply}</p>
                   </div>
@@ -1345,7 +1345,7 @@ export default function SecretDealPage() {
               </section>
 
               {activeDeal.status === 'p2p_counter' && (
-                <div className="box bg-white p-3.5 flex flex-wrap gap-2">
+                <div className="box bg-white dark:bg-[#1B1E26] p-3.5 flex flex-wrap gap-2">
                   <button
                     type="button"
                     disabled={busy}
@@ -1366,7 +1366,7 @@ export default function SecretDealPage() {
               )}
 
               {activeDeal.status === 'raised' && activeDeal.targetType !== 'participant' && (
-                <div className="box bg-white p-4 flex flex-wrap gap-3">
+                <div className="box bg-white dark:bg-[#1B1E26] p-4 flex flex-wrap gap-3">
                   <button
                     type="button"
                     disabled={busy}
@@ -1379,7 +1379,7 @@ export default function SecretDealPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => handleCounterResponse(false)}
-                    className="btn bg-white text-ink flex-1"
+                    className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg flex-1"
                   >
                     Withdraw Deal
                   </button>
@@ -1387,7 +1387,7 @@ export default function SecretDealPage() {
               )}
 
               {activeDeal.targetType !== 'participant' && activeDeal.status === 'deal' && activeDeal.mode !== 'challenge' && (
-                <form onSubmit={handleSubmitProof} className="box bg-white p-4 sm:p-5 flex flex-col gap-3">
+                <form onSubmit={handleSubmitProof} className="box bg-white dark:bg-[#1B1E26] p-4 sm:p-5 flex flex-col gap-3">
                   <h3 className="font-extrabold uppercase text-base">
                     Submit Completion &amp; Proof Notes
                   </h3>
@@ -1427,7 +1427,7 @@ export default function SecretDealPage() {
                       type="file"
                       accept="image/*"
                       onChange={handleProofFile}
-                      className="text-xs font-sans file:mr-3 file:border-2 file:border-ink file:rounded-lg file:bg-sun file:px-3 file:py-1.5 file:font-mono file:text-xs file:font-extrabold file:cursor-pointer"
+                      className="text-xs font-sans file:mr-3 file:border-2 file:border-ink file:rounded-lg file:bg-sun file:text-ink file:px-3 file:py-1.5 file:font-mono file:text-xs file:font-extrabold file:cursor-pointer"
                     />
                   </label>
                   {proofPhoto && (
@@ -1444,8 +1444,8 @@ export default function SecretDealPage() {
               )}
 
               {(activeDeal.status === 'proof_pending' || (activeDeal.status === 'done' && activeDeal.proofNote)) && (
-                <section className="box bg-white p-4 flex flex-col gap-2">
-                  <div className="font-mono text-xs font-extrabold uppercase text-cobalt">
+                <section className="box bg-white dark:bg-[#1B1E26] p-4 flex flex-col gap-2">
+                  <div className="font-mono text-xs font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
                     Your Submitted Proof Notes
                   </div>
                   {activeDeal.proofNote && (
@@ -1454,7 +1454,7 @@ export default function SecretDealPage() {
                     </p>
                   )}
                   {activeDeal.proofLink && (
-                    <a href={activeDeal.proofLink} target="_blank" rel="noopener noreferrer" className="text-xs font-mono text-cobalt underline break-all">
+                    <a href={activeDeal.proofLink} target="_blank" rel="noopener noreferrer" className="text-xs font-mono text-cobalt dark:text-[#7AA2FF] underline break-all">
                       {activeDeal.proofLink}
                     </a>
                   )}
@@ -1494,11 +1494,11 @@ export default function SecretDealPage() {
           className="fixed inset-0 z-[80] bg-ink/85 flex items-center justify-center p-4"
           onClick={() => setZoomProof('')}
         >
-          <div className="relative max-w-2xl w-full bg-white border-4 border-ink rounded-2xl p-3 shadow-b8" onClick={(e) => e.stopPropagation()}>
+          <div className="relative max-w-2xl w-full bg-white dark:bg-[#1B1E26] border-4 border-ink dark:border-line rounded-2xl p-3 shadow-b8" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               onClick={() => setZoomProof('')}
-              className="absolute right-3 top-3 w-8 h-8 border-2 border-ink bg-white font-bold cursor-pointer"
+              className="absolute right-3 top-3 w-8 h-8 border-2 border-ink bg-white dark:bg-[#232732] text-ink dark:text-fg font-bold cursor-pointer"
             >
               ✕
             </button>
