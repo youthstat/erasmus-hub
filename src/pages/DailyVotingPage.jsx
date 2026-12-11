@@ -2,11 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/layout/Header.jsx';
 import MouseAvatar from '../components/ui/MouseAvatar.jsx';
+import SpriteSequence from '../components/ui/SpriteSequence.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { countryOf } from '../hooks/useGame.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 import { SPRITES } from '../components/mascot/sprites.js';
 import { computeDailyWindowState } from '../utils/kyivTime.js';
+
+const VOTE_STICKER_FRAMES = [
+  SPRITES.vote1.src,
+  SPRITES.vote2.src,
+  SPRITES.vote3.src,
+  SPRITES.vote4.src,
+  SPRITES.vote5.src,
+];
 
 function CategoryExplanationModal({ category, onClose }) {
   if (!category) return null;
@@ -454,31 +463,41 @@ export default function DailyVotingPage() {
 
       {/* Top Banner */}
       <section className="box shadow-b8 overflow-hidden bg-white dark:bg-[#1B1E26]">
-        <div className="bg-[#2C4E7E] text-white border-b-[3px] border-ink px-4 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <img
-              src={CUSTOM_STICKERS.dailyVoting}
-              alt=""
-              className="w-8 h-8 sm:w-10 sm:h-10 object-contain shrink-0 drop-shadow-[0_2px_0_rgba(17,17,17,0.3)]"
-              draggable={false}
-            />
-            <div className="min-w-0">
-              <div className="font-mono text-[10px] font-extrabold uppercase text-[#FFE999]">
+        <div className="bg-[#2C4E7E] text-white border-b-[3px] border-ink px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3 sm:gap-5">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <img
+                src={CUSTOM_STICKERS.dailyVoting}
+                alt=""
+                className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0"
+                draggable={false}
+              />
+              <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#FFE999]">
                 Anonymous Community Voting
-              </div>
-              <h1 className="text-lg sm:text-2xl font-extrabold uppercase leading-none tracking-tight break-words">
-                {dailyVotingConfig?.title || 'Daily Voting'}
-              </h1>
+              </span>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <h1 className="text-lg sm:text-2xl font-extrabold uppercase leading-tight tracking-tight break-words mt-1">
+              {dailyVotingConfig?.title || 'Daily Voting'}
+            </h1>
+            <p className="text-xs sm:text-sm font-medium text-white/90 leading-snug mt-1 max-w-2xl">
+              Daily peer awards recognizing standout teammates across rotating categories. Cast one anonymous, sealed vote per active round before results lock.
+            </p>
             {isAdmin && (
-              <Link to="/admin?w=daily-voting" className="btn bg-[#FFE999] text-ink !px-2.5 !py-1 text-xs">
-                Admin Voting Controls →
-              </Link>
+              <div className="mt-2">
+                <Link to="/admin?w=daily-voting" className="btn bg-[#FFE999] text-ink !px-2.5 !py-1 text-[11px]">
+                  Admin Voting Controls →
+                </Link>
+              </div>
             )}
           </div>
+
+          <SpriteSequence
+            frames={VOTE_STICKER_FRAMES}
+            intervalMs={320}
+            reducedIndex={4}
+            alt="Daily voting mascot"
+            className="w-16 h-16 sm:w-24 sm:h-24 shrink-0 drop-shadow-[0_3px_0_rgba(17,17,17,0.32)]"
+          />
         </div>
 
         <div className={`px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 ${statusMeta.cls}`}>

@@ -1,11 +1,7 @@
 import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
 import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
-import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
-import { DEAL_STICKERS } from '../assets/deal_stickers/index.js';
-import { SPRITES } from '../components/mascot/sprites.js';
-import kawaiiDragon from '../assets/costumes/kawaii_dragon.webp';
 
 export const DEFAULT_HIDDEN_IDS = [
   'secret-friend',
@@ -56,26 +52,26 @@ export function saveWheelPrefs(accountId, prefs) {
   }
 }
 
-// Core default 7 tabs appear first; everything else is hidden until the participant enables it
+// Non-mouse UI icons for all wheel items so only the centered participant avatar features the mouse
 export const WHEEL_ITEM_CATALOG = [
   { id: 'home', label: 'Home', icon: 'house', to: '/' },
-  { id: 'missions', label: 'Missions', img: ERASMUS_STICKERS.coin, action: 'missions' },
-  { id: 'leaderboard', label: 'Leaderboard', img: V2_STICKERS.mousePodium, to: '/leaderboard' },
+  { id: 'missions', label: 'Missions', img: V2_STICKERS.uiTarget, action: 'missions' },
+  { id: 'leaderboard', label: 'Leaderboard', img: CUSTOM_STICKERS.navTrophy, to: '/leaderboard' },
   { id: 'alerts', label: 'Alerts', img: V2_STICKERS.uiBell, action: 'notifications' },
-  { id: 'ask', label: 'Help', img: V2_STICKERS.mouseAlert, to: '/ask', gate: 'ask' },
-  { id: 'schedule', label: 'Schedule', img: V2_STICKERS.mouseCalendar, to: '/schedule', gate: 'schedule' },
-  { id: 'reflection', label: 'Reflection', img: V2_STICKERS.mouseHeart, to: '/reflection', gate: 'reflection' },
+  { id: 'ask', label: 'Help', img: CUSTOM_STICKERS.navHelp, to: '/ask', gate: 'ask' },
+  { id: 'schedule', label: 'Schedule', img: V2_STICKERS.uiCalendar, to: '/schedule', gate: 'schedule' },
+  { id: 'reflection', label: 'Reflection', img: V2_STICKERS.uiHeart, to: '/reflection', gate: 'reflection' },
   { id: 'daily-voting', label: 'Voting', img: CUSTOM_STICKERS.dailyVoting, to: '/daily-voting', gate: 'daily-voting' },
-  { id: 'secret-friend', label: 'Secret Friend', img: V2_STICKERS.mouseGift, to: '/secret-friend', gate: 'secret-friend' },
-  { id: 'secret-deal', label: 'Secret Deal', img: DEAL_STICKERS.look, to: '/secret-deal', gate: 'secret-deal' },
-  { id: 'killer-game', label: 'Killer', img: MOUSE_STICKERS.mouseSkull, to: '/killer-game', gate: 'killer-game' },
-  { id: 'crocodile', label: 'Crocodile', img: kawaiiDragon, to: '/crocodile', gate: 'crocodile' },
-  { id: 'mouse-run', label: '2048', img: SPRITES.play2048_1.src, to: '/mouse-run', gate: 'mouse-run' },
-  { id: 'oscar', label: 'Oscar', img: V2_STICKERS.mouseClapper, to: '/oscar', gate: 'oscar' },
-  { id: 'punishment', label: 'Punishment', img: V2_STICKERS.mouseBox, to: '/punishment', gate: 'punishment' },
-  { id: 'gossips', label: 'Gossips', img: V2_STICKERS.mouseMegaphone, to: '/gossips', gate: 'gossips' },
+  { id: 'secret-friend', label: 'Secret Friend', img: V2_STICKERS.uiGift, to: '/secret-friend', gate: 'secret-friend' },
+  { id: 'secret-deal', label: 'Secret Deal', img: V2_STICKERS.uiHandshake, to: '/secret-deal', gate: 'secret-deal' },
+  { id: 'killer-game', label: 'Killer', img: V2_STICKERS.uiBoom, to: '/killer-game', gate: 'killer-game' },
+  { id: 'crocodile', label: 'Crocodile', img: HUB_STICKERS.crocodileMascot, to: '/crocodile', gate: 'crocodile' },
+  { id: 'mouse-run', label: '2048', img: V2_STICKERS.uiGamepad, to: '/mouse-run', gate: 'mouse-run' },
+  { id: 'oscar', label: 'Oscar', img: V2_STICKERS.uiClapper, to: '/oscar', gate: 'oscar' },
+  { id: 'punishment', label: 'Punishment', img: CUSTOM_STICKERS.propChest, to: '/punishment', gate: 'punishment' },
+  { id: 'gossips', label: 'Gossips', img: CUSTOM_STICKERS.announceMegaphone, to: '/gossips', gate: 'gossips' },
   { id: 'erasmus-plus', label: 'Erasmus+', img: HUB_STICKERS.erasmusBadge, to: '/erasmus-plus', gate: 'erasmus-plus' },
-  { id: 'games', label: 'Games', img: SPRITES.play2048_1.src, to: '/games' },
+  { id: 'games', label: 'Games', img: V2_STICKERS.uiDice, to: '/games' },
   { id: 'mouse-avatar', label: 'My Mouse', img: HUB_STICKERS.wardrobeBanner, to: '/mouse-avatar' },
   { id: 'media', label: 'Photos', img: V2_STICKERS.uiCamera, action: 'media' },
 ];

@@ -4,6 +4,11 @@ import {
 import { db } from './config.js';
 import { SCHEDULE_STICKERS } from '../assets/schedule_stickers/index.js';
 import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
+import {
+  DEFAULT_PROJECT_TIMEZONE,
+  isValidTimeZone,
+  setActiveProjectTimezone,
+} from '../utils/kyivTime.js';
 
 const SCHEDULE_DOC_REF = () => doc(db, 'settings', 'schedule');
 const ATTENDANCE_DOC_REF = () => doc(db, 'settings', 'scheduleAttendance');
@@ -170,6 +175,9 @@ export function buildDefaultSchedule() {
   return {
     programTitle: 'AI and Young People',
     subtitle: 'Erasmus+ Project · Daily Timetable',
+    projectStartDate: '',
+    projectLocation: 'Kyiv, Ukraine',
+    projectTimezone: DEFAULT_PROJECT_TIMEZONE,
     days: [
       {
         id: 'day_1',
@@ -409,13 +417,22 @@ export function subscribeSchedule(cb, onErr = noop) {
     (snap) => {
       if (snap.exists() && Array.isArray(snap.data()?.days)) {
         const d = snap.data();
+        const projectLocation = String(d.projectLocation || '').trim();
+        const rawTz = String(d.projectTimezone || '').trim();
+        const projectTimezone = isValidTimeZone(rawTz) ? rawTz : DEFAULT_PROJECT_TIMEZONE;
+        setActiveProjectTimezone(projectTimezone, projectLocation);
         cb({
           programTitle: d.programTitle || 'AI and Young People',
           subtitle: d.subtitle || 'Erasmus+ Project · Daily Timetable',
+          projectStartDate: String(d.projectStartDate || '').trim(),
+          projectLocation,
+          projectTimezone,
           days: d.days,
         });
       } else {
-        cb(buildDefaultSchedule());
+        const def = buildDefaultSchedule();
+        setActiveProjectTimezone(def.projectTimezone, def.projectLocation);
+        cb(def);
       }
     },
     onErr,
@@ -431,9 +448,21 @@ export async function ensureScheduleSeeded() {
   }
 }
 
-export async function saveScheduleConfig({ programTitle, subtitle, days }) {
+export async function saveScheduleConfig({
+  programTitle,
+  subtitle,
+  projectStartDate,
+  projectLocation,
+  projectTimezone,
+  days,
+}) {
   const cleanTitle = String(programTitle || 'AI and Young People').trim().slice(0, 100);
   const cleanSub = String(subtitle || '').trim().slice(0, 140);
+  const rawStart = String(projectStartDate || '').trim();
+  const cleanStart = /^\d{4}-\d{2}-\d{2}$/.test(rawStart) ? rawStart : '';
+  const cleanLocation = String(projectLocation || '').trim().slice(0, 80);
+  const rawTz = String(projectTimezone || '').trim();
+  const cleanTz = isValidTimeZone(rawTz) ? rawTz : DEFAULT_PROJECT_TIMEZONE;
   const incomingDays = Array.isArray(days) ? days : [];
 
   await runTransaction(db, async (tx) => {
@@ -462,10 +491,14 @@ export async function saveScheduleConfig({ programTitle, subtitle, days }) {
     tx.set(ref, {
       programTitle: cleanTitle || 'Schedule & Timeline',
       subtitle: cleanSub,
+      projectStartDate: cleanStart,
+      projectLocation: cleanLocation,
+      projectTimezone: cleanTz,
       days: mergedDays,
       updatedAt: serverTimestamp(),
     });
   });
+  setActiveProjectTimezone(cleanTz, cleanLocation);
 }
 
 export async function resetScheduleToTemplate() {
@@ -516,6 +549,9 @@ export async function createCulturalGroup({ dayId, slotId, groupName, user }) {
     tx.set(ref, {
       programTitle: base.programTitle || 'AI and Young People',
       subtitle: base.subtitle || '',
+      projectStartDate: String(base.projectStartDate || ''),
+      projectLocation: String(base.projectLocation || ''),
+      projectTimezone: isValidTimeZone(base.projectTimezone) ? base.projectTimezone : DEFAULT_PROJECT_TIMEZONE,
       days: nextDays,
       updatedAt: serverTimestamp(),
     });
@@ -545,6 +581,9 @@ export async function joinCulturalGroup({ dayId, slotId, groupId, user }) {
     tx.set(ref, {
       programTitle: base.programTitle || 'AI and Young People',
       subtitle: base.subtitle || '',
+      projectStartDate: String(base.projectStartDate || ''),
+      projectLocation: String(base.projectLocation || ''),
+      projectTimezone: isValidTimeZone(base.projectTimezone) ? base.projectTimezone : DEFAULT_PROJECT_TIMEZONE,
       days: nextDays,
       updatedAt: serverTimestamp(),
     });
@@ -572,6 +611,9 @@ export async function leaveCulturalGroup({ dayId, slotId, groupId, userId }) {
     tx.set(ref, {
       programTitle: base.programTitle || 'AI and Young People',
       subtitle: base.subtitle || '',
+      projectStartDate: String(base.projectStartDate || ''),
+      projectLocation: String(base.projectLocation || ''),
+      projectTimezone: isValidTimeZone(base.projectTimezone) ? base.projectTimezone : DEFAULT_PROJECT_TIMEZONE,
       days: nextDays,
       updatedAt: serverTimestamp(),
     });
@@ -592,6 +634,9 @@ export async function removeCulturalGroup({ dayId, slotId, groupId }) {
     tx.set(ref, {
       programTitle: base.programTitle || 'AI and Young People',
       subtitle: base.subtitle || '',
+      projectStartDate: String(base.projectStartDate || ''),
+      projectLocation: String(base.projectLocation || ''),
+      projectTimezone: isValidTimeZone(base.projectTimezone) ? base.projectTimezone : DEFAULT_PROJECT_TIMEZONE,
       days: nextDays,
       updatedAt: serverTimestamp(),
     });

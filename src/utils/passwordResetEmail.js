@@ -137,7 +137,7 @@ export async function getRattieEmailBase64() {
 
 export const APPS_SCRIPT_MAILER_SNIPPET = `function doPost(e) {
   var data = JSON.parse(e.postData.contents || '{}');
-  if (data.event === 'password_reset_email' && data.to && data.htmlBody) {
+  if ((data.event === 'password_reset_email' || data.event === 'developer_contact') && data.to && data.htmlBody) {
     var html = data.htmlBody;
     var opts = {
       to: data.to,

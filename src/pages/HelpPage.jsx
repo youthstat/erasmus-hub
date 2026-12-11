@@ -220,14 +220,14 @@ export default function HelpPage() {
                         onChange={set('text')}
                       />
                     </L>
-                    {!anonymous && <L t="Contact (phone or handle) — optional"><input className="input" maxLength={60} placeholder="e.g. phone or @handle" value={f.contact} onChange={set('contact')} /></L>}
+                    {!anonymous && <L t="Email or WhatsApp — optional"><input className="input" maxLength={60} placeholder="e.g. name@email.com or WhatsApp" value={f.contact} onChange={set('contact')} /></L>}
                   </div>
                 ) : (
                   <div className="flex flex-col gap-4">
                     <L t="Priority *"><select className="input" value={f.priority} onChange={set('priority')}>{PRIORITIES.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></L>
                     <L t="Current location / room number (optional)"><input className="input" maxLength={60} value={f.location} onChange={set('location')} /></L>
                     <L t="Describe the situation *"><textarea className="input" rows={5} required maxLength={1000} value={f.text} onChange={set('text')} /></L>
-                    {!anonymous && <L t="Contact (phone or handle) — optional"><input className="input" maxLength={60} value={f.contact} onChange={set('contact')} /></L>}
+                    {!anonymous && <L t="Email or WhatsApp — optional"><input className="input" maxLength={60} placeholder="e.g. name@email.com or WhatsApp" value={f.contact} onChange={set('contact')} /></L>}
                   </div>
                 )}
 

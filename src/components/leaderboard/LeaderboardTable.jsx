@@ -8,8 +8,9 @@ import RattieBadge from '../ui/RattieBadge.jsx';
 import MouseAvatar from '../ui/MouseAvatar.jsx';
 import ModalShell from '../modals/ModalShell.jsx';
 import ConfirmModal from '../modals/ConfirmModal.jsx';
-import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
+import podium7 from '../../assets/podium_mouse/podium_7.webp';
 import { MOUSE_STICKERS } from '../../assets/mouse_stickers/index.js';
+import { exportLeaderboardCsv } from '../../utils/csvExport.js';
 
 const PRIVACY_OPTIONS = [
   {
@@ -44,6 +45,8 @@ export default function LeaderboardTable() {
     allowUserPasswordReset,
     passwordResets,
     setLeaderboardBlur,
+    submissions,
+    openParticipant360,
   } = useApp();
 
   const [privacyOpen, setPrivacyOpen] = useState(false);
@@ -84,14 +87,23 @@ export default function LeaderboardTable() {
   return (
     <>
       <div className="box shadow-b8 overflow-hidden">
-        <div className="bg-ink dark:bg-[#0D0F14] text-white px-4 sm:px-6 py-3 border-b-[3px] border-ink dark:border-line flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-cobalt text-white px-4 sm:px-6 py-3 border-b-[3px] border-ink dark:border-line flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base sm:text-xl font-extrabold uppercase flex items-center gap-2.5">
-            <img src={V2_STICKERS.mousePodium} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" draggable={false} />
+            <img src={podium7} alt="" className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0" draggable={false} />
             <span>Leaderboard</span>
           </h2>
-          <span className="font-mono text-xs sm:text-sm font-bold uppercase flex items-center gap-2 sm:gap-3">
+          <span className="font-mono text-xs sm:text-sm font-bold uppercase flex items-center gap-2 sm:gap-2.5">
             <span>{users.length} participants</span>
-            {isAdmin && <button className="tag bg-sun text-ink !text-[10px]" onClick={() => openUserEditor(null)}>+ ADD</button>}
+            {isAdmin && (
+              <button
+                type="button"
+                className="tag bg-white text-ink !text-[10px] cursor-pointer whitespace-nowrap"
+                onClick={() => exportLeaderboardCsv(users, submissions)}
+              >
+                ⬇ CSV
+              </button>
+            )}
+            {isAdmin && <button type="button" className="tag bg-sun text-ink !text-[10px] cursor-pointer whitespace-nowrap" onClick={() => openUserEditor(null)}>+ ADD</button>}
           </span>
         </div>
         <div className="overflow-x-auto">
@@ -148,7 +160,18 @@ export default function LeaderboardTable() {
                           )}
                           <div className="min-w-0">
                             <div className="font-bold uppercase text-xs sm:text-sm flex flex-wrap items-center gap-1.5">
-                              <span className="truncate">{p.name}</span>
+                              {(isAdmin || isSelf) ? (
+                                <button
+                                  type="button"
+                                  onClick={() => openParticipant360(p.id)}
+                                  title="Open 360° participant card"
+                                  className="truncate uppercase font-bold text-left hover:underline cursor-pointer"
+                                >
+                                  {p.name}
+                                </button>
+                              ) : (
+                                <span className="truncate">{p.name}</span>
+                              )}
                               {isSelf && <span className="tag bg-sun text-ink !text-[9px] !px-1 !py-0">YOU</span>}
                               {isSelf && (
                                 <button

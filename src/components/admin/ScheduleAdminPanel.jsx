@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import {
   SCHEDULE_CATEGORIES,
@@ -7,6 +7,18 @@ import {
   resolveScheduleSticker,
   scheduleSlotKey,
 } from '../../firebase/schedule.js';
+import { exportScheduleAttendanceCsv } from '../../utils/csvExport.js';
+import {
+  DEFAULT_PROJECT_TIMEZONE,
+  PROJECT_LOCATION_PRESETS,
+  addDaysToDateKey,
+  getSupportedTimezones,
+  getTimeZoneOffsetLabel,
+  getTimeZoneParts,
+  inferTimezoneFromLocation,
+  isValidTimeZone,
+} from '../../utils/kyivTime.js';
+import { formatDateDotFromYmd, isValidYmd } from '../../utils/scheduleNow.js';
 
 const newId = (prefix) => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 
@@ -31,6 +43,15 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
 
   const [programTitle, setProgramTitle] = useState(schedule?.programTitle || 'AI and Young People');
   const [subtitle, setSubtitle] = useState(schedule?.subtitle || '');
+  const [projectStartDate, setProjectStartDate] = useState(schedule?.projectStartDate || '');
+  const [projectLocation, setProjectLocation] = useState(schedule?.projectLocation || '');
+  const [projectTimezone, setProjectTimezone] = useState(
+    isValidTimeZone(schedule?.projectTimezone) ? schedule.projectTimezone : DEFAULT_PROJECT_TIMEZONE,
+  );
+  const timezoneOptions = useMemo(
+    () => getSupportedTimezones().map((tz) => ({ tz, label: `${tz} (${getTimeZoneOffsetLabel(tz)})` })),
+    [],
+  );
   const [days, setDays] = useState(() => (Array.isArray(schedule?.days) ? schedule.days : []));
   const [selectedDayId, setSelectedDayId] = useState(() => schedule?.days?.[0]?.id || null);
 
@@ -50,6 +71,11 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
     if (!schedule || dirty) return;
     setProgramTitle(schedule.programTitle || 'AI and Young People');
     setSubtitle(schedule.subtitle || '');
+    setProjectStartDate(schedule.projectStartDate || '');
+    setProjectLocation(schedule.projectLocation || '');
+    setProjectTimezone(
+      isValidTimeZone(schedule.projectTimezone) ? schedule.projectTimezone : DEFAULT_PROJECT_TIMEZONE,
+    );
     const nextDays = Array.isArray(schedule.days) ? schedule.days : [];
     setDays(nextDays);
     if (!nextDays.some((d) => d.id === selectedDayId)) {
@@ -73,12 +99,27 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
     setDirty(true);
   };
 
+  const applyProjectStartDate = (nextStartYmd, alsoFillDays = true) => {
+    const clean = String(nextStartYmd || '').trim();
+    setProjectStartDate(clean);
+    if (alsoFillDays && isValidYmd(clean)) {
+      setDays((prev) => prev.map((d, i) => ({
+        ...d,
+        dateLabel: formatDateDotFromYmd(addDaysToDateKey(clean, i)),
+      })));
+    }
+    setDirty(true);
+  };
+
   const addDay = () => {
     const nextNum = days.length + 1;
+    const autoDate = isValidYmd(projectStartDate)
+      ? formatDateDotFromYmd(addDaysToDateKey(projectStartDate, days.length))
+      : 'New';
     const created = {
       id: newId('day'),
       dayLabel: `Day ${nextNum}`,
-      dateLabel: 'New',
+      dateLabel: autoDate,
       title: `Day ${nextNum} Program`,
       subtitle: '',
       stickerKey: 'calendarPalm',
@@ -180,13 +221,29 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
     setDirty(true);
   };
 
+  const handleLocationChange = (nextVal) => {
+    setProjectLocation(nextVal);
+    const inferred = inferTimezoneFromLocation(nextVal);
+    if (inferred && isValidTimeZone(inferred)) {
+      setProjectTimezone(inferred);
+    }
+    setDirty(true);
+  };
+
   const handleSaveAll = async (e) => {
     e?.preventDefault?.();
     setBusy(true);
     setErr('');
     setFlash('');
     try {
-      await saveScheduleConfig({ programTitle, subtitle, days });
+      await saveScheduleConfig({
+        programTitle,
+        subtitle,
+        projectStartDate,
+        projectLocation,
+        projectTimezone,
+        days,
+      });
       setDirty(false);
       setFlash('Schedule saved and synced live to all participants!');
       setTimeout(() => setFlash(''), 4000);
@@ -205,6 +262,9 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
       const def = await resetScheduleToTemplate();
       setProgramTitle(def.programTitle);
       setSubtitle(def.subtitle);
+      setProjectStartDate(def.projectStartDate || '');
+      setProjectLocation(def.projectLocation || 'Kyiv, Ukraine');
+      setProjectTimezone(def.projectTimezone || DEFAULT_PROJECT_TIMEZONE);
       setDays(def.days);
       setSelectedDayId(def.days[0]?.id || null);
       setDirty(false);
@@ -289,6 +349,13 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => exportScheduleAttendanceCsv(schedule, scheduleAttendance, users)}
+              className="btn bg-sun text-ink !px-2.5 !py-1 text-[11px] whitespace-nowrap"
+            >
+              ⬇ Attendance CSV
+            </button>
             {confirmReset ? (
               <div className="inline-flex items-center gap-1.5">
                 <button
@@ -332,8 +399,8 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <label className="sm:col-span-6 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Schedule Header Title
             <input
               className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
@@ -342,7 +409,7 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
               onChange={(e) => { setProgramTitle(e.target.value); setDirty(true); }}
             />
           </label>
-          <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+          <label className="sm:col-span-6 flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
             Subtitle
             <input
               className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
@@ -351,6 +418,77 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
               onChange={(e) => { setSubtitle(e.target.value); setDirty(true); }}
             />
           </label>
+
+          <div className="sm:col-span-4 flex flex-col gap-0.5">
+            <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+              Project Start Date (Day 1)
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="date"
+                  className="input !font-mono !py-1 !px-2 text-[10.5px] sm:text-[11px] font-bold flex-1 min-w-0"
+                  value={projectStartDate}
+                  onChange={(e) => applyProjectStartDate(e.target.value, true)}
+                />
+                {projectStartDate && (
+                  <button
+                    type="button"
+                    onClick={() => applyProjectStartDate('', false)}
+                    title="Clear start date"
+                    className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg !text-[9.5px] cursor-pointer shrink-0"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </label>
+            <div className="font-mono text-[9.5px] text-mute leading-tight">
+              {isValidYmd(projectStartDate) && days.length > 0
+                ? `Auto-tracks ${formatDateDotFromYmd(projectStartDate)} – ${formatDateDotFromYmd(addDaysToDateKey(projectStartDate, days.length - 1))} (${days.length}d)`
+                : 'Set start date to auto-fill Day 1..N dates & track live today'}
+            </div>
+          </div>
+
+          <div className="sm:col-span-4 flex flex-col gap-0.5">
+            <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+              Project Location (City / Country)
+              <input
+                list="project-location-presets"
+                className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
+                placeholder="e.g. Kraków, Poland or Lisbon, Portugal"
+                maxLength={80}
+                value={projectLocation}
+                onChange={(e) => handleLocationChange(e.target.value)}
+              />
+              <datalist id="project-location-presets">
+                {PROJECT_LOCATION_PRESETS.map((p) => (
+                  <option key={p.label} value={p.label} />
+                ))}
+              </datalist>
+            </label>
+            <div className="font-mono text-[9.5px] text-mute leading-tight">
+              Auto-detects timezone from city or country
+            </div>
+          </div>
+
+          <div className="sm:col-span-4 flex flex-col gap-0.5">
+            <label className="flex flex-col gap-0.5 font-mono text-[10px] font-bold uppercase">
+              Project Timezone
+              <select
+                className="input !font-mono !py-1 !px-2 text-[10.5px] sm:text-[11px] font-bold"
+                value={projectTimezone}
+                onChange={(e) => { setProjectTimezone(e.target.value); setDirty(true); }}
+              >
+                {timezoneOptions.map((opt) => (
+                  <option key={opt.tz} value={opt.tz}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="font-mono text-[9.5px] font-bold text-cobalt dark:text-[#7AA2FF] leading-tight tabular-nums">
+              Local time now: {getTimeZoneParts(new Date(), projectTimezone).timeStr} · {getTimeZoneParts(new Date(), projectTimezone).dateKey} ({getTimeZoneOffsetLabel(projectTimezone)})
+            </div>
+          </div>
         </div>
 
         {err && <p className="font-mono text-[11px] font-bold text-hot">{err}</p>}

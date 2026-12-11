@@ -8,6 +8,7 @@ import {
   addDaysToDateKey,
   computeDailyWindowState,
   diffDaysInclusive,
+  getActiveProjectTimezone,
   getKyivParts,
   listActiveDaysUpTo,
 } from '../utils/kyivTime.js';
@@ -83,7 +84,7 @@ export function createDefaultVotingDraft() {
     closeTime: '23:59',
     resultsTime: '23:59',
     rewardPoints: 50,
-    timezone: 'Europe/Kyiv',
+    timezone: getActiveProjectTimezone(),
     categories: DEFAULT_VOTING_CATEGORIES.map((c) => ({ ...c })),
     pendingNextDayPatch: null,
   };
@@ -147,7 +148,7 @@ function sanitizeConfigPayload(cfg) {
     closeTime: '23:59',
     resultsTime: '23:59',
     rewardPoints: Math.max(1, Math.min(500, Math.round(Number(cfg.rewardPoints) || 50))),
-    timezone: 'Europe/Kyiv',
+    timezone: getActiveProjectTimezone(),
     categories: (cfg.categories || []).map((c) => ({
       id: String(c.id || `cat_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '_'),
       title: String(c.title || '').trim().slice(0, 40),

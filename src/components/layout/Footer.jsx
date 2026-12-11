@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { COPYRIGHT } from '../../config/settings.js';
 
-// Copyright line on every page
+// Bottom copyright footer
 export default function Footer() {
   return (
     <footer className="bg-ink dark:bg-[#0B0C10] text-white border-t-[3px] border-ink dark:border-line mt-8 pb-28 sm:pb-28">

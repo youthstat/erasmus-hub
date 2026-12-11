@@ -7,6 +7,7 @@ import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 import { normalizeUrl } from '../utils/mission.js';
 import { dispatchAdminAlert } from './notify.js';
 import { ADMIN_NOTIFY_EMAIL } from '../config/settings.js';
+import { getTimeZoneParts } from '../utils/kyivTime.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 const noop = () => {};
@@ -20,7 +21,7 @@ export const SECRET_DEAL_DAILY_LIMIT = 3;
 
 export function todayDealKey() {
   try {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Kyiv' });
+    return getTimeZoneParts().dateKey;
   } catch {
     return new Date().toISOString().slice(0, 10);
   }

@@ -4,6 +4,7 @@ import { useOscar } from '../../hooks/useOscar.js';
 import { saveOscarConfig, removeTeam, clearVotes, returnToEditing } from '../../firebase/oscar.js';
 import { tally, TARGETS } from '../../utils/oscar.js';
 import { OSCAR_QUESTIONS } from '../../config/settings.js';
+import { exportOscarCsv } from '../../utils/csvExport.js';
 import ConfirmModal from '../modals/ConfirmModal.jsx';
 
 const STATUS = {
@@ -228,7 +229,16 @@ export default function OscarAdminPanel() {
 
       {/* results */}
       <div className="p-2.5 sm:p-4 flex flex-col gap-2.5">
-        <h3 className="font-mono text-[10.5px] sm:text-xs font-extrabold uppercase">Results (admin only) · {votes.length} ballots</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-mono text-[10.5px] sm:text-xs font-extrabold uppercase">Results (admin only) · {votes.length} ballots</h3>
+          <button
+            type="button"
+            onClick={() => exportOscarCsv({ questions, teams, votes, users })}
+            className="tag bg-sun text-ink !text-[10px] cursor-pointer whitespace-nowrap"
+          >
+            ⬇ Export Oscar CSV
+          </button>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {results.map(({ q, total, rows, texts }) => (
             <div key={q.id} className="border-2 sm:border-[3px] border-ink rounded-xl overflow-hidden bg-white dark:bg-[#1B1E26]">

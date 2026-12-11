@@ -9,6 +9,7 @@ import MissionsModal from './MissionsModal.jsx';
 import NotificationsModal from './NotificationsModal.jsx';
 import BroadcastModal from './BroadcastModal.jsx';
 import WheelCustomizeModal from './WheelCustomizeModal.jsx';
+import Participant360Modal from './Participant360Modal.jsx';
 
 export default function ModalHost() {
   const { modal } = useApp();
@@ -24,6 +25,7 @@ export default function ModalHost() {
     case 'notifications': return <NotificationsModal />;
     case 'broadcast': return <BroadcastModal />;
     case 'wheelSettings': return <WheelCustomizeModal />;
+    case 'participant360': return <Participant360Modal userId={modal.userId} />;
     default: return null;
   }
 }

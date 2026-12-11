@@ -3,6 +3,10 @@ import ModalShell from '../modals/ModalShell.jsx';
 import { usePWAInstall } from '../../utils/usePWAInstall.js';
 import { SITE_BRAND } from '../../config/settings.js';
 import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
+import androidSticker from '../../assets/pwa_stickers/android.webp';
+import appleSticker from '../../assets/pwa_stickers/apple.webp';
+import chromeSticker from '../../assets/pwa_stickers/chrome.webp';
+import safariSticker from '../../assets/pwa_stickers/safari.webp';
 
 const APP_URL = SITE_BRAND.publicUrl || 'https://youthstat.github.io/erasmus-hub/';
 
@@ -19,7 +23,7 @@ Official link: ${APP_URL}
 4. Tap "Install" to confirm — the Hub Youth icon will appear on your Home Screen and work even on weak Wi-Fi!
 
 ──────────────────────────
-🍎 IPHONE / IPAD (Safari)
+🍎 iOS (Safari)
 ──────────────────────────
 1. Open ${APP_URL} directly in Safari (Apple requires Safari — not Chrome or another app's built-in browser).
 2. Tap the Share icon (square with an upward arrow ↑) at the bottom of Safari.
@@ -101,9 +105,12 @@ export default function PWAInstallButton() {
       title: 'Open in Google Chrome',
       text: 'Open the Hub link directly in Google Chrome (not inside another app’s built-in browser).',
       visual: (
-        <span className="w-9 h-9 rounded-lg border-2 border-ink bg-[#E8F4FF] text-cobalt flex items-center justify-center font-mono text-xs font-extrabold shrink-0">
-          🌐
-        </span>
+        <img
+          src={chromeSticker}
+          alt="Google Chrome"
+          className="w-9 h-9 object-contain shrink-0 drop-shadow-[0_1.5px_0_rgba(17,17,17,0.2)]"
+          draggable={false}
+        />
       ),
     },
     {
@@ -130,11 +137,14 @@ export default function PWAInstallButton() {
     {
       n: '01',
       title: 'Open in Safari',
-      text: 'Open the Hub link in Safari (iPhone requires Safari — Chrome or in-app browsers do not show this option).',
+      text: 'Open the Hub link in Safari (iOS requires Safari — Chrome or in-app browsers do not show this option).',
       visual: (
-        <span className="w-9 h-9 rounded-lg border-2 border-ink bg-[#E8F4FF] text-cobalt flex items-center justify-center font-mono text-sm font-extrabold shrink-0">
-          🧭
-        </span>
+        <img
+          src={safariSticker}
+          alt="Safari"
+          className="w-9 h-9 object-contain shrink-0 drop-shadow-[0_1.5px_0_rgba(17,17,17,0.2)]"
+          draggable={false}
+        />
       ),
     },
     {
@@ -170,7 +180,7 @@ export default function PWAInstallButton() {
           setOpen(true);
         }}
         aria-label="Download Hub as App (Install Guide)"
-        title="Download App (Android & iPhone)"
+        title="Download App (Android & iOS)"
         className="btn !px-2 sm:!px-2.5 !py-1.5 h-9 sm:h-10 text-xs bg-[#FFE200] text-ink shrink-0 flex items-center gap-1"
       >
         <DownloadArrowIcon className="w-4 h-4 shrink-0" />
@@ -180,13 +190,13 @@ export default function PWAInstallButton() {
       {open && (
         <ModalShell title="Download Hub as App" maxW="max-w-lg" onClose={() => setOpen(false)}>
           <div className="flex flex-col gap-3.5 sm:gap-4">
-            {/* Visual Hero: Bright Yellow & White Sticker + App Icon + Arrow Button Badge */}
-            <div className="border-[2.5px] border-ink rounded-2xl bg-[#FFE600] text-ink p-3.5 sm:p-4 flex items-center gap-3.5 shadow-b4">
+            {/* Visual Hero: Cobalt Blue Banner with White Text + App Icon + Mouse Sticker */}
+            <div className="border-[2.5px] border-ink rounded-2xl bg-cobalt text-white p-3.5 sm:p-4 flex items-center gap-3.5 shadow-b4">
               <div className="relative shrink-0">
                 <img
                   src={appIconSrc}
                   alt="Hub Youth App Icon"
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-[2.5px] border-ink bg-white object-cover shadow-b2"
+                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-[2.5px] border-ink bg-[#FFE600] object-cover shadow-b2"
                   draggable={false}
                 />
                 <span className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-lg border-2 border-ink bg-neon text-ink flex items-center justify-center shadow-[1.5px_1.5px_0_#111]">
@@ -194,10 +204,10 @@ export default function PWAInstallButton() {
                 </span>
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="text-base sm:text-lg font-extrabold uppercase leading-tight">
+                <h3 className="text-base sm:text-lg font-extrabold uppercase leading-tight text-white">
                   Install Hub for Youth
                 </h3>
-                <p className="text-[11px] sm:text-xs font-semibold text-ink/85 leading-snug mt-0.5">
+                <p className="text-[11px] sm:text-xs font-semibold text-white/90 leading-snug mt-0.5">
                   Add it to your phone like a real app — faster loading and works on weak Wi-Fi!
                 </p>
               </div>
@@ -235,7 +245,7 @@ export default function PWAInstallButton() {
 
             {isInAppBrowser && (
               <div className="border-2 border-ink rounded-xl bg-[#FFF3B0] px-3 py-2 text-xs font-semibold text-ink">
-                <b>Tip:</b> You are inside an in-app browser. Tap the menu button and choose <b>Open in Chrome</b> (Android) or <b>Open in Safari</b> (iPhone) before installing.
+                <b>Tip:</b> You are inside an in-app browser. Tap the menu button and choose <b>Open in Chrome</b> (Android) or <b>Open in Safari</b> (iOS) before installing.
               </div>
             )}
 
@@ -252,7 +262,7 @@ export default function PWAInstallButton() {
                     : 'bg-white dark:bg-[#232732] text-ink/80 dark:text-fg/85 hover:bg-paper'
                 }`}
               >
-                <span aria-hidden="true">🤖</span>
+                <img src={androidSticker} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
                 <span>Android</span>
               </button>
               <button
@@ -266,8 +276,8 @@ export default function PWAInstallButton() {
                     : 'bg-white dark:bg-[#232732] text-ink/80 dark:text-fg/85 hover:bg-paper'
                 }`}
               >
-                <span aria-hidden="true">🍎</span>
-                <span>iPhone / iPad</span>
+                <img src={appleSticker} alt="" className="w-6 h-6 object-contain shrink-0" draggable={false} />
+                <span>iOS</span>
               </button>
             </div>
 

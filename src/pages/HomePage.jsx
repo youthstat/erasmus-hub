@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '../components/layout/Header.jsx';
 import MissionsSection from '../components/missions/MissionsSection.jsx';
+import NowNextWidget from '../components/schedule/NowNextWidget.jsx';
 import ModalShell from '../components/modals/ModalShell.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { countryOf } from '../hooks/useGame.js';
@@ -21,6 +22,7 @@ import { HUB_STICKERS } from '../assets/stickers/index.js';
 import { CUSTOM_STICKERS } from '../assets/custom_stickers/index.js';
 import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
+import podium7 from '../assets/podium_mouse/podium_7.webp';
 import { GAME_CARDS } from './GamesPage.jsx';
 
 const NAV = [
@@ -133,7 +135,7 @@ function NavCard({ n, hiddenTag, dim, onOpenFolder }) {
 }
 
 export default function HomePage() {
-  const { users, accountId, isAdmin, openAuth, logoutAdmin, pendingCount, lastChange, homeHidden, homeReady, dailyVotingConfig } = useApp();
+  const { users, accountId, isAdmin, openAuth, logoutAdmin, pendingCount, lastChange, homeHidden, homeReady, dailyVotingConfig, openParticipant360 } = useApp();
   const [gamesOpen, setGamesOpen] = useState(false);
   const dailyVotingOpen = Boolean(
     dailyVotingConfig &&
@@ -222,15 +224,17 @@ export default function HomePage() {
           </div>
         </div>
 
+        {vis('schedule') && <NowNextWidget dimClass={dim('schedule')} />}
+
         {vis('missions') && <div className={dim('missions')}>{hiddenTag('missions')}<MissionsSection /></div>}
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
           {vis('ranking') && (
             <div className={`lg:col-span-4 lg:relative lg:min-h-[18rem] ${dim('ranking')}`}>
               <div className="box overflow-hidden flex flex-col lg:absolute lg:inset-0">
-                <div className="bg-[#FFE200] text-ink border-b-[3px] border-ink dark:border-line px-3 sm:px-4 py-1.5 sm:py-2 flex items-center justify-between gap-2 shrink-0">
+                <div className="bg-cobalt text-white border-b-[3px] border-ink dark:border-line px-3 sm:px-4 py-1.5 sm:py-2 flex items-center justify-between gap-2 shrink-0">
                   <h2 className="text-sm sm:text-base font-extrabold uppercase flex items-center gap-2">
-                    <img src={V2_STICKERS.mousePodium} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
+                    <img src={podium7} alt="" className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0" draggable={false} />
                     <span>Leaderboard</span>
                   </h2>
                   <span className="font-mono text-[10px] font-bold uppercase lg:hidden">Top 5</span>
@@ -276,7 +280,18 @@ export default function HomePage() {
                             )}
                             <div className="min-w-0">
                               <div className="flex items-center gap-1 min-w-0 text-xs sm:text-sm">
-                                <b className="truncate">#{String(i + 1).padStart(2, '0')} {p.name}</b>
+                                {(isAdmin || isSelf) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => openParticipant360(p.id)}
+                                    title="Open 360° card"
+                                    className="font-bold truncate hover:underline cursor-pointer text-left"
+                                  >
+                                    #{String(i + 1).padStart(2, '0')} {p.name}
+                                  </button>
+                                ) : (
+                                  <b className="truncate">#{String(i + 1).padStart(2, '0')} {p.name}</b>
+                                )}
                                 {isSelf && <span className="font-mono text-[9px] font-bold uppercase text-cobalt dark:text-[#7AA2FF] shrink-0">· You</span>}
                                 {(isSelf || isAdmin) && blurMode !== 'none' && (
                                   <span className="font-mono text-[9px] font-bold uppercase text-cobalt dark:text-[#7AA2FF] shrink-0">🔒</span>
@@ -313,8 +328,8 @@ export default function HomePage() {
                   {users.length === 0 && <p className="p-3 font-mono text-xs">No participants yet.</p>}
                 </div>
                 <div className="bg-paper border-t-[3px] border-ink dark:border-line p-2.5 shrink-0">
-                  <Link to="/leaderboard" className="btn bg-sun text-ink w-full !py-1.5 text-xs flex items-center justify-center gap-1.5">
-                    <img src={V2_STICKERS.mousePodium} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
+                  <Link to="/leaderboard" className="btn bg-cobalt text-white w-full !py-1.5 text-xs flex items-center justify-center gap-1.5">
+                    <img src={podium7} alt="" className="w-4 h-4 object-contain shrink-0" draggable={false} />
                     <span>View full leaderboard →</span>
                   </Link>
                 </div>

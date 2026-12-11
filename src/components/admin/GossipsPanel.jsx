@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { subscribeGossipAccess, openGossipBoard, closeGossipBoard } from '../../firebase/services.js';
 import ConfirmModal from '../modals/ConfirmModal.jsx';
@@ -11,11 +11,19 @@ const when = (g) => {
 // Everything the participants whispered to Rattie Patty. Only here (admin) the authors are visible (if they chose to show their name).
 // The admin can also open a read-only "Gossip board" for participants — only with a password the admin sets.
 export default function GossipsPanel() {
-  const { gossips, clearGossips, deleteGossip, setError } = useApp();
+  const { gossips, users, isSuperAdmin, clearGossips, deleteGossip, setError } = useApp();
   const [access, setAccess] = useState({ open: false });
   const [pw, setPw] = useState('');
   const [confirmState, setConfirmState] = useState(null);
   useEffect(() => subscribeGossipAccess(setAccess, (e) => setError(e.message)), [setError]);
+
+  const userNameById = useMemo(() => {
+    const map = new Map();
+    (users || []).forEach((u) => {
+      if (u?.id && u?.name) map.set(u.id, u.name);
+    });
+    return map;
+  }, [users]);
 
   const clearAll = () => {
     if (!gossips.length) return;
@@ -71,18 +79,23 @@ export default function GossipsPanel() {
       </div>
 
       <div className="divide-y-2 divide-ink dark:divide-line/30">
-        {gossips.map((g) => (
-          <div key={g.id} className="p-4 flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="whitespace-pre-line break-words">“{g.text}”</p>
-              <div className="mt-1 font-mono text-xs text-mute"><b className="text-ink dark:text-fg">Anonymous 🤫</b> · {when(g)} · {g.words} words{g.via === 'board' ? ' · written on the Gossip board' : ''}</div>
-            </div>
+        {gossips.map((g) => {
+          const authorLabel = isSuperAdmin
+            ? (g.authorName || (g.authorId ? userNameById.get(g.authorId) : '') || 'Anonymous 🤫')
+            : 'Anonymous 🤫';
+          return (
+            <div key={g.id} className="p-4 flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <p className="whitespace-pre-line break-words">“{g.text}”</p>
+                <div className="mt-1 font-mono text-xs text-mute"><b className="text-ink dark:text-fg">{authorLabel}</b> · {when(g)} · {g.words} words{g.via === 'board' ? ' · written on the Gossip board' : ''}</div>
+              </div>
             <span className="flex items-center gap-2 shrink-0">
               {g.points > 0 ? <span className="tag bg-neon text-ink">+{g.points} PTS</span> : <span className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg">{g.via === 'board' ? 'FROM BOARD' : 'NO PTS'}</span>}
               <button className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg" onClick={() => del(g)}>🗑 DELETE</button>
             </span>
-          </div>
-        ))}
+            </div>
+          );
+        })}
         {gossips.length === 0 && <p className="p-4 font-mono text-sm">No gossips yet. Rattie is waiting…</p>}
       </div>
 

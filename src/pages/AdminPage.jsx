@@ -29,6 +29,7 @@ const ScheduleAdminPanel = lazy(() => import('../components/admin/ScheduleAdminP
 const SecretDealAdminPanel = lazy(() => import('../components/admin/SecretDealAdminPanel.jsx'));
 const TelegramAdminPanel = lazy(() => import('../components/admin/TelegramAdminPanel.jsx'));
 const LeaderboardTable = lazy(() => import('../components/leaderboard/LeaderboardTable.jsx'));
+import AdminOverviewPanel from '../components/admin/AdminOverviewPanel.jsx';
 
 function AdminPanelLoader() {
   return (
@@ -263,24 +264,7 @@ export default function AdminPage() {
     </div>
       ) : (
         <>
-          {/* Pending Action Alert */}
-          {totalPending > 0 && (
-            <div className="border-[3px] border-ink rounded-2xl bg-hot text-white shadow-b6 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="font-mono text-xs sm:text-sm font-bold uppercase">
-                ⚠ Waiting review: {pendingMissions.length} mission(s) · {pendingSteals.length} heist(s) · {pendingReflectionCount} reflection(s) · {pendingPasswordResetCount} password help
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => openWindow('activity')} className="btn bg-sun text-ink !py-1.5 !px-3 text-xs">
-                  Open Submissions &amp; Activity →
-                </button>
-                {pendingSteals.length > 0 && (
-                  <button type="button" onClick={() => openWindow('heists')} className="btn bg-white text-ink !py-1.5 !px-3 text-xs">
-                    Review Heists →
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
+          <AdminOverviewPanel onOpenWindow={openWindow} />
 
           {/* Colored Window Launcher Buttons: sticker-first compact tiles on mobile, full sticker + title on desktop */}
           {SECTIONS.map((section) => (

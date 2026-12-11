@@ -9,6 +9,10 @@ import {
 } from '../firebase/schedule.js';
 import { normalizeUrl } from '../utils/mission.js';
 import { SCHEDULE_STICKERS } from '../assets/schedule_stickers/index.js';
+import {
+  computeProjectDateRangeLabel,
+  pickActiveScheduleDay,
+} from '../utils/scheduleNow.js';
 
 function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccount, createCulturalGroup, removeCulturalGroup, setError }) {
   const [countryName, setCountryName] = useState('');
@@ -545,11 +549,10 @@ export default function SchedulePage() {
   } = useApp();
 
   const days = useMemo(() => (Array.isArray(schedule?.days) ? schedule.days : []), [schedule]);
+  const liveTodayDay = useMemo(() => pickActiveScheduleDay(schedule), [schedule]);
+  const projectDateRange = useMemo(() => computeProjectDateRangeLabel(schedule), [schedule]);
 
-  const initialDayId = useMemo(() => {
-    const featured = days.find((d) => d.isFeatured);
-    return featured?.id || days[0]?.id || null;
-  }, [days]);
+  const initialDayId = liveTodayDay?.id || days[0]?.id || null;
 
   const [selectedDayId, setSelectedDayId] = useState(initialDayId);
   const [viewMode, setViewMode] = useState('window'); // 'window' | 'deck'
@@ -557,14 +560,18 @@ export default function SchedulePage() {
   const [expandedSlots, setExpandedSlots] = useState(() => new Set());
   const touchStartXRef = useRef(null);
   const railRef = useRef(null);
+  const hasManualSelectRef = useRef(false);
 
   useEffect(() => {
     if (!days.length) return;
     if (!days.some((d) => d.id === selectedDayId)) {
-      const featured = days.find((d) => d.isFeatured);
-      setSelectedDayId(featured?.id || days[0].id);
+      setSelectedDayId(liveTodayDay?.id || days[0].id);
+      return;
     }
-  }, [days, selectedDayId]);
+    if (!hasManualSelectRef.current && liveTodayDay?.id && selectedDayId !== liveTodayDay.id) {
+      setSelectedDayId(liveTodayDay.id);
+    }
+  }, [days, selectedDayId, liveTodayDay]);
 
   const activeIdx = Math.max(0, days.findIndex((d) => d.id === selectedDayId));
   const activeDay = days[activeIdx] || null;
@@ -573,6 +580,7 @@ export default function SchedulePage() {
 
   const selectDayAt = (idx) => {
     if (idx < 0 || idx >= days.length) return;
+    hasManualSelectRef.current = true;
     setSlideDir(idx >= activeIdx ? 'right' : 'left');
     setSelectedDayId(days[idx].id);
   };
@@ -641,6 +649,8 @@ export default function SchedulePage() {
               </h1>
               <p className="font-mono text-[11px] text-ink/80 mt-1">
                 {schedule?.subtitle || 'Interactive multi-day program'} · {days.length} {days.length === 1 ? 'day' : 'days'}
+                {projectDateRange ? ` · ${projectDateRange}` : ''}
+                {schedule?.projectLocation ? ` · 📍 ${schedule.projectLocation}` : ''}
               </p>
             </div>
           </div>
@@ -720,9 +730,9 @@ export default function SchedulePage() {
                     <div className={`font-extrabold text-[11px] uppercase truncate ${isSelected ? 'text-ink' : 'text-ink dark:text-fg'}`}>
                       {d.title}
                     </div>
-                    {d.isFeatured && (
+                    {(d.id === liveTodayDay?.id || d.isFeatured) && (
                       <div className={`font-mono text-[8.5px] font-extrabold uppercase ${isSelected ? 'text-cobalt' : 'text-cobalt dark:text-[#7AA2FF]'}`}>
-                        Active now
+                        {d.isFeatured ? 'Active now' : 'Today'}
                       </div>
                     )}
                   </div>
@@ -769,7 +779,7 @@ export default function SchedulePage() {
                   <span>{activeDay.dayLabel}</span>
                   <span aria-hidden="true">·</span>
                   <span className="tabular-nums">{activeDay.dateLabel}</span>
-                  {activeDay.isFeatured && (
+                  {(activeDay.id === liveTodayDay?.id || activeDay.isFeatured) && (
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="bg-neon border border-ink rounded px-1.5 py-0 text-ink text-[9px]">TODAY</span>

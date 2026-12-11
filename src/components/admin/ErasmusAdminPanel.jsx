@@ -4,9 +4,10 @@ import { countryOf } from '../../hooks/useGame.js';
 import { JOURNEY_STOPS } from '../../data/erasmusGames.js';
 import { MAX_STOP_ATTEMPTS, subscribeAllErasmusProgress } from '../../firebase/erasmus.js';
 import { ERASMUS_SPRITES, ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
+import { exportYouthpassCsv } from '../../utils/csvExport.js';
 
 export default function ErasmusAdminPanel() {
-  const { users, setError } = useApp();
+  const { users, setError, openParticipant360 } = useApp();
   const [progressMap, setProgressMap] = useState(() => new Map());
 
   useEffect(() => {
@@ -57,7 +58,16 @@ export default function ErasmusAdminPanel() {
       <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
         <div className="bg-ink dark:bg-[#0D0F14] text-white border-b-[3px] border-ink dark:border-line px-4 sm:px-5 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <span>Participant Erasmus+ Progress ({startedCount} started)</span>
-          <span className="text-sun">Max 100 PTS</span>
+          <div className="flex items-center gap-2">
+            <span className="text-sun">Max 100 PTS</span>
+            <button
+              type="button"
+              onClick={() => exportYouthpassCsv(users, progressMap)}
+              className="tag bg-sun text-ink !text-[10px] cursor-pointer whitespace-nowrap"
+            >
+              ⬇ Youthpass CSV
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
@@ -75,7 +85,13 @@ export default function ErasmusAdminPanel() {
               {rows.map(({ user, playedStops, totalAttempts, totalEarned }) => (
                 <tr key={user.id} className={user.isDemo ? 'bg-[#B89CFF]/15' : ''}>
                   <td className="p-3 font-bold">
-                    {user.name}
+                    <button
+                      type="button"
+                      onClick={() => openParticipant360(user.id)}
+                      className="hover:underline cursor-pointer text-left font-bold"
+                    >
+                      {user.name}
+                    </button>
                     {user.isDemo && <span className="tag bg-[#B89CFF] text-ink !text-[10px] ml-2">DEMO</span>}
                   </td>
                   <td className="p-3 text-mute">{countryOf(user)}</td>

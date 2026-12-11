@@ -43,6 +43,7 @@ export default function ActivityCenterPanel() {
     allowUserPasswordReset,
     hubSettings,
     saveHubSettings,
+    openParticipant360,
   } = useApp();
 
   const [tab, setTab] = useState('all');
@@ -179,7 +180,15 @@ export default function ActivityCenterPanel() {
           </div>
           <div className="flex flex-wrap gap-1.5 mt-1.5">
             {(l.memberIds || []).map((uid) => (
-              <span key={uid} className="tag !text-[10px] bg-paper text-ink dark:text-fg">{nameOf(uid)}</span>
+              <button
+                key={uid}
+                type="button"
+                onClick={() => openParticipant360(uid)}
+                className="tag !text-[10px] bg-paper text-ink dark:text-fg hover:bg-sun hover:text-ink cursor-pointer"
+                title="Open 360° card"
+              >
+                {nameOf(uid)}
+              </button>
             ))}
           </div>
         </div>
@@ -289,7 +298,14 @@ export default function ActivityCenterPanel() {
                 {pendingPwResets.map((r) => (
                   <div key={r.id} className="p-3 flex flex-wrap items-center justify-between gap-3">
                     <div className="text-sm">
-                      <b>{r.userName || nameOf(r.userId)}</b>{r.email ? ` (${r.email})` : ''} needs permission to set a new password.
+                      <button
+                        type="button"
+                        onClick={() => openParticipant360(r.userId)}
+                        className="font-bold hover:underline cursor-pointer text-left"
+                      >
+                        {r.userName || nameOf(r.userId)}
+                      </button>
+                      {r.email ? ` (${r.email})` : ''} needs permission to set a new password.
                       <div className="font-mono text-[10px] text-mute">{fmtTime(r.createdAt)}</div>
                     </div>
                     <button
@@ -339,7 +355,7 @@ export default function ActivityCenterPanel() {
                   return (
                     <div key={r.id} className="p-3 flex flex-wrap items-center justify-between gap-3">
                       <div className="text-sm">
-                        <b>{r.thiefName}</b> → steals <b>{r.amount} PTS</b> from <b>{targetsSummary}</b> ({r.taskTitle})
+                        <button type="button" onClick={() => openParticipant360(r.thiefId)} className="font-bold hover:underline cursor-pointer">{r.thiefName}</button> → steals <b>{r.amount} PTS</b> from <b>{targetsSummary}</b> ({r.taskTitle})
                         {r.comment && <span className="ml-2 font-mono text-xs text-mute">“{r.comment}”</span>}
                       </div>
                       <div className="flex gap-2">
@@ -497,7 +513,14 @@ export default function ActivityCenterPanel() {
             {filteredPoints.map((l) => (
               <div key={l.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <div className="min-w-0">
-                  <b>{nameOf(l.userId)}</b> — <span className="text-[#3b3728] dark:text-fg/80">{l.reason}</span>
+                  <button
+                    type="button"
+                    onClick={() => openParticipant360(l.userId)}
+                    className="font-bold hover:underline cursor-pointer text-left"
+                    title="Open 360° card"
+                  >
+                    {nameOf(l.userId)}
+                  </button> — <span className="text-[#3b3728] dark:text-fg/80">{l.reason}</span>
                   <div className="font-mono text-[10px] text-mute">{fmtTime(l.createdAt)}</div>
                 </div>
                 <span className={`tag shrink-0 ${l.delta >= 0 ? 'bg-neon text-ink' : 'bg-hot text-white'}`}>

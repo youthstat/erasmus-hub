@@ -39,7 +39,7 @@ function Proof({ s, onZoom }) {
 }
 
 export default function SubmissionsPanel() {
-  const { submissions, approve, reject, clearSubmissions } = useApp();
+  const { submissions, approve, reject, clearSubmissions, openParticipant360 } = useApp();
   const [zoomPhoto, setZoomPhoto] = useState(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const pending = submissions.filter((s) => s.status === 'pending');
@@ -58,7 +58,16 @@ export default function SubmissionsPanel() {
               <div className="flex flex-wrap items-center gap-1.5">
                 {s.kind === 'mouse_challenge' && <span className="tag bg-[#5CE1E6] text-ink !text-[10px]">🐭 MOUSE CHALLENGE</span>}
                 {s.kind === 'activity_challenge' && <span className="tag bg-[#DCD0FF] text-ink !text-[10px]">📅 ACTIVITY BONUS</span>}
-                <span><b>{s.userName}</b> completed <b>{s.missionTitle}</b></span>
+                <span>
+                  <button
+                    type="button"
+                    onClick={() => openParticipant360(s.userId)}
+                    className="font-bold hover:underline cursor-pointer text-left"
+                    title="Open 360° card"
+                  >
+                    {s.userName}
+                  </button> completed <b>{s.missionTitle}</b>
+                </span>
               </div>
               <div className="font-mono text-xs text-mute mt-0.5">
                 +{s.points} PTS
@@ -74,7 +83,14 @@ export default function SubmissionsPanel() {
         {pending.length === 0 && <p className="p-4 font-mono text-sm">Nothing to review.</p>}
         {done.map((s) => (
           <div key={s.id} className="p-3 text-sm flex justify-between gap-3 text-mute">
-            <span className="min-w-0"><span>{s.userName} — {s.missionTitle}</span><Proof s={s} onZoom={setZoomPhoto} /></span>
+            <span className="min-w-0">
+              <span>
+                <button type="button" onClick={() => openParticipant360(s.userId)} className="font-bold hover:underline cursor-pointer">
+                  {s.userName}
+                </button> — {s.missionTitle}
+              </span>
+              <Proof s={s} onZoom={setZoomPhoto} />
+            </span>
             <span className={`font-mono font-bold shrink-0 ${s.status === 'approved' ? 'text-[#007a33] dark:text-[#00E676]' : 'text-hot'}`}>{s.status === 'approved' ? '✓ APPROVED' : '✕ REJECTED'}</span>
           </div>
         ))}

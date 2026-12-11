@@ -127,11 +127,12 @@ function WhoPlays({ mode = 'all' }) {
 }
 
 function SecretFriendLinks() {
-  const { users, setError, homeHidden, setHomeHidden } = useApp();
+  const { users, isSuperAdmin, setError, homeHidden, setHomeHidden } = useApp();
   const g = useGame('sf');
   const { players, playing, byId, nameOf, countryOfId, revealOpen } = g;
 
   const [sfUnlocked, setSfUnlocked] = useState(false);
+  const effectiveSfUnlocked = Boolean(isSuperAdmin) || sfUnlocked;
   const [singleUnlockedIds, setSingleUnlockedIds] = useState(() => new Set());
   const [pendingSingleTarget, setPendingSingleTarget] = useState(null); // { id, name } | null
   const [unlockPromptOpen, setUnlockPromptOpen] = useState(false);
@@ -150,7 +151,7 @@ function SecretFriendLinks() {
   const [errBanner, setErrBanner] = useState('');
 
   useEffect(() => {
-    if (!sfUnlocked) {
+    if (!effectiveSfUnlocked) {
       setPairingHistory([]);
       return undefined;
     }
@@ -158,7 +159,7 @@ function SecretFriendLinks() {
       setPairingHistory,
       (e) => setError(e.message, 'Secret Friend History'),
     );
-  }, [sfUnlocked, setError]);
+  }, [effectiveSfUnlocked, setError]);
 
   const realPlaying = playing.filter((u) => !u.isDemo);
   const realIds = realPlaying.map((u) => u.id);
@@ -256,7 +257,7 @@ function SecretFriendLinks() {
   };
 
   const assignRemaining = async () => {
-    if (!sfUnlocked) return openUnlockGate();
+    if (!effectiveSfUnlocked) return openUnlockGate();
     setBusy(true);
     setErrBanner('');
     try {
@@ -271,7 +272,7 @@ function SecretFriendLinks() {
   };
 
   const reshuffleUnrevealed = async () => {
-    if (!sfUnlocked) return openUnlockGate();
+    if (!effectiveSfUnlocked) return openUnlockGate();
     setBusy(true);
     setErrBanner('');
     try {
@@ -286,7 +287,7 @@ function SecretFriendLinks() {
   };
 
   const changeTarget = async (giverId, newTargetId) => {
-    if (!sfUnlocked) return openUnlockGate();
+    if (!effectiveSfUnlocked) return openUnlockGate();
     setBusy(true);
     setErrBanner('');
     try {
@@ -309,7 +310,7 @@ function SecretFriendLinks() {
   };
 
   const reset = async () => {
-    if (!sfUnlocked) return openUnlockGate();
+    if (!effectiveSfUnlocked) return openUnlockGate();
     setBusy(true);
     setErrBanner('');
     try {
@@ -325,7 +326,7 @@ function SecretFriendLinks() {
   };
 
   const clearChats = async () => {
-    if (!sfUnlocked) return openUnlockGate();
+    if (!effectiveSfUnlocked) return openUnlockGate();
     setBusy(true);
     try {
       const removed = await clearAllSecretFriendChats();
@@ -340,7 +341,7 @@ function SecretFriendLinks() {
 
   const handleClearAllNames = async (e) => {
     e.preventDefault();
-    if (!sfUnlocked) return openUnlockGate();
+    if (!effectiveSfUnlocked) return openUnlockGate();
     if (!clearNamesAck) return;
     setBusy(true);
     try {
@@ -360,7 +361,7 @@ function SecretFriendLinks() {
   };
 
   const handleDeleteSnapshot = async (snapshotId) => {
-    if (!sfUnlocked) return openUnlockGate();
+    if (!effectiveSfUnlocked) return openUnlockGate();
     setBusy(true);
     try {
       await games.deleteSfPairingSnapshot(snapshotId);
@@ -373,7 +374,7 @@ function SecretFriendLinks() {
   };
 
   const handleClearAllHistory = async () => {
-    if (!sfUnlocked) return openUnlockGate();
+    if (!effectiveSfUnlocked) return openUnlockGate();
     setBusy(true);
     try {
       await games.clearSfPairingHistory();
@@ -422,7 +423,7 @@ function SecretFriendLinks() {
       )}
 
       {/* Password gate dialog when trying to reveal one name or manage Secret Friend */}
-      {!sfUnlocked && unlockPromptOpen && (
+      {!effectiveSfUnlocked && unlockPromptOpen && (
         <form onSubmit={submitUnlock} className="border-[3px] border-ink rounded-xl bg-[#FFF4B8] text-ink p-3 sm:p-4 shadow-b4 flex flex-col gap-2.5 sm:gap-3">
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -462,7 +463,7 @@ function SecretFriendLinks() {
             {unregisteredCount > 0 && ` · ${unregisteredCount} not registered`}
           </span>
           <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-            {sfUnlocked ? (
+            {effectiveSfUnlocked ? (
               <>
                 <button
                   type="button"
@@ -519,22 +520,24 @@ function SecretFriendLinks() {
                 ) : (
                   <button type="button" disabled={busy} className="tag !text-[10px] sm:!text-xs bg-white text-ink cursor-pointer" onClick={() => setConfirmReset(true)}>RESET GAME</button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSfUnlocked(false);
-                    setSingleUnlockedIds(new Set());
-                    setPendingSingleTarget(null);
-                    setConfirmClearChats(false);
-                    setConfirmClearNamesOpen(false);
-                    setConfirmReset(false);
-                    setClearNamesAck(false);
-                  }}
-                  className="tag !text-[10px] sm:!text-xs bg-ink text-white cursor-pointer"
-                  title="Hide names and lock Secret Friend tools again"
-                >
-                  🔒 Lock
-                </button>
+                {!isSuperAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSfUnlocked(false);
+                      setSingleUnlockedIds(new Set());
+                      setPendingSingleTarget(null);
+                      setConfirmClearChats(false);
+                      setConfirmClearNamesOpen(false);
+                      setConfirmReset(false);
+                      setClearNamesAck(false);
+                    }}
+                    className="tag !text-[10px] sm:!text-xs bg-ink text-white cursor-pointer"
+                    title="Hide names and lock Secret Friend tools again"
+                  >
+                    🔒 Lock
+                  </button>
+                )}
               </>
             ) : (
               <button
@@ -566,7 +569,7 @@ function SecretFriendLinks() {
           </button>
         </div>
 
-        {sfUnlocked && confirmClearNamesOpen && (
+        {effectiveSfUnlocked && confirmClearNamesOpen && (
           <form onSubmit={handleClearAllNames} className="bg-[#FFE4EC] border-b-[3px] border-ink p-4 flex flex-col gap-3">
             <div className="font-mono text-xs font-extrabold uppercase text-hot">
               ⚠ Confirm Clearing ALL Secret Friend Names (Including Revealed)
@@ -617,7 +620,7 @@ function SecretFriendLinks() {
                 const targetId = player?.targetId || '';
                 const revealed = !!(targetId && player?.revealed !== false);
                 const giverCountry = countryOf(user);
-                const rowSingleUnlocked = !sfUnlocked && singleUnlockedIds.has(user.id);
+                const rowSingleUnlocked = !effectiveSfUnlocked && singleUnlockedIds.has(user.id);
                 return (
                   <tr key={user.id}>
                     <td className="p-1.5 sm:p-3 align-top">
@@ -629,7 +632,7 @@ function SecretFriendLinks() {
                         )}
                       </div>
                       {user.email && <div className="font-mono text-[9px] sm:text-[11px] text-mute break-all leading-tight mt-0.5">{user.email}</div>}
-                      {(sfUnlocked || rowSingleUnlocked) && (
+                      {(effectiveSfUnlocked || rowSingleUnlocked) && (
                         <div className="mt-1 font-mono text-[10px] sm:text-xs font-extrabold">
                           {targetId ? (
                             <span className="inline-flex flex-wrap items-center gap-1 px-1.5 py-0.5 rounded border-[1.5px] border-ink bg-[#FFF4B8] text-ink leading-tight">
@@ -643,7 +646,7 @@ function SecretFriendLinks() {
                       )}
                     </td>
                     <td className="p-1.5 sm:p-3 align-top">
-                      {!sfUnlocked && !rowSingleUnlocked ? (
+                      {!effectiveSfUnlocked && !rowSingleUnlocked ? (
                         <button
                           type="button"
                           onClick={() => openUnlockGate(user)}
@@ -717,14 +720,14 @@ function SecretFriendLinks() {
           </table>
         </div>
         <p className="p-2 sm:p-3 font-mono text-[10px] sm:text-xs text-mute border-t-[2.5px] sm:border-t-[3px] border-ink">
-          {sfUnlocked
+          {effectiveSfUnlocked
             ? 'Revealed pairings are permanently locked. Pre-assigned names stay hidden from participants until you click “Open game for players”.'
             : 'Participant statuses are visible to all organizers. Hidden Secret Friend names and pairing tools require Diana’s database password.'}
         </p>
       </section>
 
       {/* Saved pairing history archive (visible only when unlocked, for future projects) */}
-      {sfUnlocked && (
+      {effectiveSfUnlocked && (
         <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
           <div className="bg-[#ECEBE4] dark:bg-[#232732] text-ink dark:text-fg border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
             <span>🕘 Saved Secret Friend History · {pairingHistory.length} saved</span>
@@ -827,7 +830,7 @@ function SecretFriendLinks() {
         </section>
       )}
 
-      {sfUnlocked && demoPairs.length > 0 && (
+      {effectiveSfUnlocked && demoPairs.length > 0 && (
         <div className="border-[3px] border-ink rounded-xl bg-[#B89CFF]/30 dark:bg-[#B89CFF]/20 p-4 flex flex-col gap-2">
           <div className="font-mono text-xs font-extrabold uppercase">🐭 Demo showcase pairing (isolated from participants)</div>
           <div className="flex flex-wrap gap-2 text-xs font-mono">

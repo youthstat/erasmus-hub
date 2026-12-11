@@ -10,7 +10,7 @@ import {
   cleanTemplateFields,
   formatAnnouncementText,
 } from '../../firebase/announcements.js';
-import { getKyivParts } from '../../utils/kyivTime.js';
+import { getActiveProjectTimezone, getKyivParts } from '../../utils/kyivTime.js';
 
 const fmtTime = (ts) => {
   const d = ts?.toDate?.();
@@ -222,7 +222,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
       setUrgent(false);
       setFlash(
         res.status === 'scheduled'
-          ? `Scheduled for ${scheduleDate} at ${scheduleTime} (Europe/Kyiv)!`
+          ? `Scheduled for ${scheduleDate} at ${scheduleTime} (${getActiveProjectTimezone()})!`
           : 'Notification sent to selected participants!',
       );
       setTimeout(() => setFlash(''), 4500);
@@ -540,7 +540,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
 
           {/* Delivery timing */}
           <div className="flex flex-col gap-1.5">
-            <span className="font-mono text-[10px] font-extrabold uppercase">3. Delivery Time (Europe/Kyiv)</span>
+            <span className="font-mono text-[10px] font-extrabold uppercase">3. Delivery Time ({getActiveProjectTimezone()})</span>
             <div className="flex flex-wrap gap-1">
               {[
                 ['now', 'Send right now'],
@@ -673,7 +673,7 @@ export default function AnnouncementsAdminPanel({ onSent = null }) {
               <div key={a.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="font-mono text-[11px] font-bold text-cobalt dark:text-[#7AA2FF] mb-1">
-                    Scheduled for {a.scheduledForDate} at {a.scheduledForTime} (Europe/Kyiv)
+                    Scheduled for {a.scheduledForDate} at {a.scheduledForTime} ({getActiveProjectTimezone()})
                     {a.targetType !== 'all' && ` · Target: ${a.targetGroupName || `${(a.targetUserIds || []).length} people`}`}
                   </div>
                   <NotificationTemplateCard item={a} compact />

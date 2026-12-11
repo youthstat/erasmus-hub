@@ -653,6 +653,59 @@ export async function adjustPointsBatch(userIds, delta, reason = 'Manual') {
   return clean.length;
 }
 
+export async function revertPointsLogEntry(entry) {
+  if (!entry?.id || !entry?.userId) throw new Error('Invalid points log entry.');
+  const delta = Number(entry.delta) || 0;
+  const coinsDelta = Number(entry.coinsDelta) || 0;
+  const logRef = doc(db, 'pointsLog', entry.id);
+  const uRef = doc(db, 'users', entry.userId);
+  const sRef = s2048DocRef(entry.userId);
+
+  return runTransaction(db, async (tx) => {
+    const [logSnap, uSnap, s2048Snap] = await Promise.all([
+      tx.get(logRef),
+      tx.get(uRef),
+      coinsDelta > 0 ? tx.get(sRef) : null,
+    ]);
+    if (!uSnap.exists()) throw new Error('Account not found.');
+    if (logSnap.exists() && logSnap.data()?.reverted) {
+      throw new Error('This points entry was already reverted.');
+    }
+
+    const uData = uSnap.data() || {};
+    const patch = {};
+    if (delta !== 0) {
+      patch.score = increment(-delta);
+    }
+    let coinsReversed = 0;
+    if (coinsDelta > 0) {
+      const curCoins = typeof uData.game2048Points === 'number'
+        ? uData.game2048Points
+        : (s2048Snap?.exists?.() ? Number(s2048Snap.data()?.bestScore) || 0 : 0);
+      const nextCoins = Math.max(0, curCoins - coinsDelta);
+      coinsReversed = curCoins - nextCoins;
+      patch.game2048Points = nextCoins;
+    }
+
+    if (Object.keys(patch).length > 0) {
+      tx.update(uRef, patch);
+    }
+    if (logSnap.exists()) {
+      tx.update(logRef, { reverted: true, revertedAt: serverTimestamp() });
+    }
+    tx.set(doc(collection(db, 'pointsLog')), {
+      userId: entry.userId,
+      delta: -delta,
+      ...(coinsReversed > 0 ? { coinsDelta: -coinsReversed } : {}),
+      reason: `↩ Reverted: ${String(entry.reason || 'Entry').slice(0, 100)}`,
+      revertedLogId: entry.id,
+      isReversal: true,
+      createdAt: serverTimestamp(),
+    });
+    return { deltaReversed: -delta, coinsReversed };
+  });
+}
+
 /* ---------- Demo showcase accounts: Rattie Patty (-1,000,000) & Admin (+1,000, pw: 1234), mutual partners in Secret Friend & Killer Game ---------- */
 export const DEMO_IDS = { rattie: 'demo_rattie', admin: 'demo_admin' };
 
@@ -1283,8 +1336,17 @@ export async function sendGossip(user, rawText, _showName = false, via = null, o
     const [g, u, s2048Snap] = await Promise.all([tx.get(gRef), tx.get(uRef), tx.get(sRef)]);
     if (!u.exists()) throw fail('nouser', 'Account not found.');
     if (g.exists()) throw fail('duplicate', 'Already told.');
-    // all gossips are strictly anonymous: no author identity is stored
-    tx.set(gRef, { anonymous: true, text, words, points: GOSSIP_POINTS, ...(via ? { via } : {}), createdAt: serverTimestamp() });
+    const authorName = String(user.name || u.data()?.name || '').trim();
+    tx.set(gRef, {
+      anonymous: true,
+      authorId: user.id,
+      authorName,
+      text,
+      words,
+      points: GOSSIP_POINTS,
+      ...(via ? { via } : {}),
+      createdAt: serverTimestamp(),
+    });
     tx.update(uRef, buildUserRewardPatch(u.data(), s2048Snap, GOSSIP_POINTS, coinsDelta));
     // generic reason on purpose: the points log is visible to everybody, the gossip itself is not
     tx.set(doc(collection(db, 'pointsLog')), {

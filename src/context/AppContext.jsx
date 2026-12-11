@@ -16,8 +16,9 @@ import * as mouseChallengesApi from '../firebase/mouseChallenges.js';
 import * as secretDealApi from '../firebase/secretDeal.js';
 import { coinsForPoints } from '../firebase/wallet.js';
 import { subscribeTickets } from '../firebase/help.js';
-import { ADMIN_PASSWORD, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../config/settings.js';
+import { ADMIN_PASSWORD, PADLET_URL, REFLECTION_POINTS_PER_DAY, SUPER_ADMIN_PASSWORD } from '../config/settings.js';
 import { DEFAULT_WHEEL_PREFS, loadWheelPrefs, saveWheelPrefs } from '../utils/wheelItems.js';
+import { setActiveProjectTimezone } from '../utils/kyivTime.js';
 
 const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
@@ -66,7 +67,12 @@ const annClearedStore = {
 export function AppProvider({ children }) {
   const [uid, setUid] = useState(null);                 // technical anonymous login (database access)
   const [accountId, setAccountId] = useState(store.get); // participant account (a document in `users`)
-  const [isAdmin, setIsAdmin] = useState(() => sessionStorage.getItem('isAdmin') === '1');
+  const [adminRole, setAdminRole] = useState(() => {
+    if (sessionStorage.getItem('isAdmin') !== '1') return null;
+    return sessionStorage.getItem('adminRole') === 'super' ? 'super' : 'admin';
+  });
+  const isAdmin = adminRole === 'super' || adminRole === 'admin';
+  const isSuperAdmin = adminRole === 'super';
   const [modal, setModal] = useState(null);
   const [missions, setMissions] = useState([]);
   const [users, setUsers] = useState([]);
@@ -227,7 +233,10 @@ export function AppProvider({ children }) {
       announcementsApi.subscribeNotificationTemplates(setNotificationTemplates, onErr),
       dailyVotingApi.subscribeDailyVotingConfig(setDailyVotingConfig, onErr),
       dailyVotingApi.subscribeDailyResults(setDailyResults, onErr),
-      scheduleApi.subscribeSchedule(setSchedule, onErr),
+      scheduleApi.subscribeSchedule((nextSchedule) => {
+        setActiveProjectTimezone(nextSchedule?.projectTimezone, nextSchedule?.projectLocation);
+        setSchedule(nextSchedule);
+      }, onErr),
       scheduleApi.subscribeScheduleAttendance(setScheduleAttendance, onErr),
       mouseChallengesApi.subscribeMouseChallenges(setMouseChallengesConfig, onErr),
       secretDealApi.subscribeSecretDealTasks(setSecretDealTasks, onErr),
@@ -601,6 +610,7 @@ export function AppProvider({ children }) {
   const openNotifications = () => setModal({ type: 'notifications' });
   const openBroadcast = () => setModal({ type: 'broadcast' });
   const openWheelSettings = () => setModal({ type: 'wheelSettings' });
+  const openParticipant360 = (userId) => userId && setModal({ type: 'participant360', userId });
   const closeModal = () => setModal(null);
 
   // --- participant account (errors thrown back to form) ---
@@ -636,10 +646,27 @@ export function AppProvider({ children }) {
 
   // --- admin ---
   const tryAdminLogin = (pw) => {
-    if (pw !== ADMIN_PASSWORD) return false;
-    sessionStorage.setItem('isAdmin', '1'); setIsAdmin(true); setModal(null); return true;
+    if (pw === SUPER_ADMIN_PASSWORD) {
+      sessionStorage.setItem('isAdmin', '1');
+      sessionStorage.setItem('adminRole', 'super');
+      setAdminRole('super');
+      setModal(null);
+      return true;
+    }
+    if (pw === ADMIN_PASSWORD) {
+      sessionStorage.setItem('isAdmin', '1');
+      sessionStorage.setItem('adminRole', 'admin');
+      setAdminRole('admin');
+      setModal(null);
+      return true;
+    }
+    return false;
   };
-  const logoutAdmin = () => { sessionStorage.removeItem('isAdmin'); setIsAdmin(false); };
+  const logoutAdmin = () => {
+    sessionStorage.removeItem('isAdmin');
+    sessionStorage.removeItem('adminRole');
+    setAdminRole(null);
+  };
 
   // --- actions ---
   const run = async (fn) => { try { await fn(); } catch (e) { setError(e.message); } };
@@ -687,9 +714,11 @@ export function AppProvider({ children }) {
     deleteGossip: (id) => run(() => api.deleteGossip(id)),
     clearSubmissions: (missionId) => run(() => api.clearSubmissions(missionId)),
     approve: (s) => run(() => api.approveSubmission(s)),
+    approveSubmissionDirect: (s) => api.approveSubmission(s),
     reject: (id) => run(() => api.rejectSubmission(id)),
     adjustPoints: (userId, delta, reason) => run(() => api.adjustPoints(userId, delta, reason)),
     adjustPointsBatch: (userIds, delta, reason) => run(() => api.adjustPointsBatch(userIds, delta, reason)),
+    revertPointsLogEntry: (entry) => api.revertPointsLogEntry(entry),
     syncDemoAccounts: () => run(() => api.ensureDemoAccounts(true)),
     saveReflectionConfig: (patch) => reflection.saveReflectionConfig(patch),
     confirmReflectionDone: (payload) => reflection.confirmReflectionDone(payload, { webhookUrl: hubSettings?.notifyWebhookUrl }),
@@ -809,7 +838,7 @@ export function AppProvider({ children }) {
 
   return (
     <AppContext.Provider value={{
-      uid, accountId, gossips, isAdmin, homeHidden, homeReady, hubSettings, modal, users, profile, rank, wallet2048, lastChange, myHistory, pointsLog, submissions, pendingCount,
+      uid, accountId, gossips, isAdmin, isSuperAdmin, homeHidden, homeReady, hubSettings, modal, users, profile, rank, wallet2048, lastChange, myHistory, pointsLog, submissions, pendingCount,
       mySfPlayer, unreadSfMessages, allAnnouncements, announcements, notificationTemplates, unreadAnnouncements, totalNotificationCount,
       liveAnnouncementAlert, dismissLiveAnnouncementAlert: () => setLiveAnnouncementAlert(null),
       markAnnouncementsRead, markOneAnnouncementRead, clearMyNotificationsHistory, clearAllAnnouncementsHistory,
@@ -827,7 +856,7 @@ export function AppProvider({ children }) {
       missions: visibleMissions, allMissions: missions,
       heistTasks: activeHeistTasks, allHeistTasks: heistTasks, heistConfig, stealRequests, myStealRequests, myNotices,
       error, setError, firebaseConfigured, statusFor, openAuth, openMission, openThanks, openAccount, openEditor, openUserEditor,
-      openMissions, openNotifications, openBroadcast, openWheelSettings,
+      openMissions, openNotifications, openBroadcast, openWheelSettings, openParticipant360,
       wheelPrefs, updateWheelPrefs, resetWheelPrefs,
       theme, setTheme, toggleTheme,
       closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, verifyResetToken, confirmResetToken, verifyResetOobCode, confirmResetOobCode, completePasswordReset, logoutAccount, ...actions,

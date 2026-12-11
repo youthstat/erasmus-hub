@@ -2,7 +2,7 @@ import {
   collection, doc, addDoc, updateDoc, deleteDoc, getDocs, writeBatch, onSnapshot, query, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore';
 import { db } from './config.js';
-import { kyivDateTimeToUtcMs } from '../utils/kyivTime.js';
+import { getActiveProjectTimezone, kyivDateTimeToUtcMs } from '../utils/kyivTime.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 const noop = () => {};
@@ -171,7 +171,7 @@ export async function sendTemplatedAnnouncement({
   let scheduledForMs = null;
   if (deliveryMode === 'scheduled') {
     scheduledForMs = kyivDateTimeToUtcMs(scheduleDate, scheduleTime || '09:00');
-    if (!scheduledForMs) throw new Error('Choose a valid scheduled date and time (Europe/Kyiv).');
+    if (!scheduledForMs) throw new Error(`Choose a valid scheduled date and time (${getActiveProjectTimezone()}).`);
     if (scheduledForMs <= Date.now() - 30000) {
       throw new Error('Scheduled send time must be in the future.');
     }

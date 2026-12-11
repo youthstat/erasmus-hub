@@ -7,7 +7,8 @@ import { MOUSE_STICKERS } from '../assets/mouse_stickers/index.js';
 import { V2_STICKERS } from '../assets/v2_stickers/index.js';
 
 /* ---------- Паролі та посилання ---------- */
-export const ADMIN_PASSWORD = '1234';                           // пароль адміністратора
+export const ADMIN_PASSWORD = '1234';                           // пароль звичайного адміністратора
+export const SUPER_ADMIN_PASSWORD = 'Lol1606';                  // пароль повного доступу адміністратора
 export const SF_ADMIN_PASSWORD = 'лариска';                     // додатковий пароль для перегляду та редагування Secret Friend (у Діани)
 export const SF_SINGLE_VIEW_PASSWORD = '1';                     // пароль для перегляду лише одного імені в Secret Friend
 export const PADLET_URL = 'https://padlet.com/auth/login';      // посилання на Padlet (Daily reflection)
