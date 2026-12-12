@@ -6,6 +6,7 @@ import {
   SECRET_DEAL_STATUS,
   SECRET_DEAL_TIERS,
 } from '../../firebase/secretDeal.js';
+import { safeHttpUrl } from '../../utils/mission.js';
 
 export default function SecretDealAdminPanel() {
   const {
@@ -725,9 +726,9 @@ export default function SecretDealAdminPanel() {
                         <b>Participant Proof Notes:</b> {d.proofNote}
                       </p>
                     )}
-                    {d.proofLink && (
-                      <a href={d.proofLink} target="_blank" rel="noopener noreferrer" className="block font-mono text-xs text-cobalt dark:text-[#7AA2FF] underline break-all">
-                        {d.proofLink}
+                    {safeHttpUrl(d.proofLink) && (
+                      <a href={safeHttpUrl(d.proofLink)} target="_blank" rel="noopener noreferrer" className="block font-mono text-xs text-cobalt dark:text-[#7AA2FF] underline break-all">
+                        {safeHttpUrl(d.proofLink)}
                       </a>
                     )}
                   </div>

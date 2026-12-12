@@ -6,7 +6,13 @@ import * as games from '../firebase/games.js';
 export function useGame(game) {
   const { users, setError } = useApp();
   const [players, setPlayers] = useState([]);
-  const [gameCfg, setGameCfg] = useState({ excluded: [], expectedEmails: [], revealOpen: false });
+  const [gameCfg, setGameCfg] = useState({
+    excluded: [],
+    expectedEmails: [],
+    revealOpen: false,
+    rosterLocked: false,
+    lockedPlayerIds: [],
+  });
 
   useEffect(() => {
     const onErr = (e) => setError(e.message);
@@ -19,14 +25,22 @@ export function useGame(game) {
 
   return useMemo(() => {
     const ex = new Set(gameCfg.excluded || []);
+    const rosterLocked = Boolean(gameCfg.rosterLocked);
+    const lockedIds = Array.isArray(gameCfg.lockedPlayerIds) ? gameCfg.lockedPlayerIds : [];
+    const lockedSet = new Set(lockedIds);
     const byId = new Map(players.map((p) => [p.id, p]));
-    const playing = users.filter((u) => !ex.has(u.id));       // people the admin enabled for this game
+    const playing = users.filter(
+      (u) => !ex.has(u.id) && (!rosterLocked || u.isDemo || lockedSet.has(u.id)),
+    );
     const dead = new Set(players.filter((p) => p.dead).map((p) => p.id));
     return {
       players,
       byId,
       excluded: ex,
       revealOpen: Boolean(gameCfg.revealOpen),
+      rosterLocked,
+      lockedPlayerIds: lockedIds,
+      lockedSet,
       playing,
       dead,
       nameOf: (id) => users.find((u) => u.id === id)?.name || 'Unknown',

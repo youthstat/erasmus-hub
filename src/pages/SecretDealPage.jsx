@@ -14,6 +14,7 @@ import {
 } from '../firebase/secretDeal.js';
 import { fileToCover } from '../utils/image.js';
 import { formatScore } from '../utils/format.js';
+import { safeHttpUrl } from '../utils/mission.js';
 
 const ADMIN_TARGET_VALUE = '__ADMIN__';
 
@@ -1453,9 +1454,9 @@ export default function SecretDealPage() {
                       {activeDeal.proofNote}
                     </p>
                   )}
-                  {activeDeal.proofLink && (
-                    <a href={activeDeal.proofLink} target="_blank" rel="noopener noreferrer" className="text-xs font-mono text-cobalt dark:text-[#7AA2FF] underline break-all">
-                      {activeDeal.proofLink}
+                  {safeHttpUrl(activeDeal.proofLink) && (
+                    <a href={safeHttpUrl(activeDeal.proofLink)} target="_blank" rel="noopener noreferrer" className="text-xs font-mono text-cobalt dark:text-[#7AA2FF] underline break-all">
+                      {safeHttpUrl(activeDeal.proofLink)}
                     </a>
                   )}
                   {activeDeal.proofPhoto && (

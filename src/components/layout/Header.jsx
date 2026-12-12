@@ -7,11 +7,10 @@ import { useApp } from '../../context/AppContext.jsx';
 import { formatScore } from '../../utils/format.js';
 import { ERASMUS_STICKERS } from '../../assets/erasmus/index.js';
 import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
+import { normalizeUrl, safeHttpUrl } from '../../utils/mission.js';
 
 function normalizeExternalUrl(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return '';
-  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  return safeHttpUrl(raw) || normalizeUrl(raw);
 }
 
 const UploadCamera = () => (

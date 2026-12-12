@@ -4,6 +4,7 @@ import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { PADLET_URL, REFLECTION_POINTS_PER_DAY, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../../config/settings.js';
 import { sendBrandedEmail } from '../../firebase/notify.js';
 import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl, getRattieEmailBase64 } from '../../utils/passwordResetEmail.js';
+import { normalizeUrl, safeHttpUrl } from '../../utils/mission.js';
 import SubmissionsPanel from './SubmissionsPanel.jsx';
 import HeistAdminPanel from './HeistAdminPanel.jsx';
 import SecretDealAdminPanel from './SecretDealAdminPanel.jsx';
@@ -119,7 +120,8 @@ export default function ActivityCenterPanel() {
   const pendingHeists = stealRequests.filter((r) => r.status === 'pending');
   const pendingReflections = reflectionLogs.filter((l) => reflectionLogStatus(l) === 'pending');
   const pendingPwResets = passwordResets.filter((r) => r.status === 'pending');
-  const padletUrl = reflectionConfig?.padletUrl || PADLET_URL;
+  const rawPadletUrl = reflectionConfig?.padletUrl || PADLET_URL;
+  const padletUrl = safeHttpUrl(rawPadletUrl) || normalizeUrl(rawPadletUrl);
 
   const q = filterName.trim().toLowerCase();
   const filteredPoints = pointsLog.filter((l) => {

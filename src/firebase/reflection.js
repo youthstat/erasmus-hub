@@ -7,6 +7,7 @@ import { ADMIN_NOTIFY_EMAIL, PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../co
 import { todayKey } from './punishment.js';
 import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 import { dispatchAdminAlert } from './notify.js';
+import { normalizeUrl } from '../utils/mission.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 const noop = () => {};
@@ -29,8 +30,20 @@ export const subscribeReflectionConfig = (cb, onErr = noop) =>
 export const subscribeReflectionLogs = (cb, onErr = noop) =>
   onSnapshot(query(collection(db, 'reflectionLogs'), orderBy('createdAt', 'desc'), limit(200)), (s) => cb(list(s)), onErr);
 
-export const saveReflectionConfig = (patch) =>
-  setDoc(doc(db, 'settings', 'reflection'), { ...patch, updatedAt: serverTimestamp() }, { merge: true });
+export const saveReflectionConfig = (patch) => {
+  const next = { ...patch };
+  if (next.padletUrl !== undefined) {
+    const raw = String(next.padletUrl || '').trim();
+    if (!raw) {
+      next.padletUrl = '';
+    } else {
+      const clean = normalizeUrl(raw);
+      if (!clean) throw fail('url', 'Enter a valid http:// or https:// URL for the Padlet / Reflection form.');
+      next.padletUrl = clean;
+    }
+  }
+  return setDoc(doc(db, 'settings', 'reflection'), { ...next, updatedAt: serverTimestamp() }, { merge: true });
+};
 
 // Normalize legacy logs (no status field) as 'approved'
 export const reflectionLogStatus = (log) => log?.status || 'approved';

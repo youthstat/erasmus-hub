@@ -28,7 +28,8 @@ function WhoPlays({ mode = 'all' }) {
   };
 
   const toggle = async (game, g, id) => {
-    const plays = g.excluded.has(id);
+    const isEnabled = !g.excluded.has(id) && (!g.rosterLocked || g.lockedSet.has(id));
+    const plays = !isEnabled;
     try {
       await games.setPlays(game, id, plays, g.nameOf);
       flashMsg(`${g.nameOf(id)} ${plays ? 'included in' : 'excluded from'} ${game === 'sf' ? 'Secret Friend' : 'Killer Game'}.`);
@@ -51,9 +52,35 @@ function WhoPlays({ mode = 'all' }) {
     }
   };
 
-  const Box = ({ game, g, id }) => (
-    <input type="checkbox" className="w-4 h-4 sm:w-5 sm:h-5 accent-ink cursor-pointer" checked={!g.excluded.has(id)} onChange={() => toggle(game, g, id)} />
-  );
+  const toggleRosterLock = async (game, g) => {
+    const label = game === 'sf' ? 'Secret Friend' : 'Killer Game';
+    const nextLocked = !g.rosterLocked;
+    setBusy(true);
+    try {
+      const enabledIds = g.playing.filter((u) => !u.isDemo).map((u) => u.id);
+      await games.setRosterLocked(game, nextLocked, enabledIds);
+      flashMsg(
+        nextLocked
+          ? `🔒 Locked ${label} participant list (${enabledIds.length} player(s)). Newcomers cannot join anymore.`
+          : `🔓 Unlocked ${label} participant list — new participants can join again.`,
+      );
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const Box = ({ game, g, id }) => {
+    const checked = !g.excluded.has(id) && (!g.rosterLocked || g.lockedSet.has(id));
+    const postLock = g.rosterLocked && !g.lockedSet.has(id);
+    return (
+      <div className="inline-flex items-center justify-center gap-1">
+        <input type="checkbox" className="w-4 h-4 sm:w-5 sm:h-5 accent-ink cursor-pointer" checked={checked} onChange={() => toggle(game, g, id)} />
+        {postLock && <span className="tag !text-[8px] bg-[#FFE4EC] text-hot" title="Registered after list was locked">POST-LOCK</span>}
+      </div>
+    );
+  };
 
   const showSf = mode === 'all' || mode === 'sf';
   const showKg = mode === 'all' || mode === 'kg';
@@ -65,7 +92,16 @@ function WhoPlays({ mode = 'all' }) {
         <div className="flex flex-wrap gap-1 sm:gap-1.5">
           {showSf && (
             <>
-              <button type="button" disabled={busy || !nonDemoIds.length} className="tag !text-[10px] sm:!text-xs bg-neon text-ink disabled:opacity-50 cursor-pointer" onClick={() => setAll('sf', true)}>✓ Include all SF</button>
+              <button
+                type="button"
+                disabled={busy || (!sf.rosterLocked && !sf.playing.filter((u) => !u.isDemo).length)}
+                className={`tag !text-[10px] sm:!text-xs cursor-pointer disabled:opacity-50 ${sf.rosterLocked ? 'bg-hot text-white' : 'bg-ink text-sun'}`}
+                onClick={() => toggleRosterLock('sf', sf)}
+                title={sf.rosterLocked ? 'Unlock participant list so newly registered players can join' : 'Lock current Secret Friend participant list so newcomers cannot join'}
+              >
+                {sf.rosterLocked ? '🔓 Unlock SF list' : '🔒 Lock SF list'}
+              </button>
+              <button type="button" disabled={busy || !nonDemoIds.length || sf.rosterLocked} className="tag !text-[10px] sm:!text-xs bg-neon text-ink disabled:opacity-50 cursor-pointer" onClick={() => setAll('sf', true)}>✓ Include all SF</button>
               {confirmExcludeAll === 'sf' ? (
                 <div className="inline-flex items-center gap-1">
                   <button type="button" disabled={busy} className="tag !text-[10px] sm:!text-xs bg-hot text-white cursor-pointer disabled:opacity-50" onClick={() => setAll('sf', false)}>Confirm exclude SF</button>
@@ -78,7 +114,16 @@ function WhoPlays({ mode = 'all' }) {
           )}
           {showKg && (
             <>
-              <button type="button" disabled={busy || !nonDemoIds.length} className="tag !text-[10px] sm:!text-xs bg-neon text-ink disabled:opacity-50 cursor-pointer" onClick={() => setAll('kg', true)}>✓ Include all KG</button>
+              <button
+                type="button"
+                disabled={busy || (!kg.rosterLocked && !kg.playing.filter((u) => !u.isDemo).length)}
+                className={`tag !text-[10px] sm:!text-xs cursor-pointer disabled:opacity-50 ${kg.rosterLocked ? 'bg-hot text-white' : 'bg-ink text-sun'}`}
+                onClick={() => toggleRosterLock('kg', kg)}
+                title={kg.rosterLocked ? 'Unlock Killer Game participant list' : 'Lock current Killer Game participant list so newcomers cannot join'}
+              >
+                {kg.rosterLocked ? '🔓 Unlock KG list' : '🔒 Lock KG list'}
+              </button>
+              <button type="button" disabled={busy || !nonDemoIds.length || kg.rosterLocked} className="tag !text-[10px] sm:!text-xs bg-neon text-ink disabled:opacity-50 cursor-pointer" onClick={() => setAll('kg', true)}>✓ Include all KG</button>
               {confirmExcludeAll === 'kg' ? (
                 <div className="inline-flex items-center gap-1">
                   <button type="button" disabled={busy} className="tag !text-[10px] sm:!text-xs bg-hot text-white cursor-pointer disabled:opacity-50" onClick={() => setAll('kg', false)}>Confirm exclude KG</button>
@@ -91,6 +136,11 @@ function WhoPlays({ mode = 'all' }) {
           )}
         </div>
       </div>
+      {((showSf && sf.rosterLocked) || (showKg && kg.rosterLocked)) && (
+        <div className="bg-[#FFF4B8] border-b-2 border-ink px-3 py-2 font-mono text-[10px] sm:text-xs font-extrabold text-ink">
+          🔒 Roster locked: {showSf && sf.rosterLocked ? `Secret Friend (${sf.playing.filter((u) => !u.isDemo).length} locked in)` : ''}{showSf && sf.rosterLocked && showKg && kg.rosterLocked ? ' · ' : ''}{showKg && kg.rosterLocked ? `Killer Game (${kg.playing.filter((u) => !u.isDemo).length} locked in)` : ''} — newly registering participants cannot join unless you unlock or manually check them.
+        </div>
+      )}
       {statusMsg && (
         <div className="bg-neon/40 border-b-2 border-ink px-3 py-1.5 font-mono text-[10px] sm:text-xs font-bold text-ink">
           ✓ {statusMsg}
@@ -120,7 +170,7 @@ function WhoPlays({ mode = 'all' }) {
         </table>
       </div>
       <p className="p-2 sm:p-3 font-mono text-[10px] sm:text-xs text-mute border-t-[2.5px] sm:border-t-[3px] border-ink">
-        Checked = enabled for the game. Demo accounts (Rattie Patty &amp; Admin) stay excluded from participants’ pool automatically.
+        Checked = enabled for the game. Lock the list before starting so latecomers cannot join; unselected/newcomers stay excluded.
       </p>
     </section>
   );
@@ -147,6 +197,7 @@ function SecretFriendLinks() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [expandedSnapIds, setExpandedSnapIds] = useState(() => new Set());
   const [pairingHistory, setPairingHistory] = useState([]);
+  const [swapLogs, setSwapLogs] = useState([]);
   const [statusBanner, setStatusBanner] = useState('');
   const [errBanner, setErrBanner] = useState('');
 
@@ -160,6 +211,17 @@ function SecretFriendLinks() {
       (e) => setError(e.message, 'Secret Friend History'),
     );
   }, [effectiveSfUnlocked, setError]);
+
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      setSwapLogs([]);
+      return undefined;
+    }
+    return games.subscribeSfSwapHistory(
+      setSwapLogs,
+      (e) => setError(e.message, 'Secret Friend Swaps'),
+    );
+  }, [isSuperAdmin, setError]);
 
   const realPlaying = playing.filter((u) => !u.isDemo);
   const realIds = realPlaying.map((u) => u.id);
@@ -702,15 +764,22 @@ function SecretFriendLinks() {
                       )}
                     </td>
                     <td className="p-1.5 sm:p-3 align-top">
-                      {revealed ? (
-                        <span className="tag !text-[9px] sm:!text-[11px] bg-neon text-ink">REVEALED</span>
-                      ) : targetId ? (
-                        <span className="tag !text-[9px] sm:!text-[11px] bg-sun text-ink">PRE-ASSIGNED</span>
-                      ) : isJoined(player) ? (
-                        <span className="tag !text-[9px] sm:!text-[11px] bg-white dark:bg-[#232732] text-ink dark:text-fg">JOINED</span>
-                      ) : (
-                        <span className="font-mono text-[10px] sm:text-xs text-mute">Waiting</span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-1">
+                        {revealed ? (
+                          <span className="tag !text-[9px] sm:!text-[11px] bg-neon text-ink">REVEALED</span>
+                        ) : targetId ? (
+                          <span className="tag !text-[9px] sm:!text-[11px] bg-sun text-ink">PRE-ASSIGNED</span>
+                        ) : isJoined(player) ? (
+                          <span className="tag !text-[9px] sm:!text-[11px] bg-white dark:bg-[#232732] text-ink dark:text-fg">JOINED</span>
+                        ) : (
+                          <span className="font-mono text-[10px] sm:text-xs text-mute">Waiting</span>
+                        )}
+                        {isSuperAdmin && player?.swappedAt && (
+                          <span className="tag !text-[9px] sm:!text-[10px] bg-[#DCE8FF] text-ink">
+                            ⇄ SWAPPED{player.lastSwappedWithName ? ` W/ ${player.lastSwappedWithName}` : ''}
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -725,6 +794,43 @@ function SecretFriendLinks() {
             : 'Participant statuses are visible to all organizers. Hidden Secret Friend names and pairing tools require Diana’s database password.'}
         </p>
       </section>
+
+      {isSuperAdmin && (
+        <section className="box overflow-hidden bg-white dark:bg-[#1B1E26]">
+          <div className="bg-[#DCE8FF] text-ink border-b-[3px] border-ink px-4 py-3 font-mono font-bold uppercase flex flex-wrap items-center justify-between gap-2">
+            <span>⇄ Secret Friend Swaps · {swapLogs.length}</span>
+          </div>
+          <div className="p-4 flex flex-col gap-2.5">
+            {swapLogs.length === 0 ? (
+              <p className="font-mono text-xs text-mute">No participants have swapped Secret Friends yet.</p>
+            ) : (
+              swapLogs.map((sw) => {
+                const when = sw.completedAtMs
+                  ? new Date(sw.completedAtMs).toLocaleString()
+                  : 'Recently';
+                return (
+                  <div key={sw.id} className="border-2 border-ink rounded-xl p-3 bg-paper flex flex-col gap-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-mono text-xs sm:text-sm font-extrabold uppercase text-ink dark:text-fg">
+                        ⇄ {sw.requesterName} swapped with {sw.partnerName}
+                      </span>
+                      <span className="font-mono text-[10px] sm:text-xs text-mute">{when}</span>
+                    </div>
+                    <div className="font-mono text-[11px] sm:text-xs text-ink/90 dark:text-fg/90 flex flex-col sm:flex-row sm:flex-wrap gap-x-4 gap-y-1">
+                      <span>
+                        <b>{sw.requesterName}:</b> {sw.requesterOldTargetName || '—'} → <b>{sw.requesterNewTargetName || '—'}</b>
+                      </span>
+                      <span>
+                        <b>{sw.partnerName}:</b> {sw.partnerOldTargetName || '—'} → <b>{sw.partnerNewTargetName || '—'}</b>
+                      </span>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Saved pairing history archive (visible only when unlocked, for future projects) */}
       {effectiveSfUnlocked && (

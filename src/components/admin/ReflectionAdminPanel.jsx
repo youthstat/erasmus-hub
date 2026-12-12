@@ -4,6 +4,7 @@ import { todayKey } from '../../firebase/punishment.js';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { PADLET_URL, REFLECTION_POINTS_PER_DAY } from '../../config/settings.js';
 import { V2_STICKERS } from '../../assets/v2_stickers/index.js';
+import { normalizeUrl, safeHttpUrl } from '../../utils/mission.js';
 import ConfirmModal from '../modals/ConfirmModal.jsx';
 
 export default function ReflectionAdminPanel({ onDirtyChange = null }) {
@@ -42,6 +43,7 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
   const realUsers = users.filter((u) => !u.isDemo).sort((a, b) => a.name.localeCompare(b.name));
   const today = todayKey();
   const pendingLogs = reflectionLogs.filter((l) => reflectionLogStatus(l) === 'pending');
+  const safePadletHref = safeHttpUrl(padletUrl) || normalizeUrl(padletUrl);
 
   const saveAll = async (nextTeams = teams) => {
     setBusy(true); setMsg(''); setOk('');
@@ -201,8 +203,8 @@ export default function ReflectionAdminPanel({ onDirtyChange = null }) {
               <img src={V2_STICKERS.uiBell} alt="" className="w-5 h-5 object-contain shrink-0" draggable={false} />
               <span>Teams waiting Padlet review ({pendingLogs.length})</span>
             </span>
-            {padletUrl && (
-              <a href={padletUrl} target="_blank" rel="noopener noreferrer" className="tag bg-sun text-ink">
+            {safePadletHref && (
+              <a href={safePadletHref} target="_blank" rel="noopener noreferrer" className="tag bg-sun text-ink">
                 Open Padlet board →
               </a>
             )}

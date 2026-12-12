@@ -12,6 +12,7 @@ import { MOUSE_CHALLENGE_PTS } from '../../firebase/mouseChallenges.js';
 import { computeDailyStealUsed, HEIST_DAILY_CAP } from '../../firebase/rattie.js';
 import { RATTIE_STICKERS } from '../../assets/rattie_stickers/index.js';
 import { DEAL_STICKERS } from '../../assets/deal_stickers/index.js';
+import { normalizeUrl, safeHttpUrl } from '../../utils/mission.js';
 
 /*
   Rattie Patty lives ON the page. She climbs onto the blocks (boxes, cards), sits and sleeps on them,
@@ -472,7 +473,7 @@ export default function Mascot() {
   const submitGossip = async () => {
     if (busy) return;
     if (countWords(text) < GOSSIP_MIN_WORDS) {
-      return setNote({ kind: 'warn', text: `Hmm, that’s too short! Tell me more than ${GOSSIP_MIN_WORDS - 1} words and I’ll pay you ${pts(GOSSIP_POINTS)}.` });
+      return setNote({ kind: 'warn', text: `Hmm, that’s too short! Write at least ${GOSSIP_MIN_WORDS} words and I’ll pay you ${pts(GOSSIP_POINTS)}.` });
     }
     setBusy(true);
     try {
@@ -1268,9 +1269,9 @@ export default function Mascot() {
                       {currentTask.details && (
                         <p className="text-xs font-semibold leading-snug text-white/95">{currentTask.details}</p>
                       )}
-                      {currentTask.needsDrive !== false && hubSettings?.mediaUploadUrl && (
+                      {currentTask.needsDrive !== false && (safeHttpUrl(hubSettings?.mediaUploadUrl) || normalizeUrl(hubSettings?.mediaUploadUrl)) && (
                         <a
-                          href={hubSettings.mediaUploadUrl}
+                          href={safeHttpUrl(hubSettings.mediaUploadUrl) || normalizeUrl(hubSettings.mediaUploadUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 mt-1 border-2 border-ink rounded-lg bg-[#FFE200] px-2.5 py-1 font-mono text-[11px] font-black text-ink shadow-[1.5px_1.5px_0_#111] hover:bg-neon"

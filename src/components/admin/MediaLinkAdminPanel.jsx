@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import { normalizeUrl, safeHttpUrl } from '../../utils/mission.js';
 
 export default function MediaLinkAdminPanel() {
   const { hubSettings, saveHubSettings } = useApp();
@@ -12,11 +13,8 @@ export default function MediaLinkAdminPanel() {
     setUrl(hubSettings?.mediaUploadUrl || '');
   }, [hubSettings?.mediaUploadUrl]);
 
-  const cleanHref = (() => {
-    const s = String(url || '').trim();
-    if (!s) return '';
-    return /^https?:\/\//i.test(s) ? s : `https://${s}`;
-  })();
+  const rawTrimmed = String(url || '').trim();
+  const cleanHref = safeHttpUrl(rawTrimmed) || normalizeUrl(rawTrimmed);
 
   const save = async (e) => {
     e.preventDefault();
@@ -24,6 +22,9 @@ export default function MediaLinkAdminPanel() {
     setMsg('');
     setOk('');
     try {
+      if (rawTrimmed && !cleanHref) {
+        throw new Error('Enter a valid http:// or https:// folder link.');
+      }
       const next = cleanHref;
       await saveHubSettings({ mediaUploadUrl: next });
       setUrl(next);

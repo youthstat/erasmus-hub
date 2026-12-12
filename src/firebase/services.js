@@ -12,7 +12,18 @@ import { SEED_MISSIONS, LEGACY_SEED_TITLES } from '../data/missions.js';
 import { parseScoreValue } from '../utils/format.js';
 import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
 import { dispatchAdminAlert, sendBrandedEmail } from './notify.js';
-import { buildPasswordResetHtmlEmail, buildRattieResetImageUrl, buildResetActionUrl, getRattieEmailBase64 } from '../utils/passwordResetEmail.js';
+import {
+  buildEmailConfirmationHtmlEmail,
+  buildPasswordResetHtmlEmail,
+  buildRattieMailImageUrl,
+  buildRattieResetImageUrl,
+  buildRegistrationWelcomeHtmlEmail,
+  buildRegistrationWelcomePlainText,
+  buildResetActionUrl,
+  getPublicBaseUrl,
+  getRattieEmailBase64,
+  getRattieMailStickerBase64,
+} from '../utils/passwordResetEmail.js';
 
 const list = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
 // onErr — показує помилку бази на екрані замість тихого "нічого не відбувається"
@@ -122,6 +133,7 @@ export async function registerSelfAccount({ selectedUserId = null, name, email, 
   );
 
   const nameLower = cleanName.toLowerCase();
+  const countryLower = cleanCountry.toLowerCase();
   const emailMatch = allUsers.find(
     (u) => !u.isDemo && (u.emailLower || u.email || '').trim().toLowerCase() === emailLower,
   );
@@ -134,21 +146,27 @@ export async function registerSelfAccount({ selectedUserId = null, name, email, 
     throw new Error('This participant is already registered. Switch to "Sign in" instead.');
   }
 
-  const nameMatch = allUsers.find((u) => !u.isDemo && (u.name || '').trim().toLowerCase() === nameLower);
-  if (!selectedTarget && nameMatch && nameMatch.registered) {
-    throw new Error('This name is already registered. Use "Sign in" or add your surname/initial if you are someone else.');
-  }
-
   const canClaimByName = (u) => {
     if (!u || u.registered) return false;
     const uEmail = String(u.emailLower || u.email || '').trim().toLowerCase();
-    return !uEmail || uEmail === emailLower;
+    if (uEmail && uEmail !== emailLower) return false;
+    const uCountry = String(u.country || '').trim().toLowerCase();
+    if (uCountry && countryLower && uCountry !== countryLower) return false;
+    return true;
   };
+
+  const nameMatches = allUsers.filter(
+    (u) => !u.isDemo && (u.name || '').trim().toLowerCase() === nameLower && canClaimByName(u),
+  );
+  const nameMatch =
+    nameMatches.find((u) => String(u.country || '').trim().toLowerCase() === countryLower) ||
+    nameMatches[0] ||
+    null;
 
   const existingTarget =
     (emailMatch && !emailMatch.registered ? emailMatch : null) ||
     (canClaimByName(selectedTarget) ? selectedTarget : null) ||
-    (canClaimByName(nameMatch) ? nameMatch : null);
+    nameMatch;
 
   const hasPreRoster =
     expectedEmails.size > 0 ||
@@ -221,7 +239,87 @@ export async function registerSelfAccount({ selectedUserId = null, name, email, 
 
   await assignUserToSmallestReflectionTeam(uRef.id).catch(() => {});
 
+  const emailWebhookUrl = String(options?.emailWebhookUrl || RESET_EMAIL_WEBHOOK_URL || '').trim();
+  if (/^https:\/\//i.test(emailWebhookUrl) && EMAIL_RE.test(cleanEmail)) {
+    (async () => {
+      try {
+        const rattieImageUrl = buildRattieMailImageUrl();
+        const rattieBase64 = await getRattieMailStickerBase64();
+        const inlineSrc = rattieBase64 ? 'cid:rattie' : rattieImageUrl;
+        const siteUrl = getPublicBaseUrl();
+        const htmlBody = buildRegistrationWelcomeHtmlEmail({
+          userName: cleanName,
+          userEmail: cleanEmail,
+          country: cleanCountry,
+          siteUrl,
+          rattieImageUrl: inlineSrc,
+        });
+        const textBody = buildRegistrationWelcomePlainText({
+          userName: cleanName,
+          userEmail: cleanEmail,
+          country: cleanCountry,
+          siteUrl,
+        });
+        await sendBrandedEmail(
+          {
+            event: 'password_reset_email',
+            to: cleanEmail,
+            userName: cleanName,
+            subject: `Welcome to ${SITE_BRAND.name} — Registration Confirmed`,
+            siteName: SITE_BRAND.name,
+            teamSignature: SITE_BRAND.teamSignature,
+            developerEmail: SITE_BRAND.developerEmail,
+            rattieImageUrl,
+            rattieBase64,
+            textBody,
+            htmlBody,
+          },
+          emailWebhookUrl,
+        );
+      } catch {
+        /* non-blocking welcome email */
+      }
+    })();
+  }
+
   return uRef.id;
+}
+
+async function tryMatchUserPassword(user, pw) {
+  const expectedHash = await hashPassword(user.id, pw);
+  const credRef = doc(db, 'credentials', user.id);
+  const credSnap = await getDoc(credRef);
+  if (credSnap.exists() && credSnap.data().passHash === expectedHash) {
+    if (user.email && pw.length >= 6) {
+      try {
+        const secAuth = getSecondaryAuth();
+        await createUserWithEmailAndPassword(secAuth, user.email, pw);
+        await signOut(secAuth);
+      } catch {
+        // Already exists or provider disabled
+      }
+    }
+    return true;
+  }
+
+  // Check Firebase Auth (handles users who changed their password via the email reset link)
+  if (user.email) {
+    try {
+      const secAuth = getSecondaryAuth();
+      await signInWithEmailAndPassword(secAuth, user.email, pw);
+      await signOut(secAuth);
+      await setDoc(credRef, {
+        passHash: expectedHash,
+        emailLower: (user.emailLower || user.email).toLowerCase(),
+        updatedAt: serverTimestamp(),
+      }, { merge: true });
+      return true;
+    } catch {
+      // ignore
+    }
+  }
+
+  return false;
 }
 
 export async function loginByIdentifier(identifier, password) {
@@ -233,48 +331,31 @@ export async function loginByIdentifier(identifier, password) {
 
   const snap = await getDocs(collection(db, 'users'));
   const allUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const matched =
-    allUsers.find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === lower) ||
-    allUsers.find((u) => (u.name || '').trim().toLowerCase() === lower);
+  const emailMatches = allUsers.filter((u) => (u.emailLower || u.email || '').trim().toLowerCase() === lower);
+  const nameMatches = emailMatches.length === 0
+    ? allUsers.filter((u) => (u.name || '').trim().toLowerCase() === lower)
+    : [];
+  const candidates = emailMatches.length > 0 ? emailMatches : nameMatches;
 
-  if (!matched) throw new Error('No account found with that email or name. Please register first.');
-  if (!matched.registered) throw new Error('This account has not been registered yet. Use "Register" first.');
+  if (candidates.length === 0) throw new Error('No account found with that email or name. Please register first.');
+  const registeredCandidates = candidates.filter((u) => u.registered);
+  if (registeredCandidates.length === 0) throw new Error('This account has not been registered yet. Use "Register" first.');
 
-  const expectedHash = await hashPassword(matched.id, pw);
-  const credRef = doc(db, 'credentials', matched.id);
-  const credSnap = await getDoc(credRef);
-  if (credSnap.exists() && credSnap.data().passHash === expectedHash) {
-    // Silently ensure Firebase Auth email account exists for future self-service password resets
-    if (matched.email && pw.length >= 6) {
-      try {
-        const secAuth = getSecondaryAuth();
-        await createUserWithEmailAndPassword(secAuth, matched.email, pw);
-        await signOut(secAuth);
-      } catch {
-        // Already exists or provider disabled
-      }
-    }
-    return matched.id;
+  if (registeredCandidates.length === 1) {
+    const matched = registeredCandidates[0];
+    if (await tryMatchUserPassword(matched, pw)) return matched.id;
+    throw new Error('Wrong password.');
   }
 
-  // Check Firebase Auth (handles users who changed their password via the email reset link)
-  if (matched.email) {
-    try {
-      const secAuth = getSecondaryAuth();
-      await signInWithEmailAndPassword(secAuth, matched.email, pw);
-      await signOut(secAuth);
-      await setDoc(credRef, {
-        passHash: expectedHash,
-        emailLower: (matched.emailLower || matched.email).toLowerCase(),
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
-      return matched.id;
-    } catch {
-      // ignore and fall through to wrong password
-    }
+  const verified = [];
+  for (const cand of registeredCandidates) {
+    if (await tryMatchUserPassword(cand, pw)) verified.push(cand);
   }
-
-  throw new Error('Wrong password.');
+  if (verified.length === 1) return verified[0].id;
+  if (verified.length > 1) {
+    throw new Error('Multiple accounts share this name — please sign in using your email address.');
+  }
+  throw new Error('Wrong password (or sign in using your email address).');
 }
 
 export async function checkPassword(userId, password) {
@@ -288,11 +369,14 @@ export async function findAccountByIdentifier(identifier) {
   if (!raw) throw new Error('Enter your email or name.');
   const snap = await getDocs(collection(db, 'users'));
   const allUsers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  return (
-    allUsers.find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === lower) ||
-    allUsers.find((u) => (u.name || '').trim().toLowerCase() === lower) ||
-    null
-  );
+  const byEmail = allUsers.find((u) => (u.emailLower || u.email || '').trim().toLowerCase() === lower);
+  if (byEmail) return byEmail;
+
+  const byName = allUsers.filter((u) => u.registered && (u.name || '').trim().toLowerCase() === lower);
+  if (byName.length > 1) {
+    throw new Error('Multiple participants share this name. Enter your email address instead.');
+  }
+  return byName[0] || allUsers.find((u) => (u.name || '').trim().toLowerCase() === lower) || null;
 }
 
 export async function sendEmailPasswordReset(identifier, options = {}) {
@@ -329,7 +413,7 @@ export async function sendEmailPasswordReset(identifier, options = {}) {
     const htmlBody = buildPasswordResetHtmlEmail({
       userName: matched.name || '',
       resetUrl,
-      rattieImageUrl,
+      rattieImageUrl: rattieBase64 ? 'cid:rattie' : rattieImageUrl,
     });
     const mailRes = await sendBrandedEmail(
       {
@@ -488,6 +572,187 @@ export async function completePasswordReset({ userId, newPassword }) {
     tx.update(uRef, { registered: true, allowPasswordReset: false });
     tx.delete(rRef);
   });
+}
+
+function randomFourDigitEmailCode() {
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return String(1000 + (arr[0] % 9000));
+}
+
+export async function requestEmailConfirmation({ userId, newEmail }, options = {}) {
+  if (!userId) throw new Error('Sign in first.');
+  const cleanEmail = String(newEmail || '').trim();
+  const emailLower = cleanEmail.toLowerCase();
+  if (!EMAIL_RE.test(cleanEmail)) throw new Error('Enter a valid email address.');
+
+  const allSnap = await getDocs(collection(db, 'users'));
+  const allUsers = allSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const me = allUsers.find((u) => u.id === userId);
+  if (!me) throw new Error('Account not found.');
+
+  const takenByOther = allUsers.find(
+    (u) => u.id !== userId && !u.isDemo && u.registered && (u.emailLower || u.email || '').trim().toLowerCase() === emailLower,
+  );
+  if (takenByOther) {
+    throw new Error('This email address is already used by another participant account.');
+  }
+
+  const webhookUrl = String(options?.emailWebhookUrl || RESET_EMAIL_WEBHOOK_URL || '').trim();
+  if (!/^https:\/\//i.test(webhookUrl)) {
+    throw new Error('Email delivery script is not configured.');
+  }
+
+  const code = randomFourDigitEmailCode();
+  const codeHash = await sha256Hex(`email-verify|${userId}|${emailLower}|${code}`);
+  const verifyRef = doc(db, 'passwordResetTokens', `email_verify_${userId}`);
+
+  await setDoc(verifyRef, {
+    userId,
+    type: 'email_verify',
+    pendingEmail: cleanEmail,
+    pendingEmailLower: emailLower,
+    codeHash,
+    attempts: 0,
+    maxAttempts: 8,
+    expiresAtMs: Date.now() + 30 * 60 * 1000,
+    createdAt: serverTimestamp(),
+  });
+
+  const rattieImageUrl = buildRattieMailImageUrl();
+  const rattieBase64 = await getRattieMailStickerBase64();
+  const htmlBody = buildEmailConfirmationHtmlEmail({
+    userName: me.name || 'Participant',
+    targetEmail: cleanEmail,
+    code,
+    rattieImageUrl: rattieBase64 ? 'cid:rattie' : rattieImageUrl,
+  });
+  const textBody = `Hi ${me.name || 'Participant'},\n\nYour 4-digit confirmation code for ${SITE_BRAND.name} is: ${code}\nEnter it in My account to confirm ${cleanEmail}.\nThis code expires in 30 minutes.`;
+
+  const mailRes = await sendBrandedEmail(
+    {
+      event: 'password_reset_email',
+      to: cleanEmail,
+      userName: me.name || 'Participant',
+      subject: `${SITE_BRAND.name} — Confirm Your Email`,
+      siteName: SITE_BRAND.name,
+      teamSignature: SITE_BRAND.teamSignature,
+      developerEmail: SITE_BRAND.developerEmail,
+      rattieImageUrl,
+      rattieBase64,
+      textBody,
+      htmlBody,
+    },
+    webhookUrl,
+  );
+
+  if (!mailRes.ok) {
+    await deleteDoc(verifyRef).catch(() => {});
+    throw new Error(`Could not send confirmation code to ${cleanEmail} (${mailRes.reason || 'mailer error'}).`);
+  }
+
+  await updateDoc(doc(db, 'users', userId), {
+    pendingEmail: cleanEmail,
+    pendingEmailLower: emailLower,
+  }).catch(() => {});
+
+  return { pendingEmail: cleanEmail };
+}
+
+export async function confirmEmailCode({ userId, code }) {
+  if (!userId) throw new Error('Sign in first.');
+  const cleanCode = String(code || '').replace(/\D/g, '');
+  if (cleanCode.length !== 4) throw new Error('Enter the 4-digit confirmation code from your email.');
+
+  const verifyRef = doc(db, 'passwordResetTokens', `email_verify_${userId}`);
+  const verifySnap = await getDoc(verifyRef);
+  if (!verifySnap.exists()) {
+    throw new Error('No active confirmation request found. Request a new code first.');
+  }
+  const v = verifySnap.data() || {};
+  if (typeof v.expiresAtMs === 'number' && Date.now() > v.expiresAtMs) {
+    throw new Error('This confirmation code has expired. Request a new code.');
+  }
+  const attempts = Number(v.attempts) || 0;
+  const maxAttempts = Number(v.maxAttempts) || 8;
+  if (attempts >= maxAttempts) {
+    throw new Error('Too many wrong attempts. Request a new confirmation code.');
+  }
+
+  const emailLower = String(v.pendingEmailLower || v.pendingEmail || '').trim().toLowerCase();
+  const cleanEmail = String(v.pendingEmail || '').trim();
+  const expectedHash = await sha256Hex(`email-verify|${userId}|${emailLower}|${cleanCode}`);
+
+  if (expectedHash !== v.codeHash) {
+    const nextAttempts = attempts + 1;
+    await updateDoc(verifyRef, { attempts: nextAttempts }).catch(() => {});
+    const left = Math.max(0, maxAttempts - nextAttempts);
+    throw new Error(left > 0 ? `Wrong 4-digit code. ${left} attempt(s) left.` : 'Too many wrong attempts. Request a new code.');
+  }
+
+  const allSnap = await getDocs(collection(db, 'users'));
+  const takenByOther = allSnap.docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .find((u) => u.id !== userId && !u.isDemo && u.registered && (u.emailLower || u.email || '').trim().toLowerCase() === emailLower);
+  if (takenByOther) {
+    throw new Error('This email address is already used by another participant account.');
+  }
+
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'users', userId), {
+    email: cleanEmail,
+    emailLower,
+    emailVerified: true,
+    emailVerifiedAt: serverTimestamp(),
+    pendingEmail: '',
+    pendingEmailLower: '',
+  });
+  batch.set(doc(db, 'credentials', userId), {
+    emailLower,
+    updatedAt: serverTimestamp(),
+  }, { merge: true });
+  batch.delete(verifyRef);
+  await batch.commit();
+
+  return { email: cleanEmail };
+}
+
+export async function cancelEmailConfirmation(userId) {
+  if (!userId) return;
+  const batch = writeBatch(db);
+  batch.delete(doc(db, 'passwordResetTokens', `email_verify_${userId}`));
+  batch.update(doc(db, 'users', userId), { pendingEmail: '', pendingEmailLower: '' });
+  await batch.commit().catch(() => {});
+}
+
+export async function updateParticipantProfile({ userId, name, country }) {
+  if (!userId) throw new Error('Sign in first.');
+  const cleanName = String(name || '').trim().replace(/\s+/g, ' ');
+  const cleanCountry = String(country || '').trim();
+  if (cleanName.length < 2) throw new Error('Enter your name (at least 2 characters).');
+  if (cleanCountry.length < 2) throw new Error('Enter your country.');
+
+  await updateDoc(doc(db, 'users', userId), {
+    name: cleanName,
+    country: cleanCountry,
+  });
+
+  try {
+    const [sfRefs, kgRefs] = await Promise.all([
+      getDocs(query(collection(db, 'sfPlayers'), where('targetId', '==', userId))),
+      getDocs(query(collection(db, 'kgPlayers'), where('targetId', '==', userId))),
+    ]);
+    if (!sfRefs.empty || !kgRefs.empty) {
+      const syncBatch = writeBatch(db);
+      sfRefs.docs.forEach((d) => syncBatch.update(d.ref, { targetName: cleanName }));
+      kgRefs.docs.forEach((d) => syncBatch.update(d.ref, { targetName: cleanName }));
+      await syncBatch.commit();
+    }
+  } catch {
+    // Non-critical name sync
+  }
+
+  return { name: cleanName, country: cleanCountry };
 }
 
 export async function requestPasswordReset({ userId, userName, email = '' }, notifyOptions = {}) {
@@ -1115,7 +1380,7 @@ export async function clearSubmissions(missionId = null) {
    gossips/{hash} — one document per (participant, text). The id is a hash of both, so the same gossip from the
    same person cannot be paid twice (Rattie wants something NEW). Only the admin page reads this collection:
    participants never see each other's gossips. The sender chooses: anonymous (no author stored) or with their name.
-   Every gossip longer than three words gives GOSSIP_POINTS; a participant can send as many as they like. */
+   Every gossip of GOSSIP_MIN_WORDS+ words gives GOSSIP_POINTS; a participant can send as many as they like. */
 export { GOSSIP_POINTS, GOSSIP_MIN_WORDS, MAX_GOSSIP_LENGTH };   // values live in src/config/settings.js
 export const pts = (n) => `${n} ${n === 1 ? 'point' : 'points'}`;
 export const countWords = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;

@@ -66,20 +66,31 @@ function WhisperForm() {
 
 // Read-only gossip board. It exists only while the admin has opened it, and only with the password the admin set.
 export default function GossipBoardPage() {
-  const { isAdmin, setError, accountId } = useApp();
+  const { uid, isAdmin, setError, accountId } = useApp();
   const [access, setAccess] = useState(null);         // null = loading
   const [pw, setPw] = useState('');
   const [unlocked, setUnlocked] = useState(false);
   const [msg, setMsg] = useState('');
   const [list, setList] = useState([]);
 
-  useEffect(() => subscribeGossipAccess(setAccess, (e) => setError(e.message)), [setError]);
+  useEffect(() => (uid ? subscribeGossipAccess(setAccess, (e) => setError(e.message)) : undefined), [uid, setError]);
 
   // The password is asked again on every new visit: the unlock lives only in this open page (never saved in the browser or the account),
-  // and it is dropped when the admin changes the password / closes the board or when somebody else signs in.
-  useEffect(() => { setUnlocked(false); }, [access?.passHash, access?.open, accountId]);
-  const canRead = isAdmin || (access?.open && unlocked);
-  useEffect(() => (canRead ? subscribeGossips(setList, (e) => setError(e.message)) : undefined), [canRead, setError]);
+  // and it is dropped immediately when the admin changes the password / closes the board or when somebody else signs in.
+  useEffect(() => {
+    setUnlocked(false);
+    setPw('');
+    setMsg('');
+  }, [access?.passHash, access?.open, accountId]);
+
+  const canRead = isAdmin || (Boolean(access?.open) && unlocked);
+  useEffect(() => {
+    if (!uid || !canRead) {
+      setList([]);
+      return undefined;
+    }
+    return subscribeGossips(setList, (e) => setError(e.message));
+  }, [uid, canRead, setError]);
 
   const unlock = async (e) => {
     e.preventDefault(); setMsg('');
@@ -95,7 +106,7 @@ export default function GossipBoardPage() {
           What Rattie Patty has heard. Read-only — the authors are never shown.
         </Banner>
 
-        {!canRead && <WhisperForm />}      {/* while reading, the write form is hidden */}
+        <WhisperForm />
 
         {access === null && <div className="box p-6 font-mono">Loading…</div>}
 

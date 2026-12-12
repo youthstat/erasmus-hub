@@ -9,6 +9,7 @@ import { countryOf } from '../hooks/useGame.js';
 import PointsDelta from '../components/ui/PointsDelta.jsx';
 import RattieBadge from '../components/ui/RattieBadge.jsx';
 import MouseAvatar from '../components/ui/MouseAvatar.jsx';
+import DayNightSwitch from '../components/ui/DayNightSwitch.jsx';
 import { SPRITES } from '../components/mascot/sprites.js';
 import {
   GOSSIP_MIN_WORDS,
@@ -167,8 +168,11 @@ export default function HomePage() {
 
   return (
     <>
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 flex flex-col gap-6 sm:gap-10">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-1.5 sm:pt-2 pb-4 sm:pb-8 flex flex-col gap-6 sm:gap-10">
         <div>
+          <div className="flex justify-end mb-1.5 sm:mb-2">
+            <DayNightSwitch />
+          </div>
           <Header />
           <div className="box shadow-b8 overflow-hidden">
             <div className="bg-[#FFE200] text-ink border-b-[3px] border-ink dark:border-line px-3 sm:px-6 py-2 flex items-center justify-between gap-2">

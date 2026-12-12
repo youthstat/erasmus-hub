@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
-import { isHttp } from '../../utils/mission.js';
+import { safeHttpUrl } from '../../utils/mission.js';
 import ConfirmModal from '../modals/ConfirmModal.jsx';
 
 function Proof({ s, onZoom }) {
   const hasPhoto = typeof s.proofPhoto === 'string' && s.proofPhoto.startsWith('data:image/');
-  const hasLink = s.proofType === 'link' && isHttp(s.proofValue);
-  const linkVal = hasLink ? s.proofValue : (isHttp(s.proofLink) ? s.proofLink : '');
+  const linkVal = (s.proofType === 'link' ? safeHttpUrl(s.proofValue) : '') || safeHttpUrl(s.proofLink);
   const noteVal = s.proofNote || (s.proofType === 'comment' ? s.proofValue : '');
 
   return (

@@ -4,7 +4,7 @@ import { db } from '../../firebase/config.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { countryOf } from '../../hooks/useGame.js';
 import { formatScore } from '../../utils/format.js';
-import { isHttp } from '../../utils/mission.js';
+import { safeHttpUrl } from '../../utils/mission.js';
 import { scheduleSlotKey } from '../../firebase/schedule.js';
 import { JOURNEY_STOPS } from '../../data/erasmusGames.js';
 import ModalShell from './ModalShell.jsx';
@@ -429,7 +429,7 @@ export default function Participant360Modal({ userId }) {
         <div className="border-[2.5px] border-ink dark:border-line rounded-xl overflow-hidden divide-y-2 divide-ink/15 dark:divide-line/25">
           {userSubmissions.map((s) => {
             const hasPhoto = typeof s.proofPhoto === 'string' && s.proofPhoto.startsWith('data:image/');
-            const linkVal = (s.proofType === 'link' && isHttp(s.proofValue)) ? s.proofValue : (isHttp(s.proofLink) ? s.proofLink : '');
+            const linkVal = (s.proofType === 'link' ? safeHttpUrl(s.proofValue) : '') || safeHttpUrl(s.proofLink);
             const noteVal = s.proofNote || (s.proofType === 'comment' ? s.proofValue : '');
             return (
               <div key={s.id} className="p-3 flex flex-wrap items-start justify-between gap-3 text-xs sm:text-sm">

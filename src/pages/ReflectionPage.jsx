@@ -8,6 +8,7 @@ import { todayKey } from '../firebase/punishment.js';
 import { reflectionLogStatus } from '../firebase/reflection.js';
 import { PADLET_URL, REFLECTION_POINTS_PER_DAY, REFLECTION_PROMPTS } from '../config/settings.js';
 import { ERASMUS_STICKERS } from '../assets/erasmus/index.js';
+import { normalizeUrl, safeHttpUrl } from '../utils/mission.js';
 
 export { PADLET_URL };
 
@@ -41,7 +42,8 @@ export default function ReflectionPage({ initialTab = 'group' }) {
   };
 
   const today = todayKey();
-  const padletUrl = reflectionConfig?.padletUrl || PADLET_URL;
+  const rawPadletUrl = reflectionConfig?.padletUrl || PADLET_URL;
+  const padletUrl = safeHttpUrl(rawPadletUrl) || normalizeUrl(rawPadletUrl);
   const ptsPerDay = Number(reflectionConfig?.pointsPerDay) || REFLECTION_POINTS_PER_DAY;
   const teams = reflectionConfig?.teams || [];
   const nameOf = (id) => users.find((u) => u.id === id)?.name || 'Unknown';

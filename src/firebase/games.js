@@ -1,7 +1,9 @@
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, runTransaction, writeBatch, serverTimestamp, increment, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch, serverTimestamp, increment, query, where } from 'firebase/firestore';
 import { db } from './config.js';
-import { KILL_STORY_MAX, SF_PROFILE_BONUS, SF_PROFILE_MIN, SF_PROFILE_MAX, SF_PROFILE_FIELDS } from '../config/settings.js';
+import { KILL_STORY_MAX, SF_PROFILE_BONUS, SF_PROFILE_MIN, SF_PROFILE_MAX, SF_PROFILE_FIELDS, RESET_EMAIL_WEBHOOK_URL, SITE_BRAND } from '../config/settings.js';
 import { buildUserRewardPatch, coinsForPoints, s2048DocRef } from './wallet.js';
+import { sendBrandedEmail } from './notify.js';
+import { buildRattieMailImageUrl, buildSfSwapCodeHtmlEmail, getRattieMailStickerBase64 } from '../utils/passwordResetEmail.js';
 
 /*
   Firestore collections
@@ -67,6 +69,8 @@ export const subscribeGameConfig = (game, cb, onErr) =>
       excluded: Array.isArray(d.excluded) ? d.excluded : [],
       expectedEmails: Array.isArray(d.expectedEmails) ? d.expectedEmails : [],
       revealOpen: Boolean(d.revealOpen),
+      rosterLocked: Boolean(d.rosterLocked),
+      lockedPlayerIds: Array.isArray(d.lockedPlayerIds) ? d.lockedPlayerIds : [],
     });
   }, onErr);
 
@@ -77,6 +81,8 @@ export const subscribeSfRosterConfig = (cb, onErr) =>
       excluded: Array.isArray(d.excluded) ? d.excluded : [],
       expectedEmails: Array.isArray(d.expectedEmails) ? d.expectedEmails : [],
       revealOpen: Boolean(d.revealOpen),
+      rosterLocked: Boolean(d.rosterLocked),
+      lockedPlayerIds: Array.isArray(d.lockedPlayerIds) ? d.lockedPlayerIds : [],
     });
   }, onErr);
 
@@ -91,7 +97,26 @@ export const subscribeSfPairingHistory = (cb, onErr) =>
    the item in Killer game. */
 export async function joinGame(game, userId, item) {
   const ref = doc(db, GAMES[game].players, userId);
-  const snap = await getDoc(ref);
+  const [snap, cfgSnap, userSnap] = await Promise.all([
+    getDoc(ref),
+    getDoc(doc(db, 'gameConfig', game)),
+    getDoc(doc(db, 'users', userId)),
+  ]);
+  const isDemoUser = Boolean(userSnap.exists() && userSnap.data()?.isDemo);
+  const cfgData = cfgSnap.exists() ? (cfgSnap.data() || {}) : {};
+  const excludedSet = new Set(Array.isArray(cfgData.excluded) ? cfgData.excluded : []);
+  const rosterLocked = Boolean(cfgData.rosterLocked);
+  const lockedSet = new Set(Array.isArray(cfgData.lockedPlayerIds) ? cfgData.lockedPlayerIds : []);
+
+  if (!isDemoUser) {
+    if (excludedSet.has(userId)) {
+      throw fail('excluded', 'You are not enabled for this game. Ask the organizers to add you.');
+    }
+    if (rosterLocked && !lockedSet.has(userId)) {
+      throw fail('roster_locked', 'The participant list has been locked for this game — new registrations cannot join anymore.');
+    }
+  }
+
   const existing = snap.exists() ? (snap.data() || {}) : null;
   if (existing && isJoined(existing)) throw fail('exists', 'You have already joined this game.');
   if (existing && existing.dead) throw fail('dead', 'You have been eliminated and cannot join.');
@@ -213,9 +238,19 @@ export async function claimResult(game, userId, userIds, nameOf, countryOfId = n
     getDoc(doc(db, 'users', userId)),
   ]);
   const isDemoUser = Boolean(userDocSnap.exists() && userDocSnap.data()?.isDemo);
-  const revealOpen = Boolean(cfgDocSnap.exists() && cfgDocSnap.data()?.revealOpen);
-  if (!isDemoUser && !revealOpen) {
-    throw fail('locked', 'Organizers have not opened this game yet. Wait until they allow revealing names!');
+  const cfgData = cfgDocSnap.exists() ? (cfgDocSnap.data() || {}) : {};
+  const revealOpen = Boolean(cfgData.revealOpen);
+  const excludedSet = new Set(Array.isArray(cfgData.excluded) ? cfgData.excluded : []);
+  const rosterLocked = Boolean(cfgData.rosterLocked);
+  const lockedSet = new Set(Array.isArray(cfgData.lockedPlayerIds) ? cfgData.lockedPlayerIds : []);
+
+  if (!isDemoUser) {
+    if (excludedSet.has(userId) || (rosterLocked && !lockedSet.has(userId))) {
+      throw fail('excluded', 'You are not enabled for this game. Ask the organizers to add you.');
+    }
+    if (!revealOpen) {
+      throw fail('locked', 'Organizers have not opened this game yet. Wait until they allow revealing names!');
+    }
   }
 
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -231,11 +266,69 @@ export async function claimResult(game, userId, userIds, nameOf, countryOfId = n
     }
 
     const deadIds = new Set(players.filter((p) => p.dead).map((p) => p.id));
-    const pool = userIds.filter((id) => !deadIds.has(id));
-    const edges = players.filter((p) => p.targetId && !p.dead && pool.includes(p.id) && pool.includes(p.targetId)).map((p) => [p.id, p.targetId]);
+    const demoIds = new Set(players.filter((p) => p.isDemo).map((p) => p.id));
+    const pool = userIds.filter(
+      (id) =>
+        !deadIds.has(id)
+        && (isDemoUser || !demoIds.has(id))
+        && !excludedSet.has(id)
+        && (!rosterLocked || isDemoUser || lockedSet.has(id)),
+    );
+    if (!pool.includes(userId)) {
+      throw fail('excluded', 'You are not enabled for this game. Ask the organizers to add you.');
+    }
+    const poolSet = new Set(pool);
+    const edges = players
+      .filter((p) => p.targetId && !p.dead && poolSet.has(p.id) && poolSet.has(p.targetId))
+      .map((p) => [p.id, p.targetId]);
+
     const targetId = game === 'sf'
       ? pickSecretFriendTargetForClaim(pool, edges, userId, countryOfId)
       : pickTarget(pool, edges, userId, null);
+
+    // If all other enabled participants are already assigned and only `userId` itself is unclaimed,
+    // splice `userId` into an unrevealed Secret Friend edge so they smoothly get a valid match.
+    if (!targetId && game === 'sf') {
+      const unrevealedHolder = players.find(
+        (p) =>
+          p.id !== userId
+          && poolSet.has(p.id)
+          && !p.dead
+          && p.targetId
+          && p.targetId !== userId
+          && poolSet.has(p.targetId)
+          && p.revealed === false,
+      );
+      if (unrevealedHolder) {
+        try {
+          return await runTransaction(db, async (tx) => {
+            const meRef = doc(db, cfg.players, userId);
+            const holderRef = doc(db, cfg.players, unrevealedHolder.id);
+            const [meSnap, holderSnap] = await Promise.all([tx.get(meRef), tx.get(holderRef)]);
+            const curMe = meSnap.exists() ? meSnap.data() : {};
+            const curHolder = holderSnap.exists() ? holderSnap.data() : {};
+            if (curMe.targetId) {
+              if (curMe.revealed === false) tx.update(meRef, { revealed: true });
+              return { id: userId, ...curMe, revealed: true };
+            }
+            if (!curHolder.targetId || curHolder.revealed !== false || curHolder.targetId === userId) {
+              throw fail('retry', 'retry');
+            }
+            const inheritedTargetId = curHolder.targetId;
+            const patch = { targetId: inheritedTargetId, targetName: nameOf(inheritedTargetId), revealed: true };
+            tx.update(holderRef, { targetId: userId, targetName: nameOf(userId) });
+            tx.update(meRef, patch);
+            tx.set(doc(db, cfg.claims, userId), { byUserId: unrevealedHolder.id });
+            tx.set(doc(db, cfg.claims, inheritedTargetId), { byUserId: userId });
+            return { id: userId, ...curMe, ...patch };
+          });
+        } catch (e) {
+          if (e.code === 'retry') continue;
+          throw e;
+        }
+      }
+    }
+
     if (!targetId) throw fail('none', 'No free name is available yet. Ask the organizers to adjust pairings or enable more players.');
 
     let itemOwner = null;
@@ -378,10 +471,28 @@ export async function adminEliminate(victimId, nameOf) {
 export async function setPlays(game, userId, plays, nameOf) {
   const ref = doc(db, 'gameConfig', game);
   const data = (await getDoc(ref)).data() || {};
-  const cur = data.excluded || [];
+  const cur = Array.isArray(data.excluded) ? data.excluded : [];
   const excluded = plays ? cur.filter((id) => id !== userId) : [...new Set([...cur, userId])];
-  await setDoc(ref, { excluded }, { merge: true });
+  const patch = { excluded };
+  if (data.rosterLocked) {
+    const curLocked = Array.isArray(data.lockedPlayerIds) ? data.lockedPlayerIds : [];
+    patch.lockedPlayerIds = plays
+      ? [...new Set([...curLocked, userId])]
+      : curLocked.filter((id) => id !== userId);
+  }
+  await setDoc(ref, patch, { merge: true });
   if (!plays) await detachUser(game, userId, nameOf);
+}
+
+export async function setRosterLocked(game, locked, userIds = []) {
+  const ref = doc(db, 'gameConfig', game);
+  if (locked) {
+    const lockedPlayerIds = [...new Set((userIds || []).filter(Boolean))];
+    await setDoc(ref, { rosterLocked: true, lockedPlayerIds }, { merge: true });
+    return lockedPlayerIds.length;
+  }
+  await setDoc(ref, { rosterLocked: false }, { merge: true });
+  return 0;
 }
 
 export async function setAllPlays(game, userIds, plays, keepExcludedIds = []) {
@@ -389,7 +500,12 @@ export async function setAllPlays(game, userIds, plays, keepExcludedIds = []) {
   const excluded = plays
     ? [...new Set(keepExcludedIds)]
     : [...new Set([...userIds, ...keepExcludedIds])];
-  await setDoc(ref, { excluded }, { merge: true });
+  const curData = (await getDoc(ref)).data() || {};
+  const patch = { excluded };
+  if (curData.rosterLocked) {
+    patch.lockedPlayerIds = plays ? [...new Set(userIds)] : [];
+  }
+  await setDoc(ref, patch, { merge: true });
   if (!plays) {
     // Detach non-demo active players cleanly when excluding everyone
     const players = await readPlayers(game);
@@ -1307,5 +1423,368 @@ export async function resetGame(game) {
       await batch.commit();
     }
   }
-  await setDoc(doc(db, 'gameConfig', game), { revealOpen: false }, { merge: true });
+  if (game === 'sf') {
+    const swapSnap = await getDocs(collection(db, 'sfSwapRequests'));
+    for (let i = 0; i < swapSnap.docs.length; i += 400) {
+      const batch = writeBatch(db);
+      swapSnap.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
+  }
+  await setDoc(
+    doc(db, 'gameConfig', game),
+    { revealOpen: false, rosterLocked: false, lockedPlayerIds: [] },
+    { merge: true },
+  );
+}
+
+/* ---------- Secret Friend: mutual swap with 4-digit email verification ---------- */
+const EMAIL_CHECK_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+async function sha256Hex(str) {
+  const bytes = new TextEncoder().encode(String(str));
+  const buf = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function randomFourDigitCode() {
+  const buf = new Uint32Array(1);
+  const limit = 4294960000; // largest multiple of 10000 below 2^32
+  let val = 0;
+  do {
+    crypto.getRandomValues(buf);
+    val = buf[0];
+  } while (val >= limit);
+  return String(val % 10000).padStart(4, '0');
+}
+
+function maskEmailAddress(email) {
+  const clean = String(email || '').trim();
+  const at = clean.indexOf('@');
+  if (at <= 1) return clean;
+  const local = clean.slice(0, at);
+  const domain = clean.slice(at + 1);
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}***@${domain}`;
+}
+
+export function subscribeMySfSwapRequest(requesterId, cb, onErr = () => {}) {
+  if (!requesterId) {
+    cb(null);
+    return () => {};
+  }
+  return onSnapshot(
+    query(collection(db, 'sfSwapRequests'), where('requesterId', '==', requesterId)),
+    (snap) => {
+      const now = Date.now();
+      const pending = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((d) => d.status === 'pending' && (!d.expiresAtMs || d.expiresAtMs > now))
+        .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+      cb(pending[0] || null);
+    },
+    onErr,
+  );
+}
+
+export function subscribeSfSwapHistory(cb, onErr = () => {}) {
+  return onSnapshot(
+    query(collection(db, 'sfSwapRequests'), where('status', '==', 'completed')),
+    (snap) => {
+      const list = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.completedAtMs || b.createdAtMs || 0) - (a.completedAtMs || a.createdAtMs || 0));
+      cb(list);
+    },
+    onErr,
+  );
+}
+
+export async function requestSecretFriendSwap({
+  requesterId,
+  partnerId,
+  nameOf,
+  emailWebhookUrl = '',
+}) {
+  if (!requesterId || !partnerId) throw fail('args', 'Select who you want to swap Secret Friends with.');
+  if (requesterId === partnerId) throw fail('self', 'Choose another participant to swap with.');
+
+  const [reqUserSnap, partUserSnap, reqPlayerSnap, partPlayerSnap, existingReqSnap] = await Promise.all([
+    getDoc(doc(db, 'users', requesterId)),
+    getDoc(doc(db, 'users', partnerId)),
+    getDoc(doc(db, GAMES.sf.players, requesterId)),
+    getDoc(doc(db, GAMES.sf.players, partnerId)),
+    getDocs(query(collection(db, 'sfSwapRequests'), where('requesterId', '==', requesterId))),
+  ]);
+
+  if (!reqUserSnap.exists() || !partUserSnap.exists()) {
+    throw fail('missing', 'One of the participant accounts was not found.');
+  }
+  const reqUser = reqUserSnap.data() || {};
+  const partUser = partUserSnap.data() || {};
+  if (reqUser.isDemo || partUser.isDemo) {
+    throw fail('demo', 'Demo accounts cannot swap Secret Friends.');
+  }
+
+  const reqP = reqPlayerSnap.exists() ? reqPlayerSnap.data() : null;
+  const partP = partPlayerSnap.exists() ? partPlayerSnap.data() : null;
+  if (!isJoined(reqP) || !reqP.targetId || reqP.revealed === false) {
+    throw fail('not_ready', 'Reveal your Secret Friend first before requesting a swap.');
+  }
+
+  const targetA = reqP.targetId;
+  const targetB = partP?.targetId || null;
+  if (
+    !targetB
+    || targetB === requesterId
+    || targetA === partnerId
+    || targetA === requesterId
+    || targetB === partnerId
+    || targetA === targetB
+  ) {
+    throw fail('blocked', 'Sorry, the swap cannot be completed.');
+  }
+
+  const partnerEmail = String(partUser.email || '').trim();
+  if (!EMAIL_CHECK_RE.test(partnerEmail)) {
+    throw fail('no_email', `${partUser.name || nameOf(partnerId)} does not have a valid email address saved, so the 4-digit code cannot be sent.`);
+  }
+
+  const webhookUrl = String(emailWebhookUrl || RESET_EMAIL_WEBHOOK_URL || '').trim();
+  if (!/^https:\/\//i.test(webhookUrl)) {
+    throw fail('mailer', 'Email delivery script is not configured yet.');
+  }
+
+  const reqName = String(reqUser.name || nameOf(requesterId) || 'Participant').trim();
+  const partName = String(partUser.name || nameOf(partnerId) || 'Participant').trim();
+  const maskedEmail = maskEmailAddress(partnerEmail);
+
+  // Cancel any prior pending swap requests from this participant
+  const cancelOps = existingReqSnap.docs.filter((d) => d.data()?.status === 'pending');
+  if (cancelOps.length > 0) {
+    const batch = writeBatch(db);
+    cancelOps.forEach((d) => batch.update(d.ref, { status: 'cancelled', cancelledAt: serverTimestamp() }));
+    await batch.commit();
+  }
+
+  const reqRef = doc(collection(db, 'sfSwapRequests'));
+  const code = randomFourDigitCode();
+  const codeHash = await sha256Hex(`sf-swap|${reqRef.id}|${code}`);
+  const nowMs = Date.now();
+
+  await setDoc(reqRef, {
+    requesterId,
+    requesterName: reqName,
+    partnerId,
+    partnerName: partName,
+    maskedEmail,
+    requesterTargetId: targetA,
+    partnerTargetId: targetB,
+    codeHash,
+    attempts: 0,
+    maxAttempts: 5,
+    status: 'pending',
+    createdAtMs: nowMs,
+    expiresAtMs: nowMs + 30 * 60 * 1000,
+    createdAt: serverTimestamp(),
+  });
+
+  const rattieImageUrl = buildRattieMailImageUrl();
+  const rattieBase64 = await getRattieMailStickerBase64();
+  const htmlBody = buildSfSwapCodeHtmlEmail({
+    partnerName: partName,
+    requesterName: reqName,
+    code,
+    rattieImageUrl: rattieBase64 ? 'cid:rattie' : rattieImageUrl,
+  });
+  const textBody = `Hi ${partName},\n\n${reqName} wants to swap Secret Friend assignments with you.\nIf you agreed, give them this 4-digit code: ${code}\nThe code expires in 30 minutes.\n\nHUB FOR YOUTH`;
+
+  const mailRes = await sendBrandedEmail(
+    {
+      event: 'password_reset_email',
+      to: partnerEmail,
+      userName: partName,
+      subject: `${SITE_BRAND.name} — Secret Friend Swap Code`,
+      siteName: SITE_BRAND.name,
+      teamSignature: SITE_BRAND.teamSignature,
+      developerEmail: SITE_BRAND.developerEmail,
+      rattieImageUrl,
+      rattieBase64,
+      textBody,
+      htmlBody,
+    },
+    webhookUrl,
+  );
+
+  if (!mailRes.ok) {
+    await deleteDoc(reqRef).catch(() => {});
+    throw fail(
+      'email_failed',
+      `Could not send the 4-digit confirmation email to ${partName} (${mailRes.reason || 'mailer error'}).`,
+    );
+  }
+
+  return {
+    requestId: reqRef.id,
+    partnerId,
+    partnerName: partName,
+    maskedEmail,
+  };
+}
+
+export async function confirmSecretFriendSwap({ requestId, requesterId, code, nameOf }) {
+  if (!requestId || !requesterId) throw fail('args', 'Missing swap request details.');
+  const cleanCode = String(code || '').trim();
+  if (!/^\d{4}$/.test(cleanCode)) {
+    throw fail('code_format', 'Enter the 4-digit confirmation code.');
+  }
+
+  const inputHash = await sha256Hex(`sf-swap|${requestId}|${cleanCode}`);
+  const reqRef = doc(db, 'sfSwapRequests', requestId);
+
+  const txResult = await runTransaction(db, async (tx) => {
+    const reqSnap = await tx.get(reqRef);
+    if (!reqSnap.exists()) {
+      return { ok: false, reason: 'missing', message: 'Swap request was not found.' };
+    }
+    const req = reqSnap.data() || {};
+    if (req.requesterId !== requesterId) {
+      return { ok: false, reason: 'forbidden', message: 'This swap request belongs to another participant.' };
+    }
+    if (req.status !== 'pending') {
+      return { ok: false, reason: 'state', message: 'This swap request is no longer pending.' };
+    }
+    if (typeof req.expiresAtMs === 'number' && Date.now() > req.expiresAtMs) {
+      tx.update(reqRef, { status: 'expired' });
+      return { ok: false, reason: 'expired', message: 'This 4-digit code has expired. Start a new swap request.' };
+    }
+
+    const maxAttempts = Number(req.maxAttempts) || 5;
+    const curAttempts = Number(req.attempts) || 0;
+    if (curAttempts >= maxAttempts) {
+      tx.update(reqRef, { status: 'locked' });
+      return { ok: false, reason: 'locked', message: 'Too many wrong attempts. Please request a new swap.' };
+    }
+
+    if (inputHash !== req.codeHash) {
+      const nextAttempts = curAttempts + 1;
+      const locked = nextAttempts >= maxAttempts;
+      tx.update(reqRef, {
+        attempts: nextAttempts,
+        ...(locked ? { status: 'locked' } : {}),
+      });
+      const left = Math.max(0, maxAttempts - nextAttempts);
+      return {
+        ok: false,
+        reason: locked ? 'locked' : 'mismatch',
+        message: locked
+          ? 'Too many incorrect codes. This swap request was cancelled — start a new swap.'
+          : `Incorrect 4-digit code. ${left} attempt${left === 1 ? '' : 's'} left.`,
+      };
+    }
+
+    const partnerId = req.partnerId;
+    const reqPlayerRef = doc(db, GAMES.sf.players, requesterId);
+    const partPlayerRef = doc(db, GAMES.sf.players, partnerId);
+    const [reqPSnap, partPSnap] = await Promise.all([tx.get(reqPlayerRef), tx.get(partPlayerRef)]);
+
+    const reqP = reqPSnap.exists() ? reqPSnap.data() : null;
+    const partP = partPSnap.exists() ? partPSnap.data() : null;
+    const targetA = reqP?.targetId || null;
+    const targetB = partP?.targetId || null;
+
+    const validState = Boolean(
+      isJoined(reqP)
+      && !reqP?.isDemo && !partP?.isDemo
+      && targetA && targetB
+      && reqP.revealed !== false
+      && targetA === req.requesterTargetId
+      && targetB === req.partnerTargetId
+      && targetA !== partnerId
+      && targetB !== requesterId
+      && targetA !== requesterId
+      && targetB !== partnerId
+      && targetA !== targetB,
+    );
+
+    if (!validState) {
+      tx.update(reqRef, { status: 'invalidated' });
+      return {
+        ok: false,
+        reason: 'blocked',
+        message: 'Sorry, the swap cannot be completed.',
+      };
+    }
+
+    const newReqTargetName = nameOf(targetB);
+    const newPartTargetName = nameOf(targetA);
+    const cleanReqName = nameOf(requesterId);
+    const cleanPartName = nameOf(partnerId);
+    const partnerAlreadyRevealed = partP?.revealed !== false;
+
+    tx.update(reqPlayerRef, {
+      targetId: targetB,
+      targetName: newReqTargetName,
+      swappedAt: serverTimestamp(),
+      lastSwappedWithId: partnerId,
+      lastSwappedWithName: cleanPartName,
+    });
+    tx.update(partPlayerRef, {
+      targetId: targetA,
+      targetName: newPartTargetName,
+      swappedAt: serverTimestamp(),
+      lastSwappedWithId: requesterId,
+      lastSwappedWithName: cleanReqName,
+    });
+    tx.set(doc(db, GAMES.sf.claims, targetB), { byUserId: requesterId });
+    tx.set(doc(db, GAMES.sf.claims, targetA), { byUserId: partnerId });
+    tx.update(reqRef, {
+      status: 'completed',
+      requesterOldTargetId: targetA,
+      requesterOldTargetName: newPartTargetName,
+      partnerOldTargetId: targetB,
+      partnerOldTargetName: newReqTargetName,
+      requesterNewTargetId: targetB,
+      requesterNewTargetName: newReqTargetName,
+      partnerNewTargetId: targetA,
+      partnerNewTargetName: newPartTargetName,
+      completedAtMs: Date.now(),
+      completedAt: serverTimestamp(),
+    });
+    tx.set(doc(collection(db, 'pointNotices')), {
+      userId: partnerId,
+      kind: 'admin',
+      amount: 0,
+      title: 'Secret Friend swapped!',
+      comment: partnerAlreadyRevealed
+        ? `${cleanReqName} confirmed your 4-digit code. Your new Secret Friend is ${newPartTargetName}.`
+        : `${cleanReqName} confirmed your 4-digit code. Your Secret Friend assignment was swapped — open Secret Friend whenever you are ready to reveal.`,
+      seen: false,
+      createdAt: serverTimestamp(),
+    });
+
+    return {
+      ok: true,
+      newTargetId: targetB,
+      newTargetName: newReqTargetName,
+      partnerId,
+      partnerName: cleanPartName,
+    };
+  });
+
+  if (!txResult.ok) {
+    throw fail(txResult.reason || 'swap_failed', txResult.message);
+  }
+  return txResult;
+}
+
+export async function cancelSecretFriendSwap({ requestId, requesterId }) {
+  if (!requestId || !requesterId) return;
+  const ref = doc(db, 'sfSwapRequests', requestId);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return;
+  const cur = snap.data() || {};
+  if (cur.requesterId === requesterId && cur.status === 'pending') {
+    await updateDoc(ref, { status: 'cancelled', cancelledAt: serverTimestamp() });
+  }
 }

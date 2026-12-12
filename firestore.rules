@@ -135,6 +135,16 @@ service cloud.firestore {
     match /sfQuestions/{id} { allow read, write: if isSignedIn(); }
     match /sfWardDaily/{id} { allow read, write: if isSignedIn(); }
     match /sfWardMessages/{id} { allow read, write: if isSignedIn(); }
+    match /sfSwapRequests/{id} {
+      allow read, delete: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(id) &&
+        incoming().requesterId is string &&
+        incoming().partnerId is string &&
+        incoming().requesterId != incoming().partnerId &&
+        incoming().status in ['pending', 'completed', 'cancelled', 'expired', 'locked', 'invalidated'] &&
+        incoming().codeHash is string && incoming().codeHash.size() == 64 &&
+        incoming().attempts is int && incoming().attempts >= 0 && incoming().attempts <= 10;
+    }
     match /kgPlayers/{id} { allow read, write: if isSignedIn(); }
     match /kgClaims/{id} { allow read, write: if isSignedIn(); }
     match /kgItemClaims/{id} { allow read, write: if isSignedIn(); }

@@ -619,7 +619,10 @@ export function AppProvider({ children }) {
     store.set(userId); setAccountId(userId);
   };
   const registerSelfAccount = async (payload) => {
-    const newId = await api.registerSelfAccount(payload, { webhookUrl: hubSettings?.notifyWebhookUrl });
+    const newId = await api.registerSelfAccount(payload, {
+      webhookUrl: hubSettings?.notifyWebhookUrl,
+      emailWebhookUrl: hubSettings?.resetEmailWebhookUrl,
+    });
     store.set(newId); setAccountId(newId);
     return newId;
   };
@@ -642,6 +645,14 @@ export function AppProvider({ children }) {
     await api.completePasswordReset({ userId, newPassword });
     store.set(userId); setAccountId(userId);
   };
+  const requestEmailConfirmation = (newEmail) =>
+    api.requestEmailConfirmation({ userId: accountId, newEmail }, { emailWebhookUrl: hubSettings?.resetEmailWebhookUrl });
+  const confirmEmailCode = (code) =>
+    api.confirmEmailCode({ userId: accountId, code });
+  const cancelEmailConfirmation = () =>
+    api.cancelEmailConfirmation(accountId);
+  const updateParticipantProfile = (payload) =>
+    api.updateParticipantProfile({ userId: accountId, ...payload });
   const logoutAccount = () => { store.set(null); setAccountId(null); setModal(null); };
 
   // --- admin ---
@@ -859,7 +870,7 @@ export function AppProvider({ children }) {
       openMissions, openNotifications, openBroadcast, openWheelSettings, openParticipant360,
       wheelPrefs, updateWheelPrefs, resetWheelPrefs,
       theme, setTheme, toggleTheme,
-      closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, verifyResetToken, confirmResetToken, verifyResetOobCode, confirmResetOobCode, completePasswordReset, logoutAccount, ...actions,
+      closeModal, tryAdminLogin, logoutAdmin, registerAccount, registerSelfAccount, loginAccount, loginByIdentifier, sendEmailPasswordReset, verifyResetToken, confirmResetToken, verifyResetOobCode, confirmResetOobCode, completePasswordReset, requestEmailConfirmation, confirmEmailCode, cancelEmailConfirmation, updateParticipantProfile, logoutAccount, ...actions,
     }}>
       {children}
     </AppContext.Provider>

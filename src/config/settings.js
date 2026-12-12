@@ -40,7 +40,7 @@ export const RESET_EMAIL_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfyc
 
 /* ---------- Rattie Patty (мишка) ---------- */
 export const GOSSIP_POINTS = 5;          // балів за один госіп
-export const GOSSIP_MIN_WORDS = 4;       // мінімум слів (більше трьох = 4+)
+export const GOSSIP_MIN_WORDS = 3;       // мінімум слів (від 3 слів)
 export const MAX_GOSSIP_LENGTH = 500;    // максимум символів
 
 export const TELEGRAM_ALERT_SCREENS = [

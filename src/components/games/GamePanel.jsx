@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import * as games from '../../firebase/games.js';
 import { isJoined } from '../../firebase/games.js';
@@ -6,6 +6,8 @@ import { useGame } from '../../hooks/useGame.js';
 import { useApp } from '../../context/AppContext.jsx';
 import { KILL_MOODS, KILL_STORY_MAX, SF_PROFILE_BONUS } from '../../config/settings.js';
 import { MOUSE_STICKERS } from '../../assets/mouse_stickers/index.js';
+
+const SWAP_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 // Secret friend: two doors — the profile of my person, and my own profile (a detailed one gives points once)
 function SfProfileCard({ me }) {
@@ -43,8 +45,8 @@ const COPY = {
 
 export default function GamePanel({ game }) {
   const c = COPY[game];
-  const { isAdmin, profile, openAccount, homeHidden, setHomeHidden } = useApp();
-  const { players, byId, playing, dead, nameOf, countryOfId, revealOpen } = useGame(game);
+  const { isAdmin, profile, openAccount, homeHidden, setHomeHidden, hubSettings } = useApp();
+  const { players, byId, playing, dead, nameOf, countryOfId, revealOpen, rosterLocked } = useGame(game);
   const [item, setItem] = useState('');
   const [msg, setMsg] = useState('');
   const [notice, setNotice] = useState('');
@@ -54,6 +56,12 @@ export default function GamePanel({ game }) {
   const [killOpen, setKillOpen] = useState(false);      // the short "how did it go" form before the next victim
   const [story, setStory] = useState('');
   const [mood, setMood] = useState('');
+  const [swapOpen, setSwapOpen] = useState(false);
+  const [swapPartnerId, setSwapPartnerId] = useState('');
+  const [swapCode, setSwapCode] = useState('');
+  const [pendingSwap, setPendingSwap] = useState(null);
+  const [swapBusy, setSwapBusy] = useState(false);
+  const [swapErr, setSwapErr] = useState('');
 
   const me = profile ? byId.get(profile.id) : null;
   const isDemoAccount = !!(profile?.isDemo || me?.isDemo);
@@ -63,6 +71,121 @@ export default function GamePanel({ game }) {
   const canReveal = revealOpen || isDemoAccount;
   const realPlayingIds = playing.filter((u) => !u.isDemo).map((u) => u.id);
   const pageHidden = Boolean(homeHidden?.[game === 'sf' ? 'secret-friend' : 'killer-game']);
+
+  useEffect(() => {
+    setSwapOpen(false);
+    setSwapErr('');
+    setSwapPartnerId('');
+    setSwapCode('');
+    if (game !== 'sf' || !profile?.id || isDemoAccount) {
+      setPendingSwap(null);
+      return undefined;
+    }
+    return games.subscribeMySfSwapRequest(profile.id, setPendingSwap);
+  }, [game, profile?.id, isDemoAccount]);
+
+  const swapCandidates = useMemo(() => {
+    if (game !== 'sf' || !profile?.id) return [];
+    const list = playing.filter((u) => u && !u.isDemo && u.id !== profile.id);
+    const counts = new Map();
+    list.forEach((u) => {
+      const k = String(u.name || '').trim().toLowerCase();
+      counts.set(k, (counts.get(k) || 0) + 1);
+    });
+    return list
+      .map((u) => {
+        const k = String(u.name || '').trim().toLowerCase();
+        const isDup = (counts.get(k) || 0) > 1;
+        const ctry = String(u.country || '').trim();
+        return {
+          ...u,
+          displayLabel: isDup && ctry ? `${u.name} (${ctry})` : u.name,
+          hasEmail: SWAP_EMAIL_RE.test(String(u.email || '').trim()),
+        };
+      })
+      .sort((a, b) => String(a.displayLabel || a.name || '').localeCompare(String(b.displayLabel || b.name || '')));
+  }, [game, profile?.id, playing]);
+
+  const handleStartSwap = async (e) => {
+    e.preventDefault();
+    if (!profile?.id || !swapPartnerId) return;
+    setSwapErr('');
+    if (isDemoAccount) {
+      setSwapErr('Demo accounts cannot swap Secret Friends.');
+      return;
+    }
+    const partnerP = byId.get(swapPartnerId);
+    const myTarget = me?.targetId || null;
+    const partnerTarget = partnerP?.targetId || null;
+    if (
+      !myTarget
+      || !partnerTarget
+      || partnerTarget === profile.id
+      || myTarget === swapPartnerId
+      || myTarget === profile.id
+      || partnerTarget === swapPartnerId
+      || myTarget === partnerTarget
+    ) {
+      setSwapErr('Sorry, the swap cannot be completed.');
+      return;
+    }
+    setSwapBusy(true);
+    try {
+      const res = await games.requestSecretFriendSwap({
+        requesterId: profile.id,
+        partnerId: swapPartnerId,
+        nameOf,
+        emailWebhookUrl: hubSettings?.resetEmailWebhookUrl,
+      });
+      setSwapPartnerId('');
+      setSwapCode('');
+      setSwapOpen(true);
+      setNotice(`4-digit confirmation code emailed to ${res.partnerName} (${res.maskedEmail}). Enter their code below to swap.`);
+    } catch (err) {
+      setSwapErr(err?.message || 'Sorry, the swap cannot be completed.');
+    } finally {
+      setSwapBusy(false);
+    }
+  };
+
+  const handleConfirmSwap = async (e) => {
+    e.preventDefault();
+    if (!profile?.id || !pendingSwap?.id) return;
+    setSwapErr('');
+    setSwapBusy(true);
+    try {
+      const res = await games.confirmSecretFriendSwap({
+        requestId: pendingSwap.id,
+        requesterId: profile.id,
+        code: swapCode,
+        nameOf,
+      });
+      setSwapCode('');
+      setSwapOpen(false);
+      setNotice(`✓ Swapped Secret Friends with ${res.partnerName}! Your new Secret Friend is ${res.newTargetName}.`);
+    } catch (err) {
+      setSwapErr(err?.message || 'Could not complete swap.');
+    } finally {
+      setSwapBusy(false);
+    }
+  };
+
+  const handleCancelSwap = async () => {
+    if (!profile?.id || !pendingSwap?.id) return;
+    setSwapErr('');
+    setSwapBusy(true);
+    try {
+      await games.cancelSecretFriendSwap({
+        requestId: pendingSwap.id,
+        requesterId: profile.id,
+      });
+      setSwapCode('');
+    } catch (err) {
+      setSwapErr(err?.message || 'Could not cancel swap.');
+    } finally {
+      setSwapBusy(false);
+    }
+  };
 
   const toggleOpenForAll = async () => {
     setMsg('');
@@ -98,7 +221,11 @@ export default function GamePanel({ game }) {
     setBusy(false);
   };
   const join = (e) => { e.preventDefault(); run(() => games.joinGame(game, profile.id, item)); };
-  const getName = () => run(async () => { await games.claimResult(game, profile.id, playing.map((u) => u.id), nameOf, countryOfId); setNotice(''); });
+  const getName = () => run(async () => {
+    const poolIds = isDemoAccount ? playing.map((u) => u.id) : realPlayingIds;
+    await games.claimResult(game, profile.id, poolIds, nameOf, countryOfId);
+    setNotice('');
+  });
   const finishKill = () => run(async () => {
     const victim = nameOf(me.targetId);
     const hasStory = story.trim().length > 0 || !!mood;
@@ -177,7 +304,11 @@ export default function GamePanel({ game }) {
         )}
 
         {profile && !enrolled && (
-          <p className="max-w-xl mx-auto text-center font-mono text-sm">You are not enabled for this game. Ask the organizers to add you.</p>
+          <p className="max-w-xl mx-auto text-center font-mono text-sm">
+            {rosterLocked
+              ? 'The participant list is already locked for this game — late registrations cannot join anymore.'
+              : 'You are not enabled for this game. Ask the organizers to add you.'}
+          </p>
         )}
 
         {/* killed */}
@@ -304,6 +435,128 @@ export default function GamePanel({ game }) {
               </div>
             )}
             <p className="text-sm font-medium">{c.hint}</p>
+            {game === 'sf' && (
+              <div
+                key={swapOpen || pendingSwap ? 'swap-card-open' : 'swap-card-closed'}
+                className="sf-card-flip border-[2.5px] sm:border-[3px] border-ink dark:border-line rounded-xl bg-white dark:bg-[#1B1E26] p-3.5 sm:p-4 shadow-b4 flex flex-col gap-3"
+              >
+                {pendingSwap ? (
+                  <form onSubmit={handleConfirmSwap} className="flex flex-col gap-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="tag bg-sun text-ink !text-[10px]">⏳ Swap verification pending</span>
+                      <span className="font-mono text-[11px] font-bold text-mute">With {pendingSwap.partnerName}</span>
+                    </div>
+                    <p className="text-xs sm:text-sm font-medium leading-snug">
+                      A 4-digit code was sent to <b>{pendingSwap.maskedEmail || `${pendingSwap.partnerName}’s email`}</b>. Ask <b>{pendingSwap.partnerName}</b> for the code and enter it below to mutually swap Secret Friends:
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]{4}"
+                        maxLength={4}
+                        value={swapCode}
+                        onChange={(e) => {
+                          setSwapCode(e.target.value.replace(/\D/g, '').slice(0, 4));
+                          setSwapErr('');
+                        }}
+                        placeholder="4-digit code"
+                        className="input !w-36 !py-1.5 text-center font-mono text-base font-extrabold tracking-[0.25em] !shadow-none"
+                        required
+                      />
+                      <button
+                        type="submit"
+                        disabled={swapBusy || swapCode.trim().length !== 4}
+                        className="btn bg-neon text-ink !px-3.5 !py-1.5 text-xs disabled:opacity-50"
+                      >
+                        {swapBusy ? 'Checking…' : 'Confirm swap ✓'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={swapBusy}
+                        onClick={handleCancelSwap}
+                        className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg !px-3 !py-1.5 text-xs disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    {swapErr && <p className="font-mono text-xs font-bold text-hot">{swapErr}</p>}
+                  </form>
+                ) : !swapOpen ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] sm:text-xs font-bold uppercase text-mute">Mutual swap</div>
+                      <p className="text-xs sm:text-sm font-medium leading-snug">
+                        Had an issue or want to change your Secret Friend? Find someone who wants to swap and use mutual swap.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setSwapOpen(true); setSwapErr(''); }}
+                      className="btn bg-[#FFE200] text-ink !px-3 !py-1.5 text-xs shrink-0"
+                    >
+                      ⇄ Swap Secret Friend
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleStartSwap} className="flex flex-col gap-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-extrabold uppercase">⇄ Mutual Secret Friend Swap</span>
+                      <button
+                        type="button"
+                        onClick={() => { setSwapOpen(false); setSwapErr(''); }}
+                        className="font-mono text-xs underline cursor-pointer"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="rounded-lg border-2 border-ink/20 bg-[#FFF6D6] text-ink p-2.5 text-xs leading-snug">
+                      <p className="font-bold">
+                        If an issue came up or for any reason you want to change your Secret Friend, find someone who wants to swap with you and follow these steps:
+                      </p>
+                      <ol className="list-decimal pl-4 mt-1 space-y-0.5 font-medium">
+                        <li>Choose the participant who agreed to swap with you from the list below (works even if they have not opened their Secret Friend yet).</li>
+                        <li>Press <b>Send 4-digit code</b> — 4 digits are emailed to them (unless one of you has the other’s or your own name).</li>
+                        <li>Ask them for those 4 digits and enter them in the form to swap.</li>
+                      </ol>
+                    </div>
+                    {swapCandidates.length === 0 ? (
+                      <p className="font-mono text-xs text-mute bg-paper border-2 border-ink/20 rounded-lg p-2.5">
+                        No other participants found in Secret Friend yet.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          value={swapPartnerId}
+                          onChange={(e) => { setSwapPartnerId(e.target.value); setSwapErr(''); }}
+                          className="input !py-1.5 text-xs flex-1 min-w-[200px] !shadow-none"
+                          required
+                        >
+                          <option value="">Choose participant to swap with…</option>
+                          {swapCandidates.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.displayLabel || u.name}{!u.hasEmail ? ' (no email)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="submit"
+                          disabled={swapBusy || !swapPartnerId}
+                          className="btn bg-cobalt text-white !px-3.5 !py-1.5 text-xs disabled:opacity-50"
+                        >
+                          {swapBusy ? 'Sending code…' : 'Send 4-digit code →'}
+                        </button>
+                      </div>
+                    )}
+                    {swapErr && (
+                      <p className="font-mono text-xs font-bold text-hot bg-[#FFE4EC] border-2 border-hot/40 rounded-lg px-2.5 py-2">
+                        ✕ {swapErr}
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
+            )}
             {game === 'sf' && <SfProfileCard me={me} />}
           </div>
         )}

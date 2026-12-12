@@ -11,11 +11,10 @@ import { buildOrderedWheelCatalog } from '../../utils/wheelItems.js';
 import { todayKey } from '../../firebase/punishment.js';
 import { reflectionLogStatus } from '../../firebase/reflection.js';
 import { computeDailyWindowState } from '../../utils/kyivTime.js';
+import { normalizeUrl, safeHttpUrl } from '../../utils/mission.js';
 
 function normalizeExternalUrl(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return '';
-  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+  return safeHttpUrl(raw) || normalizeUrl(raw);
 }
 
 export default function BottomBar() {
