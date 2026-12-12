@@ -287,7 +287,7 @@ export default function ResetPasswordPage() {
                 ✓ Password reset email sent to {accountEmail}!
               </div>
               <p className="text-sm text-[#4b4731] dark:text-mute">
-                Open the email from <b>{SITE_BRAND.teamSignature}</b> (check Spam/Promotions just in case) and click the reset link inside.
+                The email from <b>{SITE_BRAND.teamSignature}</b> may land in your Spam folder — don&apos;t forget to check Spam/Promotions! Open it and click the reset link inside.
               </p>
               <Link to="/" className="btn bg-white dark:bg-[#232732] text-ink dark:text-fg mx-auto">← Back to {SITE_BRAND.name}</Link>
             </div>

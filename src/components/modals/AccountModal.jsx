@@ -148,7 +148,7 @@ function ForgotPasswordForm({ onBack, next }) {
             ✓ Reset email sent to {sentEmail}!
           </div>
           <p className="text-sm text-[#4b4731] dark:text-[#C7CBD6]">
-            Open the link in your inbox (check spam too), choose a new password, and sign back in to <b>{SITE_BRAND.name}</b>.
+            Open the link in your inbox — the email may land in your Spam folder, so don&apos;t forget to check Spam! Choose a new password and sign back in to <b>{SITE_BRAND.name}</b>.
           </p>
           <button type="button" onClick={onBack} className="btn bg-sun text-ink w-full">
             Return to Sign in
@@ -366,6 +366,9 @@ function AuthForm({ next }) {
                 }
               }}
             />
+            <span className="font-mono text-[10px] text-mute normal-case">
+              We&apos;ll send your welcome email here — it may land in Spam, don&apos;t forget to check your Spam folder!
+            </span>
             {email.trim() && unregisteredList.some((u) => (u.emailLower || u.email || '').trim().toLowerCase() === email.trim().toLowerCase()) && (
               <span className="font-mono text-[11px] font-bold text-[#146534] normal-case">
                 ✓ Email matched pre-registered participant slot — your profile will attach automatically!
@@ -498,7 +501,7 @@ function Account() {
       setProfileMode('code');
       setProfileNotice({
         kind: 'ok',
-        text: `4-digit code sent to ${clean}. Check Inbox (and Spam folder too).`,
+        text: `4-digit code sent to ${clean}. Note: it may land in your Spam folder — don't forget to check Spam!`,
       });
     } catch (err) {
       setProfileNotice({ kind: 'err', text: err.message || 'Could not send confirmation code.' });
@@ -542,7 +545,7 @@ function Account() {
         setProfileMode('code');
         setProfileNotice({
           kind: 'ok',
-          text: `${nameChanged || countryChanged ? 'Profile updated! ' : ''}4-digit code sent to ${cleanEmail}. Check Inbox (and Spam too).`,
+          text: `${nameChanged || countryChanged ? 'Profile updated! ' : ''}4-digit code sent to ${cleanEmail}. It may land in Spam — don't forget to check your Spam folder!`,
         });
       } else {
         setProfileMode('view');
@@ -733,7 +736,7 @@ function Account() {
         {!profile.isDemo && activeMode === 'code' && (
           <form onSubmit={handleConfirmCode} className="border-2 border-ink dark:border-line rounded-lg bg-white dark:bg-[#1B1E26] px-2.5 py-2.5 flex flex-col gap-2">
             <p className="font-mono text-[10px] text-ink dark:text-fg leading-snug">
-              Confirming email: <b>{pendingEmail || emailInput || profile.email}</b>. Enter the 4-digit code (check Spam too):
+              Confirming email: <b>{pendingEmail || emailInput || profile.email}</b>. Enter the 4-digit code below. <b>Note:</b> the email may land in your Spam folder — don&apos;t forget to check Spam!
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <input

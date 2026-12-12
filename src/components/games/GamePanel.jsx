@@ -140,7 +140,7 @@ export default function GamePanel({ game }) {
       setSwapPartnerId('');
       setSwapCode('');
       setSwapOpen(true);
-      setNotice(`4-digit confirmation code emailed to ${res.partnerName} (${res.maskedEmail}). Enter their code below to swap.`);
+      setNotice(`4-digit confirmation code emailed to ${res.partnerName} (${res.maskedEmail}). Remind them it may land in Spam — don't forget to check the Spam folder!`);
     } catch (err) {
       setSwapErr(err?.message || 'Sorry, the swap cannot be completed.');
     } finally {
@@ -447,7 +447,7 @@ export default function GamePanel({ game }) {
                       <span className="font-mono text-[11px] font-bold text-mute">With {pendingSwap.partnerName}</span>
                     </div>
                     <p className="text-xs sm:text-sm font-medium leading-snug">
-                      A 4-digit code was sent to <b>{pendingSwap.maskedEmail || `${pendingSwap.partnerName}’s email`}</b>. Ask <b>{pendingSwap.partnerName}</b> for the code and enter it below to mutually swap Secret Friends:
+                      A 4-digit code was sent to <b>{pendingSwap.maskedEmail || `${pendingSwap.partnerName}’s email`}</b> (it may land in Spam — don&apos;t forget to check the Spam folder!). Ask <b>{pendingSwap.partnerName}</b> for the code and enter it below to mutually swap Secret Friends:
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <input
@@ -516,7 +516,7 @@ export default function GamePanel({ game }) {
                       </p>
                       <ol className="list-decimal pl-4 mt-1 space-y-0.5 font-medium">
                         <li>Choose the participant who agreed to swap with you from the list below (works even if they have not opened their Secret Friend yet).</li>
-                        <li>Press <b>Send 4-digit code</b> — 4 digits are emailed to them (unless one of you has the other’s or your own name).</li>
+                        <li>Press <b>Send 4-digit code</b> — 4 digits are emailed to them (remind them not to forget to check their Spam folder too, unless one of you has the other’s or your own name).</li>
                         <li>Ask them for those 4 digits and enter them in the form to swap.</li>
                       </ol>
                     </div>
