@@ -864,10 +864,10 @@ export default function Mascot() {
                 >
                   <span className="inline-flex items-center gap-1.5 font-mono font-black text-[11px] tracking-wide uppercase">
                     <img src={DEAL_STICKERS.ask} alt="" draggable={false} className="w-5 h-5 object-contain shrink-0" />
-                    Rattie&apos;s Secret Deal
+                    Rattie&apos;s Secret
                   </span>
                   <span className="bg-[#FFB703] border-2 border-ink rounded-md px-1.5 py-0.5 font-mono font-black text-[10px] text-ink shadow-[1px_1px_0_#111] shrink-0">
-                    DEAL
+                    OPEN
                   </span>
                 </button>
               </div>

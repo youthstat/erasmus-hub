@@ -63,6 +63,13 @@ export const SECRET_DEAL_MODES = {
     badgeCls: 'bg-cobalt text-white',
     summary: 'Special deal offered by Organizers — accept and complete it to earn points; declining costs 0 PTS.',
   },
+  secret_message: {
+    id: 'secret_message',
+    label: 'Anonymous Secret Message',
+    shortLabel: 'Secret Message',
+    badgeCls: 'bg-[#FF94B8] text-ink',
+    summary: 'Send a free anonymous personal message to any participant (0 PTS).',
+  },
 };
 
 export const SECRET_DEAL_TIERS = {
@@ -96,6 +103,8 @@ export const SECRET_DEAL_STATUS = {
   no: 'Declined',
   fold: 'Withdrawn',
   done: 'Completed',
+  unread: 'Unread Message',
+  read: 'Read',
 };
 
 export const SEED_SECRET_DEAL_TASKS = [
@@ -345,12 +354,12 @@ export async function createSecretDeal({
     throw fail('terms', 'Write your proposal message.');
   }
 
-  // Daily limit check (max 3 proposals per participant per day)
+  // Daily limit check (max 3 deals or secret messages per participant per day combined)
   const dayKey = todayDealKey();
   const mineSnap = await getDocs(query(collection(db, 'secretDeals'), where('userId', '==', userId)));
   const sentToday = mineSnap.docs.filter((docSnap) => docSnap.data()?.dayKey === dayKey).length;
   if (sentToday >= SECRET_DEAL_DAILY_LIMIT) {
-    throw fail('limit', `Daily limit reached: you can send up to ${SECRET_DEAL_DAILY_LIMIT} Secret Deals per day.`);
+    throw fail('limit', `Daily limit reached: you can send up to ${SECRET_DEAL_DAILY_LIMIT} deals or secret messages per day.`);
   }
 
   const dealRef = doc(collection(db, 'secretDeals'));
@@ -445,9 +454,9 @@ export async function createSecretDeal({
   if (cleanTargetType === 'admin') {
     dispatchAdminAlert({
       event: 'secret_deal',
-      title: `🃏 Secret Deal (${SECRET_DEAL_MODES[cleanMode]?.shortLabel || cleanMode}) · ${cleanPrice} PTS`,
+      title: `🃏 Rattie's Secret (${SECRET_DEAL_MODES[cleanMode]?.shortLabel || cleanMode}) · ${cleanPrice} PTS`,
       caseNo: 'DEAL',
-      category: "Rattie's Secret Deal",
+      category: "Rattie's Secret",
       priority: 'normal',
       from: cleanUserName,
       message: `${cleanUserName} sent a ${SECRET_DEAL_MODES[cleanMode]?.label || 'proposal'}: "${cleanTitle || cleanWant || cleanGive || 'Secret Deal'}" (${cleanPrice} PTS).`,
@@ -457,6 +466,139 @@ export async function createSecretDeal({
   }
 
   return dealRef.id;
+}
+
+/* ---------- free anonymous personal secret message (0 PTS, no name revealed) ---------- */
+export async function sendSecretMessage({
+  userId,
+  userName,
+  targetUserId,
+  targetUserName = '',
+  subject = '',
+  message = '',
+}) {
+  if (!userId) throw fail('auth', 'Sign in first to send a Secret Message.');
+  if (!targetUserId) throw fail('target', 'Choose who you want to send this message to.');
+  if (targetUserId === userId) throw fail('target', 'Choose another participant.');
+
+  const cleanSubject = String(subject || '').trim().slice(0, 80);
+  const cleanMessage = String(message || '').trim().slice(0, 800);
+  if (cleanMessage.length < 2) {
+    throw fail('message', 'Write your secret message (at least 2 characters).');
+  }
+
+  const cleanUserName = String(userName || 'Participant').trim().slice(0, 60);
+  const cleanTargetName = String(targetUserName || '').trim().slice(0, 60);
+  const dayKey = todayDealKey();
+
+  // Shared daily limit check (max 3 deals or secret messages per participant per day combined)
+  const mineSnap = await getDocs(query(collection(db, 'secretDeals'), where('userId', '==', userId)));
+  const sentToday = mineSnap.docs.filter((docSnap) => docSnap.data()?.dayKey === dayKey).length;
+  if (sentToday >= SECRET_DEAL_DAILY_LIMIT) {
+    throw fail('limit', `Daily limit reached: you can send up to ${SECRET_DEAL_DAILY_LIMIT} deals or secret messages per day.`);
+  }
+
+  const msgRef = doc(collection(db, 'secretDeals'));
+
+  await runTransaction(db, async (tx) => {
+    const [uSnap, tSnap] = await Promise.all([
+      tx.get(doc(db, 'users', userId)),
+      tx.get(doc(db, 'users', targetUserId)),
+    ]);
+    if (!uSnap.exists()) throw fail('user', 'Participant account not found.');
+    if (!tSnap.exists()) throw fail('target', 'Selected participant account was not found.');
+
+    const verifiedTargetName = String(tSnap.data()?.name || cleanTargetName || 'Participant').slice(0, 60);
+    const headline = cleanSubject || 'Anonymous Secret Message';
+
+    tx.set(msgRef, {
+      userId,
+      userName: cleanUserName,
+      targetType: 'participant',
+      targetUserId,
+      targetUserName: verifiedTargetName,
+      anonymous: true,
+      issuedByAdmin: false,
+      kind: 'secret_message',
+      mode: 'secret_message',
+      cardKey: 'message',
+      cardName: 'Secret Message',
+      cardPts: 0,
+      taskId: null,
+      taskTitle: headline,
+      targetOrganizer: '',
+      give: cleanMessage,
+      want: '',
+      notes: '',
+      price: 0,
+      heldPoints: 0,
+      pointsDirection: 'none',
+      feePaid: 0,
+      counterBy: '',
+      counterPrice: null,
+      counterTerms: '',
+      dayKey,
+      status: 'unread',
+      reply: '',
+      adminNote: '',
+      reportReason: '',
+      reportedById: '',
+      reportedByName: '',
+      proofPhoto: '',
+      proofLink: '',
+      proofNote: '',
+      proofRejectReason: '',
+      lost: false,
+      finalDelta: 0,
+      result: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    tx.set(doc(collection(db, 'pointNotices')), {
+      userId: targetUserId,
+      kind: 'secret_message',
+      dealId: msgRef.id,
+      tab: 'incoming',
+      amount: 0,
+      title: '💌 New Secret Message',
+      comment: `Anonymous message: "${cleanMessage.slice(0, 140)}${cleanMessage.length > 140 ? '…' : ''}"`,
+      seen: false,
+      createdAt: serverTimestamp(),
+    });
+  });
+
+  return msgRef.id;
+}
+
+export async function markSecretMessageRead(messageId, recipientId) {
+  if (!messageId || !recipientId) return;
+  const ref = doc(db, 'secretDeals', messageId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const cur = snap.data();
+    if (cur.targetUserId !== recipientId || cur.mode !== 'secret_message') return;
+    if (cur.status !== 'unread') return;
+    tx.update(ref, {
+      status: 'read',
+      readAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  });
+
+  try {
+    const noticesSnap = await getDocs(
+      query(collection(db, 'pointNotices'), where('userId', '==', recipientId)),
+    );
+    await Promise.all(
+      noticesSnap.docs
+        .filter((d) => d.data()?.dealId === messageId)
+        .map((d) => deleteDoc(d.ref)),
+    );
+  } catch {
+    // Non-critical notice cleanup
+  }
 }
 
 /* ---------- admin sends a deal to all or selected participants ---------- */
@@ -568,9 +710,10 @@ export async function respondP2PSecretDeal(
     const cur = snap.data();
 
     if (cur.targetType !== 'participant' || cur.targetUserId !== recipientId) {
-      throw fail('forbidden', 'This deal is not addressed to you.');
+      throw fail('forbidden', 'This item is not addressed to you.');
     }
-    if (cur.status !== 'wait') {
+    const isMessageReport = cur.mode === 'secret_message' && action === 'report' && (cur.status === 'unread' || cur.status === 'read');
+    if (cur.status !== 'wait' && !isMessageReport) {
       throw fail('state', 'This deal has already been answered.');
     }
 
@@ -756,12 +899,12 @@ export async function respondP2PSecretDeal(
   if (action === 'report') {
     dispatchAdminAlert({
       event: 'secret_deal',
-      title: '⚑ Reported Secret Deal',
+      title: '⚑ Reported in Rattie\'s Secret',
       caseNo: 'REPORT',
-      category: "Rattie's Secret Deal · Conduct Report",
+      category: "Rattie's Secret · Conduct Report",
       priority: 'urgent',
       from: 'Participant Report',
-      message: `A Secret Deal was flagged for organizer review: "${cleanNote}". Open Admin → Secret Deal to review.`,
+      message: `A message or deal was flagged for organizer review: "${cleanNote}". Open Admin → Rattie's Secret to review.`,
       adminEmail: ADMIN_NOTIFY_EMAIL,
       createdAt: new Date().toISOString(),
     });
@@ -989,7 +1132,7 @@ export async function respondSecretDeal(dealId, { decision, reply = '', price = 
           : 'Complete your deal and submit confirmation notes to earn your points.'
         : decision === 'no'
           ? 'Organizers declined/cancelled this proposal — you receive 0 PTS.'
-          : 'Open Rattie’s Secret Deal to read the response.';
+          : 'Open Rattie’s Secret to read the response.';
       tx.set(doc(collection(db, 'pointNotices')), {
         userId: cur.userId,
         kind: 'admin',

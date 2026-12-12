@@ -331,18 +331,18 @@ export default function App() {
                     ? '⚑ Respect Concern Reported'
                     : secretDealAlert.status === 'proof_pending'
                       ? '📝 Secret Deal Proof Notes'
-                      : "🃏 New Rattie's Secret Deal"}
+                      : "🃏 New Rattie's Secret"}
                 </div>
                 <div className="font-extrabold text-sm uppercase leading-tight mt-0.5 truncate">
                   {secretDealAlert.status === 'reported'
-                    ? `${secretDealAlert.reportedByName || 'Recipient'} reported ${secretDealAlert.userName || 'Sender'} (${secretDealAlert.price || 0} PTS)`
+                    ? `${secretDealAlert.reportedByName || 'Recipient'} reported ${secretDealAlert.mode === 'secret_message' ? 'a Secret Message' : `${secretDealAlert.userName || 'Sender'} (${secretDealAlert.price || 0} PTS)`}`
                     : `${secretDealAlert.userName || 'Participant'} · ${secretDealAlert.price || 0} PTS`}
                 </div>
                 <p className={`font-mono text-xs mt-0.5 truncate ${
                   secretDealAlert.status === 'reported' ? 'text-white/90' : 'text-ink/85'
                 }`}>
                   {secretDealAlert.status === 'reported'
-                    ? (secretDealAlert.reportReason || 'See Secret Deal Inbox')
+                    ? (secretDealAlert.reportReason || "See Rattie's Secret Inbox")
                     : (secretDealAlert.taskTitle || secretDealAlert.give || 'Proposal')}
                 </p>
                 <Link
@@ -352,7 +352,7 @@ export default function App() {
                     secretDealAlert.status === 'reported' ? 'bg-white text-ink' : 'bg-ink text-[#FFB703]'
                   }`}
                 >
-                  Open Secret Deal Inbox →
+                  Open Rattie&apos;s Secret Inbox →
                 </Link>
               </div>
               <button

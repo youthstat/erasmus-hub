@@ -215,7 +215,7 @@ export default function HelpPage() {
                         className="input"
                         rows={3}
                         maxLength={500}
-                        placeholder="e.g. Don't understand the rules of Rattie's Secret Deal, or need help with today's session task"
+                        placeholder="e.g. Don't understand the rules of Rattie's Secret, or need help with today's session task"
                         value={f.text}
                         onChange={set('text')}
                       />

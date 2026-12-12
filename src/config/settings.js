@@ -74,9 +74,9 @@ export const TELEGRAM_ALERT_SCREENS = [
   },
   {
     id: 'secret_deal',
-    label: "Rattie's Secret Deal",
-    screen: 'Secret Deal Page',
-    description: 'Proposals/dares to Organizers, proof notes, or reported deals.',
+    label: "Rattie's Secret",
+    screen: "Rattie's Secret Page",
+    description: 'Proposals/dares to Organizers, proof notes, or reported deals/messages.',
     sticker: V2_STICKERS.uiHandshake,
   },
   {

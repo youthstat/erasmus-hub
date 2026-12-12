@@ -164,7 +164,7 @@ export default function AdminPage() {
         { id: 'punishment', icon: V2_STICKERS.mouseBox, label: 'Punish Box', labelDesktop: 'Punishment Box', cls: 'bg-[#FF94B8] text-ink', node: <PunishmentAdminPanel /> },
         { id: 'game2048', icon: V2_STICKERS.mouseGamepad, label: 'Rattie 2048', labelDesktop: 'Rattie 2048', cls: 'bg-[#B89CFF] text-ink', node: <Game2048AdminPanel /> },
         { id: 'heists', icon: MOUSE_STICKERS.mouseThief, label: 'Heists', labelDesktop: 'Rattie Heists', badge: pendingSteals.length, cls: 'bg-[#FF4B72] text-white', node: <HeistAdminPanel /> },
-        { id: 'secret-deal', icon: DEAL_STICKERS.ask, label: 'Secret Deal', labelDesktop: "Rattie's Secret Deal", badge: pendingSecretDealsCount, cls: 'bg-[#1F172E] text-[#FFB703]', node: <SecretDealAdminPanel /> },
+        { id: 'secret-deal', icon: DEAL_STICKERS.ask, label: "Rattie's Secret", labelDesktop: "Rattie's Secret", badge: pendingSecretDealsCount, cls: 'bg-[#1F172E] text-[#FFB703]', node: <SecretDealAdminPanel /> },
         { id: 'reflection', icon: V2_STICKERS.mouseHeart, label: 'Reflection', labelDesktop: 'Daily Reflection', badge: pendingReflectionCount > 0 ? pendingReflectionCount : reflectionLogs.length, cls: 'bg-cobalt text-white', node: <ReflectionAdminPanel onDirtyChange={setWindowDirty} /> },
         { id: 'crocodile', icon: kawaiiDragon, label: 'Crocodile', labelDesktop: 'Crocodile Phrases', cls: 'bg-[#00E676] text-ink', node: <CrocodileAdminPanel /> },
         { id: 'erasmus', icon: HUB_STICKERS.erasmusBadge, label: 'Erasmus+', labelDesktop: 'Erasmus+ Claims', cls: 'bg-[#FFE200] text-ink', node: <ErasmusAdminPanel /> },

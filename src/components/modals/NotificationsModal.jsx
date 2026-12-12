@@ -72,7 +72,7 @@ export default function NotificationsModal() {
   const personalNotices = (myNotices || []).filter((n) => n.kind !== 'admin');
   const adminNotices = (myNotices || []).filter((n) => n.kind === 'admin');
   const pendingIncomingDeals = (incomingSecretDeals || []).filter(
-    (d) => d.status === 'wait' || (d.issuedByAdmin && d.status === 'deal'),
+    (d) => d.status === 'wait' || d.status === 'unread' || (d.issuedByAdmin && d.status === 'deal'),
   );
   const noticeDealIds = new Set(personalNotices.filter((n) => n.dealId).map((n) => n.dealId));
   const extraIncomingDeals = pendingIncomingDeals.filter((d) => !noticeDealIds.has(d.id));
@@ -290,6 +290,32 @@ export default function NotificationsModal() {
           ))}
 
           {extraIncomingDeals.map((d) => {
+            if (d.mode === 'secret_message') {
+              return (
+                <button
+                  key={`sd-${d.id}`}
+                  type="button"
+                  onClick={() => {
+                    closeModal();
+                    navigate('/secret-deal?tab=incoming');
+                  }}
+                  className="w-full text-left border-2 border-ink rounded-xl p-2.5 bg-[#FFE8F3] text-ink hover:bg-[#FFD6EA] shadow-b2 flex items-start justify-between gap-2 cursor-pointer transition"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="font-mono text-[10px] font-extrabold uppercase text-ink">
+                      💌 New Secret Message
+                    </div>
+                    <div className="font-bold text-xs truncate mt-0.5">
+                      From Anonymous Participant
+                    </div>
+                    <p className="text-[11px] text-ink/80 truncate">{d.give || d.taskTitle}</p>
+                  </div>
+                  <span className="tag bg-ink text-white !text-[9px] shrink-0">
+                    Read →
+                  </span>
+                </button>
+              );
+            }
             const needsProof = d.status === 'deal';
             return (
               <button
@@ -322,6 +348,48 @@ export default function NotificationsModal() {
           })}
 
           {personalNotices.map((n) => {
+            if (n.kind === 'secret_message') {
+              return (
+                <div
+                  key={n.id}
+                  className="border-2 border-ink rounded-lg p-2.5 shadow-b2 flex items-center justify-between gap-2 bg-[#FFE8F3] text-ink"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissNotice(n.id);
+                      closeModal();
+                      navigate(`/secret-deal?tab=${n.tab || 'incoming'}`);
+                    }}
+                    className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                  >
+                    <img
+                      src={MOUSE_STICKERS.mouseLoveNote}
+                      alt=""
+                      className="w-6 h-6 object-contain shrink-0"
+                      draggable={false}
+                    />
+                    <div className="min-w-0 flex-1 text-[11px]">
+                      <div className="font-extrabold uppercase leading-tight">
+                        {n.title || '💌 New Secret Message'}
+                      </div>
+                      {n.comment && <p className="text-[10px] mt-0.5 break-words leading-snug">{n.comment}</p>}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dismissNotice(n.id);
+                      closeModal();
+                      navigate(`/secret-deal?tab=${n.tab || 'incoming'}`);
+                    }}
+                    className="tag bg-ink text-white !text-[9px] cursor-pointer shrink-0"
+                  >
+                    Read →
+                  </button>
+                </div>
+              );
+            }
             if (n.kind === 'secret_deal') {
               return (
                 <div

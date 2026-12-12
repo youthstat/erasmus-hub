@@ -328,9 +328,9 @@ export function AppProvider({ children }) {
                   ? '⚑ Respect Concern Reported'
                   : newest.status === 'proof_pending'
                     ? '📝 Secret Deal Proof Notes'
-                    : "🃏 New Rattie's Secret Deal";
+                    : "🃏 New Rattie's Secret";
                 const bodyText = newest.status === 'reported'
-                  ? `${newest.reportedByName || 'Recipient'} reported ${newest.userName || 'Sender'} (${newest.price || 0} PTS)`
+                  ? `${newest.reportedByName || 'Recipient'} reported ${newest.mode === 'secret_message' ? 'a Secret Message sender' : (newest.userName || 'Sender')}${newest.mode === 'secret_message' ? '' : ` (${newest.price || 0} PTS)`}`
                   : `${newest.userName || 'Participant'} · ${newest.taskTitle || 'Proposal'}`;
                 new window.Notification(titleText, { body: bodyText });
               } catch { /* ignore notification errors */ }
@@ -548,7 +548,9 @@ export function AppProvider({ children }) {
   const extraIncomingSecretCount = useMemo(() => {
     const noticeDealIds = new Set(myNotices.filter((n) => n.dealId).map((n) => n.dealId));
     return incomingSecretDeals.filter(
-      (d) => (d.status === 'wait' || (d.issuedByAdmin && d.status === 'deal')) && !noticeDealIds.has(d.id),
+      (d) =>
+        (d.status === 'wait' || d.status === 'unread' || (d.issuedByAdmin && d.status === 'deal')) &&
+        !noticeDealIds.has(d.id),
     ).length;
   }, [incomingSecretDeals, myNotices]);
 
@@ -830,6 +832,12 @@ export function AppProvider({ children }) {
       userId: accountId,
       userName: profile?.name || 'Participant',
     }),
+    sendSecretMessage: (payload) => secretDealApi.sendSecretMessage({
+      ...payload,
+      userId: accountId,
+      userName: profile?.name || 'Participant',
+    }),
+    markSecretMessageRead: (messageId) => secretDealApi.markSecretMessageRead(messageId, accountId),
     sendAdminSecretDeal: (payload) => secretDealApi.sendAdminSecretDeal({
       ...payload,
       allUsers: users,

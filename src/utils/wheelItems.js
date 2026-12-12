@@ -63,7 +63,7 @@ export const WHEEL_ITEM_CATALOG = [
   { id: 'reflection', label: 'Reflection', img: V2_STICKERS.uiHeart, to: '/reflection', gate: 'reflection' },
   { id: 'daily-voting', label: 'Voting', img: CUSTOM_STICKERS.dailyVoting, to: '/daily-voting', gate: 'daily-voting' },
   { id: 'secret-friend', label: 'Secret Friend', img: V2_STICKERS.uiGift, to: '/secret-friend', gate: 'secret-friend' },
-  { id: 'secret-deal', label: 'Secret Deal', img: V2_STICKERS.uiHandshake, to: '/secret-deal', gate: 'secret-deal' },
+  { id: 'secret-deal', label: "Rattie's Secret", img: V2_STICKERS.uiHandshake, to: '/secret-deal', gate: 'secret-deal' },
   { id: 'killer-game', label: 'Killer', img: V2_STICKERS.uiBoom, to: '/killer-game', gate: 'killer-game' },
   { id: 'crocodile', label: 'Crocodile', img: HUB_STICKERS.crocodileMascot, to: '/crocodile', gate: 'crocodile' },
   { id: 'mouse-run', label: '2048', img: V2_STICKERS.uiGamepad, to: '/mouse-run', gate: 'mouse-run' },

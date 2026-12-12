@@ -262,7 +262,7 @@ export default function SecretDealAdminPanel() {
         <img src={DEAL_STICKERS.look} alt="" className="w-14 h-14 object-contain shrink-0" draggable={false} />
         <div className="flex-1 min-w-[200px]">
           <h3 className="font-extrabold uppercase text-base text-[#FFB703]">
-            Rattie&apos;s Secret Deal · Admin Inbox
+            Rattie&apos;s Secret · Admin Inbox
           </h3>
           <p className="text-xs text-white/85 mt-0.5">
             All participant deals, custom proposals, organizer dares (1× stake if fulfilled, 0 PTS if declined), and completion proof notes arrive directly here in real time.
@@ -417,7 +417,9 @@ export default function SecretDealAdminPanel() {
                       </span>
                     </div>
                     <span className="tag bg-white dark:bg-[#232732] text-ink dark:text-fg !text-[10px] tabular-nums">
-                      Offered {d.price} PTS · Already deducted −{Math.abs(d.finalDelta || d.price * 2)} PTS
+                      {d.mode === 'secret_message'
+                        ? 'Secret Message (Free · 0 PTS)'
+                        : `Offered ${d.price} PTS · Already deducted −${Math.abs(d.finalDelta || d.price * 2)} PTS`}
                     </span>
                   </div>
 

@@ -14,7 +14,7 @@ const TABS = [
   ['all', '📋 Everything'],
   ['missions', '🎯 Missions'],
   ['heists', '🕵️ Heists'],
-  ['secret-deal', '🃏 Secret Deal'],
+  ['secret-deal', "🃏 Rattie's Secret"],
   ['reflections', '🪞 Reflections'],
   ['passwords', '🔑 Password Help'],
   ['punishments', '📦 Punishments'],
