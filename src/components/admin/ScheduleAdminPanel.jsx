@@ -676,6 +676,9 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
                         <span className="font-mono text-[10px] font-extrabold uppercase">
                           Block #{sIdx + 1}
                         </span>
+                        <span className={`tag !text-[9px] !py-0 !px-1.5 ${cat.badge || 'bg-paper text-ink'}`}>
+                          {cat.label}
+                        </span>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1">
@@ -789,7 +792,7 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
                           className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
                           placeholder="Instructions, what to bring, reminders…"
                           value={s.notes || ''}
-                          onChange={(e) => updateSlot(activeDay.id, s.id, { notes: e.target.value })}
+                          onChange={(e) => updateSlot(activeDay.id, s.id, { notes: e.target.value, notesCustom: true })}
                         />
                       </label>
                     </div>

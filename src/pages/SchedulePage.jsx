@@ -54,7 +54,7 @@ function CulturalNightSection({ dayId, slot, groups, profile, isAdmin, openAccou
 
   return (
     <div
-      className="mt-1.5 border-2 border-ink dark:border-line rounded-lg bg-white dark:bg-[#1B1E26] text-ink dark:text-fg p-2.5 flex flex-col gap-2"
+      className="mt-1.5 border-2 border-ink dark:border-line rounded-lg bg-paper dark:bg-[#232732] text-ink dark:text-fg p-2.5 flex flex-col gap-2"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -274,41 +274,52 @@ function SlotCard({
           onToggle();
         }
       } : undefined}
-      className={`border-2 ${cat.border || 'border-ink'} rounded-xl ${compact ? 'p-1.5' : 'p-2 sm:p-2.5'} transition-all ${cat.bg} ${cat.text || 'text-ink'} ${
+      className={`border-2 ${cat.border || 'border-ink dark:border-line'} rounded-xl ${compact ? 'py-1 px-1.5' : 'py-1 px-2 sm:py-1.5 sm:px-2.5'} transition-all ${cat.bg} ${cat.text || 'text-ink dark:text-fg'} ${
         isInteractive ? 'cursor-pointer hover:-translate-y-0.5 shadow-b2 hover:shadow-b4' : 'shadow-b2'
       }`}
     >
-      <div className={`flex items-start ${compact ? 'gap-1.5' : 'gap-2'}`}>
-        <div className={`${compact ? 'w-6 h-6' : 'w-7 h-7'} rounded-lg border-2 border-ink bg-white flex items-center justify-center shrink-0`}>
-          <img src={stickerSrc} alt="" className={`${compact ? 'w-4 h-4' : 'w-5 h-5'} object-contain`} draggable={false} />
-        </div>
+      {compact ? (
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="w-7 h-7 sm:w-8 sm:h-8 p-0.5 rounded-lg border-[1.5px] border-ink dark:border-line bg-paper flex items-center justify-center shrink-0 shadow-[1px_1px_0_#111]">
+                <img src={stickerSrc} alt="" className="w-full h-full object-contain" draggable={false} />
+              </div>
 
-        <div className="min-w-0 flex-1">
-          <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-sans ${compact ? 'text-[9.5px]' : 'text-[10px] sm:text-[10.5px]'} font-semibold ${cat.sub || 'text-ink/85'}`}>
-            <span className={`font-mono bg-white border-[1.5px] border-ink rounded px-1 py-0 text-ink font-extrabold tabular-nums shadow-[1px_1px_0_#111] ${compact ? 'text-[9px]' : 'text-[9.5px]'}`}>
-              {slot.time || 'TBA'}
-            </span>
-            <span>{cat.label}</span>
-            {slot.optional && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className={`italic font-bold ${cat.optional || 'text-hot'}`}>*not mandatory</span>
-              </>
-            )}
-            {slot.location && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{slot.location}</span>
-              </>
-            )}
+              <div className="min-w-0 flex-1">
+                <h3 className={`font-sans font-extrabold text-[11.5px] leading-snug tracking-[-0.01em] ${cat.text || 'text-ink dark:text-fg'} break-words`}>
+                  {slot.title}
+                </h3>
+
+                {(slot.optional || slot.location) && (
+                  <div className={`flex flex-wrap items-center gap-x-1 font-sans text-[9.5px] font-semibold ${cat.sub || 'text-mute'} mt-0.5`}>
+                    {slot.optional && (
+                      <span className={`italic font-bold ${cat.optional || 'text-hot'}`}>*not mandatory</span>
+                    )}
+                    {slot.optional && slot.location && <span aria-hidden="true">·</span>}
+                    {slot.location && <span>{slot.location}</span>}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0 self-center">
+              <span className={`font-mono border-[1.5px] border-ink rounded-md px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums shadow-[1px_1px_0_#111] whitespace-nowrap ${cat.badge || 'bg-paper text-ink'}`}>
+                {slot.time || 'TBA'}
+              </span>
+              {slot.culturalNight && (
+                <span
+                  aria-hidden="true"
+                  className="w-5 h-5 text-[10px] rounded-md border-[1.5px] border-ink dark:border-line bg-paper text-ink dark:text-fg flex items-center justify-center font-mono font-black shrink-0"
+                >
+                  {expanded ? '−' : '+'}
+                </span>
+              )}
+            </div>
           </div>
 
-          <h3 className={`font-sans font-extrabold ${compact ? 'text-[11px] leading-tight mt-0.5' : 'text-[12px] sm:text-[13px] leading-snug mt-0.5'} tracking-[-0.01em] ${cat.text || 'text-ink'} break-words`}>
-            {slot.title}
-          </h3>
-
           {(slot.culturalNight || hasAttendance || chal || (hasNotes && !expanded)) && (
-            <div className="flex flex-wrap items-center gap-1 mt-1">
+            <div className="flex flex-wrap items-center gap-1">
               {hasAttendance && (
                 attRec?.status === 'present' ? (
                   <span className="tag bg-neon text-ink !text-[8.5px] !py-0 !px-1">✓ PRESENT</span>
@@ -322,23 +333,17 @@ function SlotCard({
                   </span>
                 )
               )}
-
               {chal && (
                 chalSub?.status === 'approved' ? (
-                  <span className="tag bg-neon text-ink !text-[8.5px] !py-0 !px-1">
-                    ✓ BONUS +{chalPts} PTS
-                  </span>
+                  <span className="tag bg-neon text-ink !text-[8.5px] !py-0 !px-1">✓ BONUS +{chalPts} PTS</span>
                 ) : chalSub?.status === 'pending' ? (
                   <span className="tag bg-sun text-ink !text-[8.5px] !py-0 !px-1">⏳ BONUS IN REVIEW</span>
                 ) : (
-                  <span className="tag bg-[#E7FCFD] text-ink !text-[8.5px] !py-0 !px-1">
-                    ★ BONUS +{chalPts} PTS
-                  </span>
+                  <span className="tag bg-[#E7FCFD] text-ink !text-[8.5px] !py-0 !px-1">★ BONUS +{chalPts} PTS</span>
                 )
               )}
-
               {slot.culturalNight && (
-                <span className={`font-sans text-[10px] font-semibold ${cat.sub || 'text-ink/85'}`}>
+                <span className={`font-sans text-[10px] font-semibold ${cat.sub || 'text-mute'}`}>
                   {groups.length > 0
                     ? `${groups.length} ${groups.length === 1 ? 'country' : 'countries'}: ${groups.map((g) => g.name).join(', ')}`
                     : 'Tap to add presenting country'}
@@ -346,31 +351,105 @@ function SlotCard({
               )}
               {hasNotes && !expanded && (
                 <span className={`font-sans text-[10px] font-bold ${cat.hint || 'text-cobalt'}`}>
-                  {compact ? 'Note · tap to read' : 'Organizer note · tap to read'}
+                  Note · tap to read
                 </span>
               )}
             </div>
           )}
         </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 p-0.5 rounded-lg border-[1.5px] border-ink dark:border-line bg-paper flex items-center justify-center shrink-0 shadow-[1px_1px_0_#111]">
+              <img src={stickerSrc} alt="" className="w-full h-full object-contain" draggable={false} />
+            </div>
 
-        {isInteractive && (
-          <span
-            aria-hidden="true"
-            className="w-5 h-5 text-[10px] rounded-md border-2 border-ink bg-white text-ink flex items-center justify-center font-mono font-black shrink-0 shadow-[1px_1px_0_#111]"
-          >
-            {expanded ? '−' : '+'}
-          </span>
-        )}
-      </div>
+            <div className="min-w-0 flex-1">
+              <h3 className={`font-sans font-extrabold text-[13px] sm:text-[13.5px] leading-snug tracking-[-0.01em] ${cat.text || 'text-ink dark:text-fg'} break-words`}>
+                {slot.title}
+              </h3>
+
+              {(slot.optional || slot.location) && (
+                <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-sans text-[10px] font-semibold ${cat.sub || 'text-mute'} mt-0.5`}>
+                  {slot.optional && (
+                    <span className={`italic font-bold ${cat.optional || 'text-hot'}`}>*not mandatory</span>
+                  )}
+                  {slot.optional && slot.location && <span aria-hidden="true">·</span>}
+                  {slot.location && <span>{slot.location}</span>}
+                </div>
+              )}
+
+              {(slot.culturalNight || hasAttendance || chal || (hasNotes && !expanded)) && (
+                <div className="flex flex-wrap items-center gap-1 mt-1">
+                  {hasAttendance && (
+                    attRec?.status === 'present' ? (
+                      <span className="tag bg-neon text-ink !text-[8.5px] !py-0 !px-1">✓ PRESENT</span>
+                    ) : attRec?.status === 'late' ? (
+                      <span className="tag bg-sun text-ink !text-[8.5px] !py-0 !px-1">⏰ LATE</span>
+                    ) : attRec?.status === 'absent' ? (
+                      <span className="tag bg-hot text-white !text-[8.5px] !py-0 !px-1">✕ ABSENT</span>
+                    ) : (
+                      <span className="tag bg-white text-ink !text-[8.5px] !py-0 !px-1">
+                        📋 CHECK-IN +{attPts} PTS
+                      </span>
+                    )
+                  )}
+
+                  {chal && (
+                    chalSub?.status === 'approved' ? (
+                      <span className="tag bg-neon text-ink !text-[8.5px] !py-0 !px-1">
+                        ✓ BONUS +{chalPts} PTS
+                      </span>
+                    ) : chalSub?.status === 'pending' ? (
+                      <span className="tag bg-sun text-ink !text-[8.5px] !py-0 !px-1">⏳ BONUS IN REVIEW</span>
+                    ) : (
+                      <span className="tag bg-[#E7FCFD] text-ink !text-[8.5px] !py-0 !px-1">
+                        ★ BONUS +{chalPts} PTS
+                      </span>
+                    )
+                  )}
+
+                  {slot.culturalNight && (
+                    <span className={`font-sans text-[10px] font-semibold ${cat.sub || 'text-mute'}`}>
+                      {groups.length > 0
+                        ? `${groups.length} ${groups.length === 1 ? 'country' : 'countries'}: ${groups.map((g) => g.name).join(', ')}`
+                        : 'Tap to add presenting country'}
+                    </span>
+                  )}
+                  {hasNotes && !expanded && (
+                    <span className={`font-sans text-[10px] font-bold ${cat.hint || 'text-cobalt'}`}>
+                      Organizer note · tap to read
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0 self-center">
+            <span className={`font-mono border-2 border-ink rounded-lg px-2.5 py-0.5 sm:px-3 sm:py-1 text-xs sm:text-[13px] font-extrabold tabular-nums shadow-[1.5px_1.5px_0_#111] whitespace-nowrap ${cat.badge || 'bg-paper text-ink'}`}>
+              {slot.time || 'TBA'}
+            </span>
+            {slot.culturalNight && (
+              <span
+                aria-hidden="true"
+                className="w-6 h-6 text-[11px] rounded-md border-[1.5px] border-ink dark:border-line bg-paper text-ink dark:text-fg flex items-center justify-center font-mono font-black shrink-0"
+              >
+                {expanded ? '−' : '+'}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
 
       {expanded && (
         <div
-          className={`mt-2 pt-2 border-t-2 ${cat.divider || 'border-ink/20'} flex flex-col gap-1.5 text-ink`}
+          className={`mt-2 pt-2 border-t-2 ${cat.divider || 'border-ink/15 dark:border-line/40'} flex flex-col gap-1.5 text-ink dark:text-fg`}
           onClick={(e) => e.stopPropagation()}
         >
           {hasNotes && (
-            <div className="bg-white text-ink border-2 border-ink rounded-lg px-2.5 py-1.5 font-sans text-[11px] leading-snug font-medium whitespace-pre-line">
-              <div className="font-mono text-[9px] font-extrabold uppercase text-cobalt mb-0.5">
+            <div className="bg-paper text-ink dark:text-fg border-2 border-ink dark:border-line rounded-lg px-2.5 py-1.5 font-sans text-[11px] leading-snug font-medium whitespace-pre-line">
+              <div className="font-mono text-[9px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF] mb-0.5">
                 Organizer Note
               </div>
               {slot.notes}
@@ -378,9 +457,9 @@ function SlotCard({
           )}
 
           {hasAttendance && (
-            <div className="bg-white text-ink border-2 border-ink rounded-lg p-2.5 flex flex-col gap-1.5">
+            <div className="bg-paper text-ink dark:text-fg border-2 border-ink dark:border-line rounded-lg p-2.5 flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt">
+                <span className="font-mono text-[10px] font-extrabold uppercase text-cobalt dark:text-[#7AA2FF]">
                   📋 Session Attendance (+{attPts} PTS)
                 </span>
                 {attRec?.status && (
@@ -438,20 +517,20 @@ function SlotCard({
           )}
 
           {chal && (
-            <div className="bg-[#F4FCE3] border-2 border-ink rounded-lg p-2.5 flex flex-col gap-1.5">
+            <div className="bg-paper dark:bg-[#232732] text-ink dark:text-fg border-2 border-ink dark:border-line rounded-lg p-2.5 flex flex-col gap-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[10px] font-extrabold uppercase text-[#15803D]">
+                <span className="font-mono text-[10px] font-extrabold uppercase text-[#15803D] dark:text-[#4ADE80]">
                   ★ Bonus Activity Challenge: {chal.title}
                 </span>
                 <span className="tag bg-sun text-ink !text-[9px] !py-0">+{chalPts} PTS</span>
               </div>
               {chal.prompt && (
-                <p className="text-[11px] font-medium text-ink leading-snug">{chal.prompt}</p>
+                <p className="text-[11px] font-medium text-ink dark:text-fg leading-snug">{chal.prompt}</p>
               )}
 
               {!profile ? (
                 <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-[11px] text-ink/70">Sign in to complete this bonus challenge.</span>
+                  <span className="text-[11px] text-mute">Sign in to complete this bonus challenge.</span>
                   <button
                     type="button"
                     onClick={() => openAccount(null)}
@@ -461,11 +540,11 @@ function SlotCard({
                   </button>
                 </div>
               ) : chalSub?.status === 'approved' ? (
-                <p className="text-[11px] font-bold text-[#15803D]">
+                <p className="text-[11px] font-bold text-[#15803D] dark:text-[#4ADE80]">
                   ✓ Completed! +{chalSub.points || chalPts} PTS added to your score.
                 </p>
               ) : chalSub?.status === 'pending' ? (
-                <div className="bg-white/90 text-ink border border-ink/30 rounded-lg px-2.5 py-1.5 text-[11px] font-mono">
+                <div className="bg-white dark:bg-[#1B1E26] text-ink dark:text-fg border border-ink/30 dark:border-line rounded-lg px-2.5 py-1.5 text-[11px] font-mono">
                   ⏳ Sent for organizer review{chalSub.proofValue ? `: ${chalSub.proofValue}` : '.'}
                 </div>
               ) : (
@@ -779,11 +858,11 @@ export default function SchedulePage() {
           {/* Day Window Title Bar */}
           <div className="bg-[#FFE200] text-ink border-b-[3px] border-ink px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-8 h-8 rounded-lg border-2 border-ink bg-white flex items-center justify-center shrink-0 shadow-b2">
+              <div className="w-10 h-10 rounded-xl border-2 border-ink bg-white flex items-center justify-center shrink-0 shadow-b2">
                 <img
                   src={resolveScheduleSticker(activeDay.stickerKey, 'session')}
                   alt=""
-                  className="w-6 h-6 object-contain"
+                  className="w-7 h-7 object-contain"
                   draggable={false}
                 />
               </div>
@@ -806,26 +885,6 @@ export default function SchedulePage() {
                   <p className="font-sans text-[11px] font-semibold text-ink/85 mt-0.5">{activeDay.subtitle}</p>
                 )}
               </div>
-            </div>
-
-            {/* Day Window Mover Buttons */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                disabled={!prevDay}
-                onClick={() => selectDayAt(activeIdx - 1)}
-                className="btn bg-white text-ink !px-2 !py-0.5 text-[10.5px] disabled:opacity-40 whitespace-nowrap"
-              >
-                ◀ {prevDay ? prevDay.dateLabel : 'Start'}
-              </button>
-              <button
-                type="button"
-                disabled={!nextDay}
-                onClick={() => selectDayAt(activeIdx + 1)}
-                className="btn bg-ink text-sun !px-2 !py-0.5 text-[10.5px] disabled:opacity-40 whitespace-nowrap"
-              >
-                {nextDay ? nextDay.dateLabel : 'End'} ▶
-              </button>
             </div>
           </div>
 
@@ -887,11 +946,11 @@ export default function SchedulePage() {
               >
                 <div className="bg-[#FFE200] text-ink border-b-[3px] border-ink px-2.5 py-2 flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0 flex-1">
-                    <div className="w-7 h-7 rounded-lg border-2 border-ink bg-white flex items-center justify-center shrink-0 shadow-[1px_1px_0_#111]">
+                    <div className="w-8 h-8 rounded-lg border-2 border-ink bg-white flex items-center justify-center shrink-0 shadow-[1px_1px_0_#111]">
                       <img
                         src={resolveScheduleSticker(d.stickerKey, 'session')}
                         alt=""
-                        className="w-5 h-5 object-contain"
+                        className="w-6 h-6 object-contain"
                         draggable={false}
                       />
                     </div>
