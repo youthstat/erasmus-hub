@@ -47,7 +47,7 @@ export default function MissionsModal() {
                   key={id}
                   type="button"
                   onClick={() => setFilter(id)}
-                  className={`border-2 border-ink rounded-lg px-2.5 py-1 font-mono text-[11px] font-extrabold uppercase cursor-pointer ${
+                  className={`border-2 border-ink rounded-lg px-2 py-0.5 sm:px-2.5 sm:py-1 font-mono text-[10px] sm:text-[11px] font-extrabold uppercase cursor-pointer ${
                     filter === id ? 'bg-sun text-ink shadow-b2' : 'bg-white dark:bg-[#232732] text-ink dark:text-fg'
                   }`}
                 >
@@ -59,7 +59,7 @@ export default function MissionsModal() {
           {isAdmin && (
             <button
               type="button"
-              className="btn bg-ink text-sun !px-3 !py-1.5 text-xs"
+              className="btn bg-ink text-sun !px-2.5 !py-1 sm:!px-3 sm:!py-1.5 text-[11px] sm:text-xs"
               onClick={() => openEditor(null)}
             >
               + New mission
@@ -69,9 +69,9 @@ export default function MissionsModal() {
       </div>
 
       {filtered.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3.5">
           {filtered.map((m) => (
-            <MissionCard key={m.id} mission={m} returnToList />
+            <MissionCard key={m.id} mission={m} returnToList compactGrid />
           ))}
         </div>
       ) : (
