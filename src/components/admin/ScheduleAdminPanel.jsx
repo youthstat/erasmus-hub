@@ -5,6 +5,7 @@ import {
   SCHEDULE_STICKER_OPTIONS,
   ACTIVITY_CHALLENGE_PRESETS,
   resolveScheduleSticker,
+  resolveSlotCategory,
   scheduleSlotKey,
 } from '../../firebase/schedule.js';
 import { exportScheduleAttendanceCsv } from '../../utils/csvExport.js';
@@ -660,14 +661,14 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
 
             <div className="flex flex-col gap-2">
               {(activeDay.slots || []).map((s, sIdx) => {
-                const cat = SCHEDULE_CATEGORIES[s.category] || SCHEDULE_CATEGORIES.session;
+                const cat = resolveSlotCategory(s);
                 const groups = Array.isArray(s.culturalGroups) ? s.culturalGroups : [];
                 return (
-                  <div key={s.id} className={`border-2 border-ink rounded-xl p-2.5 flex flex-col gap-2 ${cat.bg} text-ink`}>
+                  <div key={s.id} className={`border-2 ${cat.border || 'border-ink'} rounded-xl p-2.5 flex flex-col gap-2 ${cat.bg} ${cat.text || 'text-ink'}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         <img
-                          src={resolveScheduleSticker(s.stickerKey, s.category)}
+                          src={resolveScheduleSticker(s.stickerKey, cat.id)}
                           alt=""
                           className="w-5 h-5 object-contain bg-white border border-ink rounded p-0.5"
                           draggable={false}
@@ -743,11 +744,12 @@ export default function ScheduleAdminPanel({ onDirtyChange = null }) {
                         Category
                         <select
                           className="input !font-sans !py-1 !px-2 text-[10.5px] sm:text-[11px] font-medium"
-                          value={s.category || 'session'}
+                          value={cat.id}
                           onChange={(e) => {
                             const nextCat = e.target.value;
                             updateSlot(activeDay.id, s.id, {
                               category: nextCat,
+                              categoryCustom: true,
                               stickerKey: SCHEDULE_CATEGORIES[nextCat]?.stickerKey || s.stickerKey,
                             });
                           }}

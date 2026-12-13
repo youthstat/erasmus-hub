@@ -60,47 +60,138 @@ export const ACTIVITY_CHALLENGE_PRESETS = [
 export const SCHEDULE_CATEGORIES = {
   energizer: {
     id: 'energizer',
-    label: 'Energizers & Interactive',
-    bg: 'bg-[#DDD6FE]',
-    chip: 'bg-[#C4B5FD] text-ink',
+    label: 'Energizers',
+    bg: 'bg-[#B89CFF]',
+    text: 'text-ink',
+    sub: 'text-ink/85',
+    hint: 'text-[#1E1B4B] underline decoration-[#1E1B4B]/45 underline-offset-2',
+    optional: 'text-[#9F1239]',
+    divider: 'border-ink/20',
+    chip: 'bg-[#B89CFF] text-ink',
     stickerKey: 'energyBoost',
   },
   session: {
     id: 'session',
-    label: 'Topic Sessions',
-    bg: 'bg-[#D8F3DC]',
-    chip: 'bg-[#95D5B2] text-ink',
+    label: 'Activities',
+    bg: 'bg-[#6D28D9]',
+    text: 'text-white',
+    sub: 'text-white/90',
+    hint: 'text-[#FFE600]',
+    optional: 'text-[#FFE600]',
+    divider: 'border-white/30',
+    chip: 'bg-[#6D28D9] text-white',
     stickerKey: 'laptopPlay',
-  },
-  free: {
-    id: 'free',
-    label: 'Free Time & Trips',
-    bg: 'bg-[#FEF3C7]',
-    chip: 'bg-[#FDE68A] text-ink',
-    stickerKey: 'strategyMap',
   },
   reflection: {
     id: 'reflection',
-    label: 'Daily Reflection',
-    bg: 'bg-[#FCE7F3]',
-    chip: 'bg-[#F9A8D4] text-ink',
+    label: 'Reflection',
+    bg: 'bg-cobalt',
+    text: 'text-white',
+    sub: 'text-white/90',
+    hint: 'text-[#FFE600]',
+    optional: 'text-[#FFE600]',
+    divider: 'border-white/30',
+    chip: 'bg-cobalt text-white',
     stickerKey: 'notebook',
-  },
-  party: {
-    id: 'party',
-    label: 'Evening & Cultural',
-    bg: 'bg-[#F5D0FE]',
-    chip: 'bg-[#F0ABFC] text-ink',
-    stickerKey: 'theatre',
   },
   meal: {
     id: 'meal',
-    label: 'Meals & Coffee Breaks',
-    bg: 'bg-[#FDE6C4]',
-    chip: 'bg-[#FDBA74] text-ink',
+    label: 'Food & Breaks',
+    bg: 'bg-[#FF5A1F]',
+    text: 'text-ink',
+    sub: 'text-ink/85',
+    hint: 'text-ink underline decoration-ink/50 underline-offset-2',
+    optional: 'text-ink underline decoration-ink/50',
+    divider: 'border-ink/20',
+    chip: 'bg-[#FF5A1F] text-ink',
     stickerKey: 'coffee',
   },
+  party: {
+    id: 'party',
+    label: 'Cultural Evenings',
+    bg: 'bg-[#FF2E88]',
+    text: 'text-white',
+    sub: 'text-white/95',
+    hint: 'text-[#FFE600]',
+    optional: 'text-[#FFE600]',
+    divider: 'border-white/30',
+    chip: 'bg-[#FF2E88] text-white',
+    stickerKey: 'theatre',
+  },
+  oscar: {
+    id: 'oscar',
+    label: 'Oscar Night & Gala',
+    bg: 'bg-ink',
+    border: 'border-ink dark:border-sun/75',
+    text: 'text-sun',
+    sub: 'text-sun/85',
+    hint: 'text-white underline decoration-sun/60 underline-offset-2',
+    optional: 'text-[#FF94B8]',
+    divider: 'border-sun/30',
+    chip: 'bg-ink text-sun',
+    stickerKey: 'laptopPlay',
+  },
+  transit: {
+    id: 'transit',
+    label: 'Arrival / Departure',
+    bg: 'bg-[#2475FF]',
+    text: 'text-white',
+    sub: 'text-white/90',
+    hint: 'text-[#FFE600]',
+    optional: 'text-[#FFE600]',
+    divider: 'border-white/30',
+    chip: 'bg-[#2475FF] text-white',
+    stickerKey: 'calendarPalm',
+  },
+  visit: {
+    id: 'visit',
+    label: 'Cultural Visit',
+    bg: 'bg-[#5CE1E6]',
+    text: 'text-ink',
+    sub: 'text-ink/85',
+    hint: 'text-[#0E3A5C] underline decoration-[#0E3A5C]/45 underline-offset-2',
+    optional: 'text-[#9F1239]',
+    divider: 'border-ink/20',
+    chip: 'bg-[#5CE1E6] text-ink',
+    stickerKey: 'strategyMap',
+  },
+  free: {
+    id: 'free',
+    label: 'Free Time',
+    bg: 'bg-[#9BD0FF]',
+    text: 'text-ink',
+    sub: 'text-ink/85',
+    hint: 'text-[#1E3A8A] underline decoration-[#1E3A8A]/45 underline-offset-2',
+    optional: 'text-[#9F1239]',
+    divider: 'border-ink/20',
+    chip: 'bg-[#9BD0FF] text-ink',
+    stickerKey: 'sunbed',
+  },
 };
+
+const LEGACY_TEMPLATE_CATEGORY_UPGRADE = {
+  d1_1: { from: 'free', to: 'transit' },
+  d9_1: { from: 'free', to: 'transit' },
+  d5_2: { from: 'free', to: 'visit' },
+  d7_2: { from: 'free', to: 'visit' },
+  d6_12: { from: 'party', to: 'oscar' },
+  d7_5: { from: 'party', to: 'free' },
+};
+
+export function resolveSlotCategoryId(slot) {
+  const raw = slot?.category || 'session';
+  if (raw === 'teamwork') return 'session';
+  if (!slot?.categoryCustom) {
+    const up = LEGACY_TEMPLATE_CATEGORY_UPGRADE[slot?.id];
+    if (up && raw === up.from) return up.to;
+    if (/oscar\s*night/i.test(String(slot?.title || '')) && raw === 'party') return 'oscar';
+  }
+  return SCHEDULE_CATEGORIES[raw] ? raw : 'session';
+}
+
+export function resolveSlotCategory(slot) {
+  return SCHEDULE_CATEGORIES[resolveSlotCategoryId(slot)] || SCHEDULE_CATEGORIES.session;
+}
 
 export const SCHEDULE_STICKER_OPTIONS = [
   { key: 'calendarPalm', label: 'Calendar & Palm' },
@@ -188,8 +279,8 @@ export function buildDefaultSchedule() {
         stickerKey: 'calendarPalm',
         isFeatured: false,
         slots: [
-          slot('d1_1', '09:00–18:30', 'Arrival Day', 'free', {
-            stickerKey: 'strategyMap',
+          slot('d1_1', '09:00–18:30', 'Arrival Day', 'transit', {
+            stickerKey: 'calendarPalm',
             notes: 'Room check-in, welcome desk badges & exploring the venue.',
           }),
           slot('d1_2', '18:30–19:30', 'Dinner', 'meal', { stickerKey: 'dinner' }),
@@ -305,7 +396,7 @@ export function buildDefaultSchedule() {
         isFeatured: false,
         slots: [
           slot('d5_1', '09:00–10:00', 'Breakfast', 'meal', { stickerKey: 'breakfast' }),
-          slot('d5_2', '10:00–18:00', 'Study Visit: Tech in My Town (city quest) → Lunch in the city → Visit to Local School → Sharing Discoveries', 'free', {
+          slot('d5_2', '10:00–18:00', 'Study Visit: Tech in My Town (city quest) → Lunch in the city → Visit to Local School → Sharing Discoveries', 'visit', {
             stickerKey: 'strategyMap',
             notes: 'Full-day outdoor study visit: city quest, lunch in town, local school visit & sharing discoveries.',
           }),
@@ -338,8 +429,8 @@ export function buildDefaultSchedule() {
           slot('d6_9', '17:00–18:00', 'Content Creation Challenge: Video presentation', 'session', { stickerKey: 'laptopPlay' }),
           slot('d6_10', '18:00–18:30', 'Daily Reflection in Learning Families', 'reflection', { stickerKey: 'notebook' }),
           slot('d6_11', '18:30–19:30', 'Dinner', 'meal', { stickerKey: 'dinner' }),
-          slot('d6_12', '20:00', 'Oscar Night', 'party', {
-            stickerKey: 'theatre',
+          slot('d6_12', '20:00', 'Oscar Night', 'oscar', {
+            stickerKey: 'laptopPlay',
             notes: 'Film festival premiere & Oscar voting ceremony!',
           }),
         ],
@@ -354,13 +445,13 @@ export function buildDefaultSchedule() {
         isFeatured: false,
         slots: [
           slot('d7_1', '09:00–10:00', 'Breakfast', 'meal', { stickerKey: 'breakfast' }),
-          slot('d7_2', '10:00–18:00', 'Trip: AI & Our Planet: Reflective Hike + Picnic (local, seasonal food)', 'free', {
+          slot('d7_2', '10:00–18:00', 'Trip: AI & Our Planet: Reflective Hike + Picnic (local, seasonal food)', 'visit', {
             stickerKey: 'sunbed',
             notes: 'Wear comfy walking shoes, bring water & enjoy a mindful nature day.',
           }),
           slot('d7_3', '18:00–18:30', 'Daily Reflection in Learning Families', 'reflection', { stickerKey: 'notebook' }),
           slot('d7_4', '18:30–19:30', 'Dinner', 'meal', { stickerKey: 'dinner' }),
-          slot('d7_5', '20:00', 'Relax & Recharge: Socialising / Rest', 'party', {
+          slot('d7_5', '20:00', 'Relax & Recharge: Socialising / Rest', 'free', {
             stickerKey: 'sunbed',
             optional: true,
             notes: '*Not mandatory — take quiet rest or join casual evening socializing.',
@@ -401,8 +492,8 @@ export function buildDefaultSchedule() {
         stickerKey: 'calendarPalm',
         isFeatured: false,
         slots: [
-          slot('d9_1', 'All Day', 'Departure Day', 'free', {
-            stickerKey: 'strategyMap',
+          slot('d9_1', 'All Day', 'Departure Day', 'transit', {
+            stickerKey: 'calendarPalm',
             notes: 'Airport/train transfers, final hugs & safe travels!',
           }),
         ],
